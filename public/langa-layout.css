@@ -105,7 +105,7 @@ body.shell-desktop,body.shell-web,body.shell-tv{background:#0E1013;color:#EDEFF2
 .shell-tv #tv-top button{min-height:64px;padding:0 24px;border-radius:14px;background:#1D2128;color:#EDEFF2;font:600 20px/1 var(--ly-f-ui);border:0}
 .shell-tv .intro button,.shell-tv #picker button{min-height:64px;border-radius:14px;background:#1D2128;color:#EDEFF2;font:600 20px/1 var(--ly-f-ui);border:0;padding:0 24px}
 .shell-tv #picker-grid button{min-width:72px;min-height:72px;font-size:28px}
-.shell-tv #grid>button:focus,.shell-tv .tv-poster-row>button:focus,.shell-tv .tv-watch-row>button:focus{transform:scale(1.06);transition:transform 200ms var(--ly-ease)}
+.shell-tv #grid>button:focus,.shell-tv .tv-poster-row>button:focus,.shell-tv .tv-watch-row>button:focus{transform:scale(1.04);transition:transform 200ms var(--ly-ease)}
 .shell-tv .source-welcome .button,.shell-tv .source-welcome button{min-height:72px;padding:0 32px;font-size:22px;border-radius:14px}
 @media (prefers-reduced-motion:reduce){.shell-tv #grid>button:focus,.shell-tv .tv-poster-row>button:focus{transform:none}.shell-tv #tv-sidebar{transition:none}}
 

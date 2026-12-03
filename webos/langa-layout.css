@@ -88,7 +88,7 @@ body.shell-desktop,body.shell-web,body.shell-tv{background:#0E1013;color:#EDEFF2
 /* ---------- TV: trilho de 112 px com blocos de 80 px; expande com foco ---------- */
 .shell-tv #tv-sidebar{width:var(--ly-rail);padding:48px 16px 24px;background:#15181D;border-right:0;transition:width 200ms var(--ly-ease)}
 .shell-tv #tv-sidebar .brand{font-size:0;margin:0 0 24px;padding:0;justify-content:center}
-.shell-tv #tv-sidebar .brand::before{content:"";display:block;width:48px;height:48px;background:url("icon.png") center/contain no-repeat}
+.shell-tv #tv-sidebar .brand::before{content:"";display:block;width:48px;height:48px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect x='3' y='3' width='122' height='122' rx='28' fill='%231D2128' stroke='%232E343E' stroke-width='6'/%3E%3Cpath d='M28 24v80h72V80H52V24z' fill='%237EA1FF'/%3E%3Cpath d='m76 20 32 18-32 18z' fill='%237EA1FF'/%3E%3C/svg%3E") center/contain no-repeat}
 .shell-tv #tv-sidebar .brand span{display:none}
 .shell-tv #tv-sidebar #nav button,.shell-tv #tv-settings{min-height:80px;padding:0 22px;margin:0 0 10px;border-radius:20px;color:#A9B0BB;font:500 20px/1 var(--ly-f-ui);overflow:hidden;white-space:nowrap}
 .shell-tv #tv-sidebar #nav svg,.shell-tv #tv-settings svg{width:36px;height:36px;margin-right:22px;stroke-width:2}
@@ -105,7 +105,7 @@ body.shell-desktop,body.shell-web,body.shell-tv{background:#0E1013;color:#EDEFF2
 .shell-tv #tv-top button{min-height:64px;padding:0 24px;border-radius:14px;background:#1D2128;color:#EDEFF2;font:600 20px/1 var(--ly-f-ui);border:0}
 .shell-tv .intro button,.shell-tv #picker button{min-height:64px;border-radius:14px;background:#1D2128;color:#EDEFF2;font:600 20px/1 var(--ly-f-ui);border:0;padding:0 24px}
 .shell-tv #picker-grid button{min-width:72px;min-height:72px;font-size:28px}
-.shell-tv #grid>button:focus,.shell-tv .tv-poster-row>button:focus,.shell-tv .tv-watch-row>button:focus{transform:scale(1.06);transition:transform 200ms var(--ly-ease)}
+.shell-tv #grid>button:focus,.shell-tv .tv-poster-row>button:focus,.shell-tv .tv-watch-row>button:focus{transform:scale(1.04);transition:transform 200ms var(--ly-ease)}
 .shell-tv .source-welcome .button,.shell-tv .source-welcome button{min-height:72px;padding:0 32px;font-size:22px;border-radius:14px}
 @media (prefers-reduced-motion:reduce){.shell-tv #grid>button:focus,.shell-tv .tv-poster-row>button:focus{transform:none}.shell-tv #tv-sidebar{transition:none}}
 

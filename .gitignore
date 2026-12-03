@@ -22,3 +22,8 @@ output/
 .agents/
 .claude/settings.local.json
 
+samsung/data/*
+!samsung/data/manifest.json
+webos/data/*
+!webos/data/manifest.json
+
