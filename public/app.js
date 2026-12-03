@@ -58,7 +58,31 @@ function home() {
  (live.length?heading('Ao vivo, agora','','<button class="button text" data-page="live">Ver canais</button>')+collection(live.slice(0,6)):'');
 }
 
+// Ao vivo em três colunas (prancheta D-Live): grupos · canais · prévia com guia. Mesmas ações: data-open, data-favorite.
+let liveSelected='';
+function liveView() {
+  const all=state.items.filter(i=>i.type==='live');
+  if(!all.length)return null;
+  const counts={};all.forEach(i=>{const g=i.group||'Geral';counts[g]=(counts[g]||0)+1;});
+  const groups=Object.keys(counts).sort((a,b)=>a.localeCompare(b));
+  const items=group?all.filter(i=>(i.group||'Geral')===group):all;
+  const sel=items.find(i=>i.id===liveSelected)||items[0];liveSelected=sel?sel.id:'';
+  const time=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  const initials=n=>esc(String(n).replace(/[^\p{L}\p{N} ]/gu,'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'TV');
+  const logo=(i,cls)=>`<span class="ly-lg ${cls||''}">${/^https?:\/\//.test(i.logo||'')?`<img src="${esc(i.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:initials(i.name)}</span>`;
+  const programmes=i=>state.epg.filter(p=>p.channel===i.epgId&&p.end>Date.now()).sort((a,b)=>a.start-b.start);
+  const row=i=>{const now=nowOn(i);return `<div class="ly-row ${i.id===liveSelected?'sel':''}"><button class="ly-row-main" data-live-select="${esc(i.id)}" aria-pressed="${i.id===liveSelected}">${logo(i,'s')}<span class="ly-row-copy"><strong>${esc(i.name)}</strong><small>${esc(now?now.title:'Sem programação')}</small></span></button><button class="favorite-button ${saved(i.id)?'saved':''}" data-favorite="${esc(i.id)}" aria-label="${saved(i.id)?'Remover dos favoritos':'Favoritar'} ${esc(i.name)}" aria-pressed="${saved(i.id)}">${saved(i.id)?'★':'☆'}</button></div>`;};
+  let preview='';
+  if(sel){const list=programmes(sel),now=list.find(p=>p.start<=Date.now()),next=list.filter(p=>p!==now);const pct=now?Math.max(0,Math.min(100,(Date.now()-now.start)/(now.end-now.start)*100)):0;
+   preview=`<section class="ly-live-preview" aria-label="Prévia"><div class="ly-live-stage">${logo(sel,'b')}<span class="ly-live-tag"><span class="badge live">Ao vivo</span><strong>${esc(sel.name)}</strong></span></div>
+   <div class="ly-live-now"><div><span class="t-cap">Agora</span><h2>${esc(now?now.title:'Sem programação disponível')}</h2></div><div class="actions"><button class="button" data-open="${esc(sel.id)}">▶ Assistir</button><button class="button secondary favorite-button ${saved(sel.id)?'saved':''}" data-favorite="${esc(sel.id)}" aria-pressed="${saved(sel.id)}" aria-label="${saved(sel.id)?'Remover dos favoritos':'Favoritar'} ${esc(sel.name)}">${saved(sel.id)?'★':'☆'}</button></div></div>
+   ${now?`<div class="ly-pg"><i style="width:${pct.toFixed(1)}%"></i></div><div class="ly-live-times"><span>${time(now.start)} – ${time(now.end)}</span><span>${next[0]?'A seguir: '+esc(next[0].title)+', '+time(next[0].start):''}</span></div>`:''}
+   <div class="ly-epg"><span class="t-cap">Guia de programação</span>${list.length?`<div class="ly-epg-row">${list.slice(0,3).map(p=>`<div class="ly-epg-item ${p===now?'on':''}"><small>${time(p.start)}</small><strong>${esc(p.title)}</strong></div>`).join('')}</div>`:`<p class="hint">Sem programação disponível. Importe um guia XMLTV ou use uma lista com url-tvg e tvg-id.</p>`}</div></section>`;}
+  return `<div class="ly-live" data-live-view><nav class="ly-live-groups" aria-label="Grupos"><button class="${group?'':'on'}" data-live-group="">Todos<span>${all.length}</span></button>${groups.map(g=>`<button class="${group===g?'on':''}" data-live-group="${esc(g)}">${esc(g)}<span>${counts[g]}</span></button>`).join('')}</nav><section class="ly-live-list" aria-label="Canais">${items.slice(0,400).map(row).join('')}${items.length>400?`<p class="hint">Mostrando 400 de ${items.length}. Use a busca para encontrar outros.</p>`:''}</section>${preview}</div>`;
+}
+document.addEventListener('click',event=>{const g=event.target.closest('[data-live-group]');if(g){group=g.dataset.liveGroup;liveSelected='';render();return;}const s=event.target.closest('[data-live-select]');if(s){liveSelected=s.dataset.liveSelect;render();if(matchMedia('(max-width:719px)').matches){const play=document.querySelector('.ly-live-preview [data-open]');if(play)play.click();return;}const again=document.querySelector(`[data-live-select="${CSS.escape(liveSelected)}"]`);if(again)again.focus();}});
 function library() {
+  if(page==='live'&&!query){const view=liveView();if(view)return view;}
   const isFav=page==='favorites';
   const needle=normalize(query);const favorites=new Set(profile().favorites);
   let items=state.items.filter(i=>query?searchable(i).includes(needle):isFav?favorites.has(i.id):langaKind(i)===page&&i.season==null);
