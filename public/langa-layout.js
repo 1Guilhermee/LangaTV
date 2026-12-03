@@ -48,7 +48,8 @@
  function toggleMore(trigger){var p=$('ly-more');if(p&&!p.hidden){closeMore();return;}
   if(!p){p=document.createElement('section');p.id='ly-more';p.className='ly-more';p.setAttribute('aria-label','Mais');document.body.appendChild(p);}
   p.innerHTML='<h1>Mais</h1>';var list=document.createElement('div');list.className='ly-more-list';
-  MORE_ITEMS.forEach(function(m){var target=navButton(m[0]);if(!target)return;var row=document.createElement('button');row.type='button';row.innerHTML=iconOf(m[0])+'<span>'+m[1]+'</span>'+CHEV;row.onclick=function(){closeMore();target.click();};list.appendChild(row);});
+  MORE_ITEMS.forEach(function(m){var target=navButton(m[0]);
+   if(!target&&m[0]==='settings'){var cands=document.querySelectorAll('.sidebar-bottom button, [data-page=settings]');for(var i=0;i<cands.length&&!target;i++)if(cands[i].getAttribute('data-page')==='settings'||/Ajustes|Configura/.test(cands[i].textContent))target=cands[i];}if(!target)return;var row=document.createElement('button');row.type='button';var svg=target.querySelector('svg');row.innerHTML=(svg?svg.outerHTML:'')+'<span>'+m[1]+'</span>'+CHEV;row.onclick=function(){closeMore();target.click();};list.appendChild(row);});
   p.appendChild(list);var note=document.createElement('p');note.className='ly-more-note';note.textContent='Seções aparecem quando a lista tem esse conteúdo.';p.appendChild(note);
   p.hidden=false;body.classList.add('ly-more-open');trigger.setAttribute('aria-expanded','true');
   Array.prototype.forEach.call($('ly-tabbar').children,function(b){if(b===trigger)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
