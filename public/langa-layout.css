@@ -209,12 +209,11 @@ body.shell-desktop,body.shell-web,body.shell-tv{background:#0E1013;color:#EDEFF2
 .ly-more-list .ly-chev{width:18px;height:18px;fill:none;stroke:#8B93A0;stroke-width:2}
 .ly-more-note{font:400 13px/1.4 var(--ly-f-ui);color:#8B93A0;margin-top:16px}
 @media (min-width:720px){.ly-more{display:none!important}}
-/* TV: menu só com ícones (guia §3); o nome aparece em uma etiqueta ao lado do item focado */
-.shell-tv #tv-sidebar{overflow:visible}
-.shell-tv #tv-sidebar #nav,.shell-tv #tv-sidebar #nav button,.shell-tv #tv-settings{overflow:visible;position:relative}
-.shell-tv #tv-sidebar #nav button,.shell-tv #tv-settings{width:80px;padding:0;justify-content:center}
-.shell-tv #tv-sidebar #nav svg,.shell-tv #tv-settings svg{margin:0}
-.shell-tv #tv-sidebar #nav button span,.shell-tv #tv-settings span{display:none}
+/* TV: menu com ícone + nome sempre visível (o trilho só de ícones confundia no controle remoto) */
+.shell-tv{--ly-rail:280px}
+.shell-tv #tv-sidebar #nav button,.shell-tv #tv-settings{width:100%;min-height:64px;padding:0 20px;justify-content:flex-start;font-size:22px}
+.shell-tv #tv-sidebar #nav svg,.shell-tv #tv-settings svg{width:30px;height:30px;margin-right:18px;flex:none}
+.shell-tv #tv-sidebar button:focus{outline:4px solid #fff!important;outline-offset:-4px;box-shadow:none!important}
 .ly-tv-label{position:fixed;z-index:70;height:48px;padding:0 18px;border-radius:12px;background:#272C35;border:1px solid #2E343E;color:#EDEFF2;font:600 22px/46px var(--ly-f-ui);white-space:nowrap;pointer-events:none;box-shadow:0 12px 40px rgba(0,0,0,.5)}
 .ly-tv-label[hidden]{display:none}.ly-more{z-index:45}
 .shell-web.ly-more-open #support-island{display:none!important}

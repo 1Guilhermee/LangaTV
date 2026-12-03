@@ -57,14 +57,15 @@
  function sync(){if(body.classList.contains('ly-more-open'))return;var bar=$('ly-tabbar');if(!bar)return;var s=body.getAttribute('data-section')||'home';
   Array.prototype.forEach.call(bar.children,function(b){var tab=b.getAttribute('data-tab');if(tab===s||(tab==='search'&&s==='search'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
 
- // ---- TV: trilho de ícones que expande enquanto o foco está nele ----
- // TV: menu só com ícones; o nome do item focado aparece numa etiqueta flutuante ao lado
- function setupTV(){var side=$('tv-sidebar');if(!side)return;
-  var label=document.createElement('div');label.id='ly-tv-label';label.className='ly-tv-label';label.setAttribute('aria-hidden','true');label.hidden=true;body.appendChild(label);
-  side.addEventListener('focusin',function(e){var b=e.target.closest?e.target.closest('button'):null;if(!b){label.hidden=true;return;}
-   var s=b.querySelector('span'),text=(s?s.textContent:b.textContent||'').replace(/\s+/g,' ').trim();if(!text){label.hidden=true;return;}
-   var r=b.getBoundingClientRect();label.textContent=text;label.style.top=Math.round(r.top+r.height/2-24)+'px';label.style.left=Math.round(side.getBoundingClientRect().right+12)+'px';label.hidden=false;});
-  side.addEventListener('focusout',function(){setTimeout(function(){if(!side.contains(document.activeElement))label.hidden=true;},0);});}
+ // ---- TV: menu com nomes visíveis (CSS) e recuperação de foco perdido ----
+ function setupTV(){
+  // ao entrar no menu vindo do conteúdo, o foco cai no item da seção atual (não no vizinho mais próximo)
+  var nav=$('nav');if(nav)nav.addEventListener('focusin',function(e){var from=e.relatedTarget,act=nav.querySelector('.active');if(act&&e.target!==act&&from&&!nav.contains(from)&&!(from.closest&&from.closest('#tv-sidebar'))){if(window.tvRemote&&window.tvRemote.focus)window.tvRemote.focus(act);else act.focus();}});
+  // foco perdido (corpo da página): a primeira seta/OK devolve o foco ao conteúdo visível em vez de não fazer nada
+  window.langaRecoverFocus=function(e){var c=e.keyCode;if(!(c>=37&&c<=40)&&c!==13)return false;if(!lost(document.activeElement))return false;
+   var pb=$('playback'),root=pb&&!pb.hidden?pb:document,pick=null,groups=root===document?['.tv-home-poster','#grid>button','#library button','.tv-content button','#nav .active','#nav button']:['#playback button'];
+   for(var g=0;g<groups.length&&!pick;g++){var list=root.querySelectorAll(groups[g]);for(var i=0;i<list.length&&!pick;i++)if(!lost(list[i])&&!list[i].disabled&&list[i].getBoundingClientRect().bottom>0)pick=list[i];}
+   if(!pick)return false;e.preventDefault();if(e.stopPropagation)e.stopPropagation();if(window.tvRemote&&window.tvRemote.focus)window.tvRemote.focus(pick);else pick.focus();return true;};}
 
  // ---- TV e web: devolve o foco ao cartão de origem ao fechar o player, se o foco ficou perdido ----
  function lost(el){if(!el||el===body||el===document.documentElement)return true;if(!el.getClientRects||!el.getClientRects().length)return true;for(var n=el;n&&n!==body;n=n.parentNode)if(n.hidden)return true;return false;}
