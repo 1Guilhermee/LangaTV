@@ -17,14 +17,15 @@
   tabs.forEach(function(t){var b=document.createElement('button');b.type='button';b.setAttribute('data-tab',t[0]);
    b.innerHTML=(t[0]==='search'?SEARCH:t[0]==='more'?MORE:iconOf(t[0]))+'<span>'+t[1]+'</span>';
    b.onclick=function(){
-    if(t[0]==='more'){var open=!body.classList.contains('ly-more-open');body.classList.toggle('ly-more-open',open);b.setAttribute('aria-expanded',String(open));return;}
-    body.classList.remove('ly-more-open');
+    if(t[0]==='more'){toggleMore(b);return;}
+    closeMore();
     if(t[0]==='search'){var toggle=$('browser-search-toggle');if(toggle)toggle.click();else if($('browser-search'))$('browser-search').focus();return;}
     var target=navButton(t[0]);if(target)target.click();};
    bar.appendChild(b);});
   body.appendChild(bar);
   // fecha "Mais" quando um item do menu completo é escolhido
-  $('nav').addEventListener('click',function(){body.classList.remove('ly-more-open');});
+  $('nav').addEventListener('click',closeMore);
+  document.addEventListener('keydown',function(e){if((e.key==='Escape'||e.key==='GoBack'||e.keyCode===27)&&$('ly-more')&&!$('ly-more').hidden){e.preventDefault();e.stopPropagation();closeMore();var m=document.querySelector('#ly-tabbar [data-tab=more]');if(m)m.focus();}},true);
   // atalhos do início (TV ao vivo, Filmes, Séries, Favoritos, Busca)
   var home=$('browser-home');
   if(home&&!home.querySelector('.ly-shortcuts')){
@@ -40,13 +41,29 @@
   new MutationObserver(sync).observe(body,{attributes:true,attributeFilter:['data-section']});
   return true;
  }
- function sync(){var bar=$('ly-tabbar');if(!bar)return;var s=body.getAttribute('data-section')||'home';
+ // ---- Celular: tela "Mais" (M-Mais). Linhas na ordem do guia; seção ausente não aparece. ----
+ var MORE_ITEMS=[['movie','Filmes'],['series','Séries'],['anime','Animes'],['dorama','Doramas'],['radio','Rádios'],['downloads','Downloads'],['continue','Histórico'],['lists','Minhas listas'],['settings','Configurações'],['support','Apoiar']],
+     CHEV='<svg class="ly-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+ function closeMore(){var p=$('ly-more');if(p)p.hidden=true;body.classList.remove('ly-more-open');var m=document.querySelector('#ly-tabbar [data-tab=more]');if(m)m.setAttribute('aria-expanded','false');sync();}
+ function toggleMore(trigger){var p=$('ly-more');if(p&&!p.hidden){closeMore();return;}
+  if(!p){p=document.createElement('section');p.id='ly-more';p.className='ly-more';p.setAttribute('aria-label','Mais');document.body.appendChild(p);}
+  p.innerHTML='<h1>Mais</h1>';var list=document.createElement('div');list.className='ly-more-list';
+  MORE_ITEMS.forEach(function(m){var target=navButton(m[0]);if(!target)return;var row=document.createElement('button');row.type='button';row.innerHTML=iconOf(m[0])+'<span>'+m[1]+'</span>'+CHEV;row.onclick=function(){closeMore();target.click();};list.appendChild(row);});
+  p.appendChild(list);var note=document.createElement('p');note.className='ly-more-note';note.textContent='Seções aparecem quando a lista tem esse conteúdo.';p.appendChild(note);
+  p.hidden=false;body.classList.add('ly-more-open');trigger.setAttribute('aria-expanded','true');
+  Array.prototype.forEach.call($('ly-tabbar').children,function(b){if(b===trigger)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+  var first=list.querySelector('button');if(first)first.focus();}
+ function sync(){if(body.classList.contains('ly-more-open'))return;var bar=$('ly-tabbar');if(!bar)return;var s=body.getAttribute('data-section')||'home';
   Array.prototype.forEach.call(bar.children,function(b){var tab=b.getAttribute('data-tab');if(tab===s||(tab==='search'&&s==='search'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
 
  // ---- TV: trilho de ícones que expande enquanto o foco está nele ----
+ // TV: menu só com ícones; o nome do item focado aparece numa etiqueta flutuante ao lado
  function setupTV(){var side=$('tv-sidebar');if(!side)return;
-  side.addEventListener('focusin',function(){side.classList.add('ly-open');});
-  side.addEventListener('focusout',function(){setTimeout(function(){if(!side.contains(document.activeElement))side.classList.remove('ly-open');},0);});}
+  var label=document.createElement('div');label.id='ly-tv-label';label.className='ly-tv-label';label.setAttribute('aria-hidden','true');label.hidden=true;body.appendChild(label);
+  side.addEventListener('focusin',function(e){var b=e.target.closest?e.target.closest('button'):null;if(!b){label.hidden=true;return;}
+   var s=b.querySelector('span'),text=(s?s.textContent:b.textContent||'').replace(/\s+/g,' ').trim();if(!text){label.hidden=true;return;}
+   var r=b.getBoundingClientRect();label.textContent=text;label.style.top=Math.round(r.top+r.height/2-24)+'px';label.style.left=Math.round(side.getBoundingClientRect().right+12)+'px';label.hidden=false;});
+  side.addEventListener('focusout',function(){setTimeout(function(){if(!side.contains(document.activeElement))label.hidden=true;},0);});}
 
  // ---- TV e web: devolve o foco ao cartão de origem ao fechar o player, se o foco ficou perdido ----
  function lost(el){if(!el||el===body||el===document.documentElement)return true;if(!el.getClientRects||!el.getClientRects().length)return true;for(var n=el;n&&n!==body;n=n.parentNode)if(n.hidden)return true;return false;}
