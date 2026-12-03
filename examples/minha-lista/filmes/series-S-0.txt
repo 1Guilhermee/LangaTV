@@ -1,0 +1,2 @@
+@Série de Exemplo	2026
+1	1	dub	https://seu-servidor.exemplo/serie/temporada-1/episodio-1.mp4

@@ -1,0 +1,4 @@
+const fs=require('node:fs'),path=require('node:path'),JSZip=require('jszip');
+const root=path.resolve(__dirname,'..'),base=path.join(root,'dist/pages'),version=require('./version.cjs').version(),dest=path.join(root,`dist/LangaTV-${version}-Cloudflare-Pages.zip`),zip=new JSZip();
+function add(dir){for(const item of fs.readdirSync(dir,{withFileTypes:true})){const file=path.join(dir,item.name);if(item.isDirectory())add(file);else zip.file(path.relative(base,file).split(path.sep).join('/'),fs.createReadStream(file));}}
+add(base);const output=fs.createWriteStream(dest),stream=zip.generateNodeStream({streamFiles:true,compression:'DEFLATE',compressionOptions:{level:6}});stream.on('error',error=>{console.error(error);process.exitCode=1;output.destroy();});output.on('error',error=>{console.error(error);process.exitCode=1;});output.on('finish',()=>console.log(dest+' ('+fs.statSync(dest).size+' bytes)'));stream.pipe(output);

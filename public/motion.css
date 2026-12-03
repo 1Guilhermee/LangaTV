@@ -1,0 +1,16 @@
+/* Short compositor-only transitions. */
+:root{--motion-fast:150ms;--motion-page:180ms}
+button,.button,.chip,.nav-link{transition:background-color var(--motion-fast),color var(--motion-fast),border-color var(--motion-fast),transform var(--motion-fast)}
+@media(hover:hover) and (pointer:fine){button:active{transform:translateY(1px)}}
+
+.media-card,.channel{content-visibility:auto;contain-intrinsic-size:auto 280px}
+.art-button img{transition:opacity var(--motion-fast)}
+.skeleton{animation:langa-pulse 1000ms ease-in-out 1 alternate}
+.modal-header{position:sticky;top:-26px;background:var(--panel);padding-block:4px;z-index:1}
+.setting-row{min-height:60px}
+@keyframes langa-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes langa-pulse{from{opacity:.65}to{opacity:1}}
+@media(max-width:767px){.hero{min-height:360px}.hero h2{font-size:2.6rem}.source-strip .button{margin-left:0}.page-intro p{font-size:.875rem}.tabs{flex-wrap:wrap}.tabs .chip{min-width:110px}.source-row .actions{flex-wrap:wrap}.filters{row-gap:10px}.modal-header{top:-20px}.player-bottom{flex-wrap:wrap}.player-bottom>span{max-width:100%}.channel{min-height:84px}.card-info{min-height:64px}}
+@media(max-width:374px){.hero h2{font-size:2.25rem}.hero-content{padding:24px 18px}.button{padding-inline:16px}.channel{padding:14px;gap:12px}.channel-logo{width:40px;height:40px}}
+@media(hover:hover) and (pointer:fine){.media-card .art-button:hover{outline:1px solid #7ea1ff66;outline-offset:2px}}
+@media(prefers-reduced-motion:reduce){main>*,dialog[open],.skeleton{animation:none}button,.button,.chip,.nav-link,.art-button img{transition:none}}

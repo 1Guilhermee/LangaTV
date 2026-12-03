@@ -1,0 +1,24 @@
+node_modules/
+dist/
+.data/
+qa/
+*.log
+
+.toolchains/
+mobile/android/build/
+mobile/android/build-tv/
+mobile/android/assets/
+mobile/android/debug.keystore
+reference/
+
+.roku-stage/
+
+mobile/android/test-runtime/
+
+# 1.5.0: dados privados/gerados fora do Git
+resources/user-library.json
+resources/catalog-extras.json
+output/
+.agents/
+.claude/settings.local.json
+

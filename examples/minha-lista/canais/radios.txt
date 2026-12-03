@@ -1,0 +1,1 @@
+Minha Rádio|https://seu-servidor.exemplo/radio.mp3

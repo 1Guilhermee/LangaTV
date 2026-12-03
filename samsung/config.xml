@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://langa.tv/player" version="1.5.0" viewmodes="maximized">
+ <tizen:application id="LangaTV001.Player" package="LangaTV001" required_version="5.5"/>
+ <content src="index.html"/><name>LangaTV</name><icon src="icon.png"/>
+ <access origin="*" subdomains="true"/>
+ <tizen:profile name="tv-samsung"/>
+ <tizen:privilege name="http://tizen.org/privilege/internet"/>
+ <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+ <tizen:privilege name="http://developer.samsung.com/privilege/avplay"/>
+ <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+ <tizen:content-security-policy>default-src * data: blob:; script-src 'self' 'unsafe-inline' https://*.samsung.com; style-src 'self' 'unsafe-inline'; object-src 'self'; connect-src *; media-src * blob:; img-src * data:;</tizen:content-security-policy>
+</widget>

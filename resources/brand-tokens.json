@@ -1,0 +1,16 @@
+{
+  "bg": "#0e1013",
+  "surface1": "#15181d",
+  "surface2": "#1d2128",
+  "surface3": "#272c35",
+  "line": "#2e343e",
+  "text": "#edeff2",
+  "text2": "#a9b0bb",
+  "text3": "#8b93a0",
+  "accent": "#2a64f5",
+  "accentHi": "#7ea1ff",
+  "accentInk": "#0b1020",
+  "ok": "#3fd3a5",
+  "warn": "#ffb457",
+  "err": "#ff7b7b"
+}

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1013"><meta name="description" content="LangaTV. Suas listas, seus filmes e seus canais em um só lugar.">
+  <title>LangaTV</title><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/motion.css"><link rel="stylesheet" href="/cinema.css">
+  <script src="/hls.js" defer></script><script src="/rail.js" defer></script><script src="/catalog-types.js" defer></script><script src="/support.js" defer></script><script src="/live-latency.js" defer></script><script src="/menu-scroll.js" defer></script><script src="/playback-ui.js" defer></script><script src="/player-skin.js" defer></script><script src="/app.js" defer></script><script src="/updates.js" defer></script>
+<link rel="stylesheet" href="/player-skin.css"><link rel="stylesheet" href="langa-motion.css"><link rel="stylesheet" href="langa-tokens.css"><link rel="stylesheet" href="langa-layout.css"><script src="episode-ui.js" defer></script><script src="catalog-grid.js" defer></script><script src="parental-policy.js" defer></script><script src="parental-ui.js" defer></script></head>
+<body class="shell-desktop">
+  <a class="skip" href="#main">Pular para o conteúdo</a>
+  <aside id="sidebar">
+    <a class="brand" href="#home" aria-label="LangaTV, início"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 5v22h20v-7H14V5z" fill="currentColor"/><path d="m20 4 9 5-9 5z" fill="currentColor"/></svg><span>Langa<span class="brand-tv">TV</span></span></a>
+    <p class="nav-caption">SEU ENTRETENIMENTO</p>
+    <nav id="navigation" aria-label="Navegação principal"></nav>
+    <div class="sidebar-bottom"><button id="profileButton" class="profile-button"><span class="avatar">P</span><span><strong id="profileName">Principal</strong><small>Trocar de perfil</small></span><span aria-hidden="true">⌄</span></button><button class="nav-link" data-page="settings"><span class="icon" data-icon="settings"></span>Ajustes</button><span class="version">LangaTV <span>1.5.0 · Feito para você</span></span></div>
+  </aside>
+  <div class="shell">
+    <header class="topbar"><button id="cinema-menu" class="icon-button" aria-label="Abrir menu e ajustes" aria-expanded="false">☰</button><div class="breadcrumb"><span class="brand-mobile">Langa<span>TV</span></span><span id="pageLabel">Início</span></div><div class="top-actions"><label class="search"><span class="icon" data-icon="search"></span><input id="search" type="search" placeholder="O que vamos assistir?" aria-label="Buscar no catálogo"><kbd>/</kbd></label><button class="cinema-profile" data-command="profiles" aria-label="Trocar perfil">P</button><button class="icon-button" id="helpButton" aria-label="Ajuda e atalhos" title="Ajuda (H)">?</button><button class="button small" id="addTop"><span aria-hidden="true">＋</span> Adicionar lista</button></div></header>
+    <div class="address-shortcut"><button class="button secondary small" data-command="saimo">URL</button></div>
+    <main id="main" tabindex="-1"></main>
+    <footer class="page-footer"><span class="mini-brand">LangaTV</span><span>Seu conteúdo. No seu ritmo.</span><button id="platformButton">Dispositivos e compatibilidade</button></footer>
+  </div>
+  <nav id="mobileNav" aria-label="Navegação móvel"></nav>
+  <dialog id="modal"><div class="modal-header"><h2 id="modalTitle"></h2><button class="icon-button" id="closeModal" aria-label="Fechar janela">✕</button></div><div id="modalBody"></div></dialog>
+  <dialog id="playerDialog"><div class="player-bar"><div><small id="playerKind">AGORA NO LANGATV</small><h2 id="playerTitle"></h2></div><button id="closePlayer" class="icon-button" aria-label="Fechar reprodução">✕</button></div><div class="video-stage"><video id="video" controls playsinline></video><div id="playerMessage" role="status"></div></div><div class="player-bottom"><span id="playerNote">Espaço pausa · ← → 10 segundos · F tela cheia</span><button id="playerFavorite" class="button secondary">Favoritar</button></div></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+<script src="/cinema-native.js" defer></script><script src="langa-motion.js" defer></script><script src="langa-layout.js" defer></script></body>
+</html>

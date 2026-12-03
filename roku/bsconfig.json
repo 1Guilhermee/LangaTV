@@ -1,0 +1,15 @@
+{
+  "rootDir": ".",
+  "files": [
+    "manifest",
+    "source/**/*",
+    "components/**/*",
+    "images/**/*",
+    "data/**/*"
+  ],
+  "outFile": "../dist/LangaTV-1.5.0-Roku.zip",
+  "createPackage": true,
+  "copyToStaging": true,
+  "stagingDir": "../.roku-stage",
+  "retainStagingDir": false
+}

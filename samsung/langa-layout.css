@@ -1,0 +1,186 @@
+/* LangaTV 1.5.0 — composição do Claude Design ("Langa TV — Design e protótipo").
+   Carregado por último em cada shell. Escopo por classe no <body>:
+   .shell-desktop (Windows/Android celular: public/index.html)
+   .shell-web     (site, iPhone pela tela de início: browser/index.html)
+   .shell-tv      (Samsung, LG, Android TV: samsung/index.html)
+   Sem seletor relacional (has) e sem gap em flex, para Tizen 5.5 / webOS 5 (Chromium 68-79). */
+:root{--ly-side:236px;--ly-top:72px;--ly-rail:112px;--ly-ease:cubic-bezier(.2,.8,.2,1);
+ --ly-f-ui:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--ly-f-disp:"Space Grotesk",Inter,system-ui,sans-serif}
+body.shell-desktop,body.shell-web,body.shell-tv{background:#0E1013;color:#EDEFF2;font-family:var(--ly-f-ui)}
+.shell-desktop h1,.shell-web h1,.shell-tv h1,.shell-desktop h2,.shell-web h2,.shell-tv h2{font-family:var(--ly-f-disp);letter-spacing:-.01em}
+
+/* ---------- marca (logo original recolorida + selo TV) ---------- */
+.shell-desktop .brand,.shell-web .brand,.shell-tv .brand{font:700 23px/1 var(--ly-f-disp);letter-spacing:-.02em;color:#EDEFF2;display:flex;align-items:center}
+.shell-desktop .brand svg,.shell-web .brand img{width:32px;height:32px;margin-right:10px;color:#7EA1FF}
+.shell-desktop .brand-tv,.shell-web .brand-tv,.shell-tv .brand span{background:#2A64F5;color:#fff;border-radius:6px;padding:3px 7px;margin-left:7px;font-size:14px;letter-spacing:.04em}
+
+/* ---------- menu lateral (desktop e web ≥ 960 px) ---------- */
+.shell-desktop #sidebar,.shell-web #sidebar{width:var(--ly-side);background:#15181D;border-right:1px solid #2E343E;padding:24px 16px}
+.shell-desktop .nav-caption,.shell-web .nav-caption{font:600 12px/1.2 var(--ly-f-ui);letter-spacing:.08em;color:#8B93A0;margin:24px 12px 8px}
+.shell-desktop #navigation .nav-link,.shell-desktop #sidebar .nav-link,.shell-web #nav button{display:flex;align-items:center;min-height:44px;padding:0 12px;margin:0 0 4px;border:0;border-radius:10px;background:transparent;color:#A9B0BB;font:500 15px/1 var(--ly-f-ui);text-align:left;width:100%;cursor:pointer;transition:background 120ms var(--ly-ease),color 120ms var(--ly-ease)}
+.shell-desktop #navigation .nav-link:hover,.shell-web #nav button:hover{background:#1D2128;color:#EDEFF2}
+.shell-desktop #navigation .nav-link.active,.shell-desktop #navigation .nav-link[aria-current=page],.shell-web #nav button.active{background:rgba(42,100,245,.18);color:#fff}
+.shell-desktop #navigation .nav-link.active .icon,.shell-desktop #navigation .nav-link[aria-current=page] .icon,.shell-web #nav button.active svg{color:#7EA1FF}
+.shell-web #nav svg{width:20px;height:20px;margin-right:12px;fill:none;stroke:currentColor;stroke-width:2;flex:none}
+.shell-desktop .shell,.shell-web .shell{margin-left:var(--ly-side)}
+
+/* barra superior: busca de 440 px à esquerda, ações à direita */
+.shell-desktop .topbar,.shell-web .topbar{min-height:var(--ly-top);padding:0 32px;border-bottom:1px solid #2E343E;background:#0E1013;display:flex;align-items:center}
+.shell-desktop .topbar .search{width:440px;max-width:44vw;min-height:48px;background:#15181D;border:1px solid #2E343E;border-radius:10px;padding:0 14px;display:flex;align-items:center}
+.shell-desktop .topbar .search:focus-within{border-color:#7EA1FF;box-shadow:0 0 0 3px rgba(42,100,245,.18)}
+.shell-desktop .topbar .search input{background:transparent;border:0;color:#EDEFF2;font:400 15px/1 var(--ly-f-ui);flex:1;min-width:0;outline:0}
+.shell-desktop .topbar kbd{min-width:26px;height:26px;padding:0 7px;border-radius:6px;border:1px solid #2E343E;border-bottom-width:3px;background:#1D2128;font:600 12px/26px var(--ly-f-ui);text-align:center;color:#EDEFF2}
+.shell-desktop main,.shell-web #browser-home,.shell-web #library,.shell-web #downloads{padding:28px 32px}
+
+/* ---------- botões, chips, campos, cartões ---------- */
+.shell-desktop .button,.shell-web .button,.shell-tv .button{min-height:44px;padding:0 20px;border:0;border-radius:10px;background:#272C35;color:#EDEFF2;font:600 15px/1 var(--ly-f-ui);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.shell-desktop .button:hover,.shell-web .button:hover{background:#323844}
+.shell-desktop .button:not(.secondary):not(.text):not(.danger),.shell-web .button:not(.secondary):not(.text),.shell-tv .button:not(.secondary){background:#2A64F5;color:#fff}
+.shell-desktop .button.secondary,.shell-web .button.secondary,.shell-tv .button.secondary{background:transparent;border:1px solid #2E343E;color:#EDEFF2}
+.shell-desktop .button.text,.shell-web .button.text{background:transparent;color:#7EA1FF;padding:0 8px}
+.shell-desktop select,.shell-web select,.shell-desktop input[type=text],.shell-desktop input[type=url],.shell-desktop input[type=password],.shell-web input[type=text],.shell-web input[type=url],.shell-web input[type=password]{min-height:48px;background:#1D2128;border:1px solid #2E343E;border-radius:10px;color:#EDEFF2;padding:0 14px;font:400 15px/1 var(--ly-f-ui)}
+.shell-web .browser-filters select{min-height:40px;border-radius:999px;background:#1D2128}
+.shell-desktop .eyebrow,.shell-web .eyebrow{font:600 12px/1.2 var(--ly-f-ui);letter-spacing:.08em;text-transform:uppercase;color:#8B93A0}
+
+/* foco: anel branco + halo azul (3 px desktop, 4 px TV) */
+.shell-desktop :focus-visible,.shell-web :focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 7px rgba(42,100,245,.6)}
+.shell-tv :focus{outline:4px solid #fff!important;outline-offset:4px;box-shadow:0 0 0 10px rgba(42,100,245,.6)!important}
+
+/* capas 2:3 com nome sobre gradiente quando não há imagem */
+.shell-desktop .poster,.shell-web .cinema-posters>*,.shell-web #grid>button,.shell-tv #grid>button{border-radius:12px;overflow:hidden}
+.shell-web #grid,.shell-desktop .grid{grid-gap:16px}
+
+/* ---------- web: atalhos de início (design Main/M-Inicio) ---------- */
+.ly-shortcuts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-gap:16px;margin:0 0 28px}
+.ly-shortcuts button{display:flex;align-items:center;text-align:left;padding:20px;min-height:76px;background:#15181D;border:1px solid #2E343E;border-radius:16px;color:#EDEFF2;font:600 17px/1.3 var(--ly-f-ui);cursor:pointer}
+.ly-shortcuts button:hover{background:#1D2128}
+.ly-shortcuts svg{width:28px;height:28px;margin-right:12px;fill:none;stroke:#7EA1FF;stroke-width:2;flex:none}
+.ly-shortcuts small{display:block;font:400 13px/1.4 var(--ly-f-ui);color:#8B93A0}
+
+/* ---------- celular (< 720 px): barra inferior com 5 itens ---------- */
+.ly-tabbar{display:none}
+@media (max-width:719px){
+ .shell-web #sidebar{display:none}
+ .shell-web .shell{margin-left:0;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+ .shell-web .topbar{padding:calc(8px + env(safe-area-inset-top)) 16px 8px;min-height:56px}
+ .shell-web #browser-home,.shell-web #library,.shell-web #downloads{padding:16px}
+ .ly-shortcuts{grid-template-columns:repeat(4,minmax(0,1fr));grid-gap:8px}
+ .ly-shortcuts button{flex-direction:column;justify-content:center;text-align:center;padding:12px 4px;min-height:72px;font-size:12px;border-radius:12px}
+ .ly-shortcuts button:nth-child(n+5){display:none}
+ .ly-shortcuts svg{margin:0 0 6px}.ly-shortcuts small{display:none}
+ .ly-tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:#15181D;border-top:1px solid #2E343E;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+ .ly-tabbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px;background:transparent;border:0;color:#8B93A0;font:500 11px/1 var(--ly-f-ui);cursor:pointer}
+ .ly-tabbar svg{width:24px;height:24px;margin-bottom:4px;fill:none;stroke:currentColor;stroke-width:2}
+ .ly-tabbar button[aria-current=page]{color:#7EA1FF}
+ .shell-web.ly-more-open #sidebar{display:block;position:fixed;top:0;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));width:auto;z-index:39;overflow:auto}
+ .shell-web #support-island{bottom:calc(76px + env(safe-area-inset-bottom))!important}
+ .shell-web #mobile-menu{display:none!important}
+ .shell-web #playback video{width:100%;height:100%;object-fit:contain}
+}
+/* trilho de ícones entre 720 e 959 px */
+@media (min-width:720px) and (max-width:959px){
+ .shell-web #sidebar{width:88px;padding:24px 12px}.shell-web .shell{margin-left:88px}
+ .shell-web #nav button span,.shell-web .nav-caption,.shell-web .sidebar-bottom,.shell-web .brand{font-size:0}
+ .shell-web #nav button{justify-content:center;padding:0}.shell-web #nav svg{margin:0}
+ .ly-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+/* ---------- TV: trilho de 112 px com blocos de 80 px; expande com foco ---------- */
+.shell-tv #tv-sidebar{width:var(--ly-rail);padding:48px 16px 24px;background:#15181D;border-right:0;transition:width 200ms var(--ly-ease)}
+.shell-tv #tv-sidebar .brand{font-size:0;margin:0 0 24px;padding:0;justify-content:center}
+.shell-tv #tv-sidebar .brand::before{content:"";display:block;width:48px;height:48px;background:url("icon.png") center/contain no-repeat}
+.shell-tv #tv-sidebar .brand span{display:none}
+.shell-tv #tv-sidebar #nav button,.shell-tv #tv-settings{min-height:80px;padding:0 22px;margin:0 0 10px;border-radius:20px;color:#A9B0BB;font:500 20px/1 var(--ly-f-ui);overflow:hidden;white-space:nowrap}
+.shell-tv #tv-sidebar #nav svg,.shell-tv #tv-settings svg{width:36px;height:36px;margin-right:22px;stroke-width:2}
+.shell-tv #tv-sidebar #nav .active{background:rgba(42,100,245,.18);color:#fff}
+.shell-tv #tv-sidebar #nav .active svg{color:#7EA1FF}
+.shell-tv #tv-sidebar button:focus{background:#2A64F5!important;color:#fff!important}
+.shell-tv #tv-sidebar.ly-open{width:300px;box-shadow:24px 0 80px rgba(0,0,0,.6)}
+.shell-tv #tv-sidebar.ly-open .brand{font-size:27px;justify-content:flex-start}
+.shell-tv #tv-sidebar.ly-open .brand::before{width:40px;height:40px;margin-right:12px}
+.shell-tv #tv-sidebar.ly-open .brand span{display:inline}
+.shell-tv .tv-content{margin-left:var(--ly-rail)}
+.shell-tv #tv-top{left:var(--ly-rail);padding:32px 5vw 0}
+.shell-tv .tv-content #library{padding:120px 5vw 5vh}
+.shell-tv #tv-top button{min-height:64px;padding:0 24px;border-radius:14px;background:#1D2128;color:#EDEFF2;font:600 20px/1 var(--ly-f-ui);border:0}
+.shell-tv .intro button,.shell-tv #picker button{min-height:64px;border-radius:14px;background:#1D2128;color:#EDEFF2;font:600 20px/1 var(--ly-f-ui);border:0;padding:0 24px}
+.shell-tv #picker-grid button{min-width:72px;min-height:72px;font-size:28px}
+.shell-tv #grid>button:focus,.shell-tv .tv-poster-row>button:focus,.shell-tv .tv-watch-row>button:focus{transform:scale(1.06);transition:transform 200ms var(--ly-ease)}
+.shell-tv .source-welcome .button,.shell-tv .source-welcome button{min-height:72px;padding:0 32px;font-size:22px;border-radius:14px}
+@media (prefers-reduced-motion:reduce){.shell-tv #grid>button:focus,.shell-tv .tv-poster-row>button:focus{transform:none}.shell-tv #tv-sidebar{transition:none}}
+
+/* =================== telas internas (pranchetas D-*, M-*, TV-*) =================== */
+/* tela vazia / primeiro acesso — D-Vazio, M-Vazio, TV-Vazio */
+.shell-desktop .source-welcome,.shell-web .source-welcome,.shell-tv .source-welcome{text-align:center;max-width:720px;margin:0 auto;padding-top:8vh}
+.shell-desktop .source-welcome-symbol,.shell-web .source-welcome-symbol,.shell-tv .source-welcome-symbol{width:96px;height:96px;margin:0 auto 18px;border-radius:28px;background:#1D2128;color:#7EA1FF;font-size:0;position:relative}
+.shell-desktop .source-welcome-symbol::before,.shell-web .source-welcome-symbol::before,.shell-tv .source-welcome-symbol::before{content:"";position:absolute;left:28px;top:28px;width:40px;height:40px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237EA1FF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1'/%3E%3C/svg%3E") center/contain no-repeat}
+.shell-desktop .source-welcome h1,.shell-web .source-welcome h1{font:700 40px/1.1 var(--ly-f-disp)}
+.shell-tv .source-welcome h1{font:700 56px/1.1 var(--ly-f-disp)}
+.shell-desktop .source-welcome>p,.shell-web .source-welcome>p{color:#A9B0BB;font:400 15px/1.5 var(--ly-f-ui);max-width:440px;margin:14px auto}
+.shell-tv .source-welcome>p{color:#A9B0BB;font-size:26px;line-height:1.45;max-width:900px;margin:18px auto}
+.shell-desktop .source-welcome .player-notice,.shell-web .source-welcome .player-notice,.shell-tv .source-welcome .player-notice{color:#8B93A0;border-top-color:#2E343E}
+
+/* cartões e capas: 2:3 filmes/séries, 1:1 canais, borda 12 px, nome sobre gradiente */
+.shell-web #grid>button,.shell-tv #grid>button,.shell-web .cinema-posters>button,.shell-tv .tv-poster-row>button{background:linear-gradient(155deg,#34425C,#171C26);border:1px solid #2E343E;color:#EDEFF2}
+.shell-web #grid>button:hover,.shell-web .cinema-posters>button:hover{border-color:#7EA1FF}
+.shell-web #status,.shell-tv #status{color:#8B93A0}
+
+/* player — D-Player / M-Player / TV: barra superior com voltar, transporte central, seek azul */
+#player-top{background:linear-gradient(180deg,rgba(0,0,0,.6),transparent)}
+#player-top .player-close,#controls .player-transport button{border-radius:50%;background:rgba(255,255,255,.1);color:#fff;border:0}
+#controls{background:linear-gradient(0deg,rgba(0,0,0,.78),transparent)}
+#controls .player-transport .player-toggle{background:#fff!important;color:#0E1013!important;width:72px;height:72px}
+.playback-track{background:rgba(255,255,255,.25);border-radius:5px;height:5px}
+.playback-fill{background:#2A64F5;border-radius:5px}
+#controls #playback-seek{accent-color:#2A64F5}
+#player-source-label{color:#A9B0BB}
+.shell-tv #controls .player-transport button{min-width:80px;min-height:80px}
+.shell-tv #controls .player-transport .player-toggle{width:96px;height:96px}
+
+/* listas — D-Listas (cartão, chips de tipo, campos 48 px, ação primária azul) */
+.source-panel{background:rgba(6,8,10,.72)}
+.source-box{background:#15181D!important;border:1px solid #2E343E!important;border-radius:20px!important;box-shadow:0 24px 80px rgba(0,0,0,.6);color:#EDEFF2}
+.source-box h2{font:600 22px/1.2 var(--ly-f-disp)!important}
+.source-box p{color:#A9B0BB}
+.source-box label{font:600 13px/1.2 var(--ly-f-ui);color:#A9B0BB}
+.source-box input{min-height:48px;background:#1D2128!important;border:1px solid #2E343E!important;border-radius:10px!important;color:#EDEFF2!important;padding:0 14px}
+.source-box input:focus{border-color:#7EA1FF!important;box-shadow:0 0 0 3px rgba(42,100,245,.18)}
+.source-box button{min-height:44px;border-radius:10px!important;background:#272C35!important;color:#EDEFF2!important;border:0!important;font-weight:600}
+.source-box button[type=submit]{background:#2A64F5!important;color:#fff!important}
+.source-box .source-actions>button{border-radius:999px!important;min-height:36px;background:#1D2128!important;color:#A9B0BB!important}
+.source-box .source-actions>button:focus,.source-box .source-actions>button[aria-pressed=true]{background:#2A64F5!important;color:#fff!important}
+.shell-tv .source-box button,.shell-tv .source-box input{min-height:72px;font-size:24px}
+.source-keyboard button{min-width:72px;min-height:72px;border-radius:14px!important;background:#1D2128!important;font:600 28px/1 var(--ly-f-ui)}
+
+/* TV — busca com teclado próprio (TV-Busca) */
+.shell-tv #picker{background:#0E1013}
+.shell-tv #picker h2{font:700 44px/1.1 var(--ly-f-disp)}
+.shell-tv #search-draft{display:block;min-height:88px;padding:20px 24px;border:1px solid #7EA1FF;border-radius:18px;background:#1D2128;font-size:36px;box-shadow:0 0 0 3px rgba(42,100,245,.18)}
+.shell-tv #tv-search-keyboard button,.shell-tv #picker-grid button{min-width:72px;min-height:72px;border-radius:14px;background:#1D2128;color:#EDEFF2;font:600 30px/1 var(--ly-f-ui);border:0}
+.shell-tv #tv-search-keyboard button:focus,.shell-tv #picker-grid button:focus{background:#2A64F5;color:#fff}
+
+/* modais e diálogos (desktop) */
+.shell-desktop dialog{background:#15181D;border:1px solid #2E343E;border-radius:20px;color:#EDEFF2;box-shadow:0 24px 80px rgba(0,0,0,.6)}
+.shell-desktop dialog::backdrop{background:rgba(6,8,10,.72)}
+.shell-desktop #toast,.shell-web #toast{background:#272C35;border:1px solid #2E343E;border-radius:12px;color:#EDEFF2}
+
+/* títulos animados: espaço entre palavras mesmo quando a quebra de linha do SplitText some */
+.langa-split-title .split-word{margin-right:.26em}
+.langa-split-title{word-spacing:-.26em}
+.langa-split-title .split-word{word-spacing:normal}
+
+/* detalhe — D-Detalhe / M-Serie: capa 2:3 à esquerda, título grande, metadados, ações */
+.content-details{padding:28px 48px 40px}
+.content-details .details-back{margin-bottom:28px}
+.content-details .details-hero{display:flex;align-items:flex-start}
+.content-details .details-hero::before{content:"";flex:none;width:300px;aspect-ratio:2/3;height:450px;margin-right:48px;border-radius:12px;background:linear-gradient(155deg,#34425C,#171C26);border:1px solid #2E343E}
+.content-details h1{font:700 44px/1.1 var(--ly-f-disp);letter-spacing:-.01em;margin:0 0 10px}
+.content-details .details-meta{color:#7EA1FF;font:600 13px/1 var(--ly-f-ui);letter-spacing:.04em;text-transform:uppercase}
+.content-details .details-description{color:#cfd5de;font:400 17px/1.6 var(--ly-f-ui);max-width:640px;margin:18px 0 24px}
+.content-details .actions .button{min-height:52px;padding:0 28px;margin-right:12px}
+@media (max-width:719px){.content-details{padding:16px}.content-details .details-hero{display:block}.content-details .details-hero::before{display:block;width:140px;height:210px;margin:0 0 16px}.content-details h1{font-size:30px}}
+.shell-tv .content-details{padding:120px 5vw 5vh}
+.shell-tv .content-details .details-hero::before{width:360px;height:540px;margin-right:64px}
+.shell-tv .content-details h1{font-size:64px}
+.shell-tv .content-details .details-description{font-size:26px}
+.shell-tv .content-details .actions .button{min-height:80px;font-size:26px;padding:0 40px}

@@ -1,0 +1,7 @@
+# Troque os nomes e endereços pelos seus canais.
+canal: Meu Canal
+categoria: TV Aberta
+fonte: https://seu-servidor.exemplo/ao-vivo.m3u8
+nome: Principal
+fonte: https://seu-servidor.exemplo/reserva.m3u8
+nome: Reserva

@@ -1,0 +1,8 @@
+(function(root){'use strict';
+function norm(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
+function age(item){var raw=item.ageRating||item.age_rating||item.certification||item.contentRating||'';if(typeof raw==='number')return raw;var text=String(raw).trim().toUpperCase();if(/^(L|LIVRE|G|TV-Y|TV-G|TV-Y7)$/.test(text))return 0;if(/^(TV-MA|NC-17|R)$/.test(text))return 18;if(text==='TV-14'||text==='PG-13')return 14;if(text==='TV-PG'||text==='PG')return 12;var n=/^(?:A)?(\d{1,2})(?:\+| ANOS)?$/.exec(text);return n?Number(n[1]):null;}
+function adult(item){if(!item)return true;if(item.parentSeries&&adult(item.parentSeries))return true;var a=age(item);return item.adult===true||item.adult===1||item.adult==='1'||item.is_adult===true||item.is_adult===1||item.is_adult==='1'||a!==null&&a>=18||/\b(adult[oa]s?|xxx|porn\w*|erotic\w*|hentai|r18|tv-ma)\b|18\+/.test(norm([item.group,item.category,item.genre,item.name,item.contentRating].join(' ')));}
+function kids(item){if(!item||adult(item))return false;if(item.parentSeries)return kids(item.parentSeries);var a=age(item);if(a!==null)return a<=10;return item.kids===true||item.forKids===true||/\b(infantil|infantis|kids|criancas?|desenhos?|pre-escolar|disney junior|nick jr|baby)\b/.test(norm([item.group,item.category,item.genre].join(' ')));}
+function allowed(item,child,unlocked){return !adult(item)&&(child?kids(item):true)||!child&&!!unlocked&&adult(item);}
+var policy={adult:adult,kids:kids,allowed:allowed};root.LangaParentalPolicy=policy;if(typeof module==='object'&&module.exports)module.exports=policy;
+})(typeof window==='undefined'?globalThis:window);

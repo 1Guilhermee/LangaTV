@@ -1,0 +1,23 @@
+/* Android TV uses a 1280 CSS-pixel viewport fitted by WebView, independent of TV density. */
+.android-tv{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.android-tv header{display:flex;align-items:center;padding:18px 4%}
+.android-tv .brand{flex:none;width:130px;margin:0 24px 0 0;font-size:26px}
+.android-tv #nav{flex:1;min-width:0;grid-template-columns:repeat(6,minmax(0,1fr));grid-column-gap:10px;grid-row-gap:10px}
+.android-tv #nav button{min-height:46px;padding:9px 8px;font-size:16px;line-height:1.25}
+.android-tv main{padding:20px 4%}
+.android-tv .intro{display:flex;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.android-tv .intro p{display:none}
+.android-tv .intro h1{font-size:28px;margin:0 auto 0 0;padding-right:24px;line-height:1.3}
+.android-tv .intro button{font-size:16px;min-width:0;min-height:44px;padding:10px 14px;margin:0 12px 0 0;max-width:none}
+.android-tv .intro button:last-child{margin-right:0}
+.android-tv #status{font-size:14px;min-height:20px;margin:0 0 16px}
+.android-tv #grid{grid-template-columns:repeat(6,minmax(0,1fr));grid-column-gap:16px;grid-row-gap:16px}
+.android-tv .tile{min-height:0;border-radius:8px}
+.android-tv .tile img{height:110px}
+.android-tv .tile strong{font-size:16px;padding:10px 10px 8px}
+.android-tv .tile small{font-size:13px;padding:0 10px 10px}
+.android-tv body[data-section=live] .tile img,.android-tv body[data-section=radio] .tile img{height:80px}
+.android-tv body[data-section=movie] .tile img,.android-tv body[data-section=series] .tile img{height:160px}
+.android-tv #pages{margin:20px 0}
+.android-tv #pages button{font-size:16px;padding:10px 16px;min-height:44px}
+.android-tv button:focus{outline-width:3px;outline-offset:3px}

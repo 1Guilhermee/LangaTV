@@ -1,0 +1,11 @@
+title=LangaTV
+major_version=1
+minor_version=5
+build_version=00000
+ui_resolutions=hd
+mm_icon_focus_hd=pkg:/images/icon.png
+mm_icon_side_hd=pkg:/images/icon.png
+splash_screen_hd=pkg:/images/splash.png
+splash_color=#071b1b
+splash_min_time=1000
+supports_input_launch=1

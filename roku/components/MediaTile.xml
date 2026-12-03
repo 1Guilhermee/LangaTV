@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MediaTile" extends="Group">
+ <interface><field id="itemContent" type="node" onChange="showContent" /><field id="focusPercent" type="float" onChange="focusChanged" /></interface>
+ <script type="text/brightscript" uri="MediaTile.brs" />
+ <children><Rectangle id="background" width="164" height="220" color="#171a1f" /><Poster id="poster" width="164" height="156" loadWidth="164" loadHeight="156" loadDisplayMode="scaleToFit" /><Label id="placeholder" translation="[8,50]" width="148" height="70" horizAlign="center" color="#7ea1ff" font="font:LargeBoldSystemFont"/><Label id="name" translation="[8,161]" width="148" height="54" wrap="true" maxLines="2" color="#edeff2" font="font:SmallSystemFont" /></children>
+</component>
