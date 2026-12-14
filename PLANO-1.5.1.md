@@ -22,3 +22,8 @@
 4. Construção (Front-end) em todos os shells + Roku
 5. Testes (Auditor): TV 1280×720 e 1920×1080 só com setas/OK, celular, tablet, computador; Roku via brs
 6. Pacotes 1.5.1 para revisão, sem publicar
+
+## Publicação (pedido do usuário, 2026-12-14)
+- "Ao terminar, e eu aprovar, faça o deploy na Cloudflare pra mim no work do LangaTV mesmo."
+- Destino: Worker `langatv` (conta Cloudflare do usuário, subdomínio workers.dev). Só depois da aprovação explícita do usuário na entrega final.
+- Manter `updates.json`, downloads e redirecionamentos do Downloader 2164675 junto (ver TV-E-SITE.md).
