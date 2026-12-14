@@ -1,0 +1,37 @@
+"""Read-only checks for the static 1.5.1 design artifacts."""
+from pathlib import Path
+import json,re
+
+root=Path(__file__).resolve().parent
+inventory=(root.parent/'inventario.md').read_text(encoding='utf-8')
+ids=re.findall(r'^\| (\d+\.\d+) \|',inventory,re.M)
+coverage=(root/'COBERTURA.md').read_text(encoding='utf-8')
+mapped=re.findall(r'^\| (\d+\.\d+) \|',coverage,re.M)
+html=sorted(p for p in root.glob('*.html') if p.name.startswith(('tv-','computador-','celular-')))
+png=sorted((root/'capturas').glob('*.png'))
+css='\n'.join((root/n).read_text(encoding='utf-8') for n in ('mockup.css','polish.css'))
+forbidden={key:bool(re.search(pattern,css)) for key,pattern in {
+ ':has':r':has\(', 'inset':r'(?<![\w-])inset\s*:', 'flex gap':r'(?<![\w-])gap\s*:',
+ 'aspect-ratio':r'aspect-ratio\s*:', 'clamp/min/max':r'(?<![\w-])(?:clamp|min|max)\(',
+ ':focus-visible':r':focus-visible', 'blur':r'backdrop-filter|filter\s*:\s*blur\('
+}.items()}
+def luminance(hex):
+    x=[int(hex[i:i+2],16)/255 for i in (1,3,5)]
+    x=[v/12.92 if v<=0.04045 else ((v+0.055)/1.055)**2.4 for v in x]
+    return sum(v*w for v,w in zip(x,[.2126,.7152,.0722]))
+def ratio(a,b):
+    hi,lo=sorted([luminance(a),luminance(b)],reverse=True)
+    return round((hi+.05)/(lo+.05),2)
+pairs=[('#f4f7ff','#09162f'),('#bccbe9','#09162f'),('#f4f7ff','#102143'),('#ffffff','#2a64f5'),('#f4f7ff','#2a64f5'),('#7ea1ff','#09162f'),('#b9e6d3','#102143'),('#ffe0a3','#102143'),('#ffb1b1','#102143')]
+contrast=[{'fg':a,'bg':b,'ratio':ratio(a,b)} for a,b in pairs]
+report=json.loads((root/'render-report.json').read_text(encoding='utf-8'))
+problems=[]
+if len(ids)!=123 or ids!=mapped:problems.append('Inventário e cobertura divergentes')
+if len(html)!=31 or len(png)!=32:problems.append('Contagem de telas/capturas divergente')
+if any(forbidden.values()):problems.append('CSS usa recurso proibido')
+if any(c['ratio']<4.5 for c in contrast):problems.append('Contraste abaixo de AA')
+if any(r['errors'] or r['scrollWidth']>r['width'] or r['scrollHeight']>r['height'] for r in report):problems.append('Render excedeu viewport ou falhou')
+qa={'inventory':len(ids),'mapped':len(mapped),'html':len(html),'png':len(png),'forbidden_css':forbidden,'contrast':contrast,'render_issues':[r for r in report if r['errors'] or r['scrollWidth']>r['width'] or r['scrollHeight']>r['height']],'problems':problems}
+(root/'qa.json').write_text(json.dumps(qa,ensure_ascii=False,indent=2),encoding='utf-8')
+print(json.dumps({'inventory':len(ids),'mapped':len(mapped),'html':len(html),'png':len(png),'contrast_pairs':len(contrast),'problems':problems},ensure_ascii=False))
+raise SystemExit(1 if problems else 0)
