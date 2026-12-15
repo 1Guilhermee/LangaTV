@@ -95,10 +95,48 @@ test('Movimento reduzido tem só um fade de 500 ms no app', async () => {
       name: getComputedStyle(el).animationName,
       duration: getComputedStyle(el).animationDuration,
       parts: Array.from(el.querySelectorAll('g, path, rect')).map(node => getComputedStyle(node).animationName),
-    })), { name: 'langa-short-fade', duration: '0.5s', parts: Array(7).fill('none') });
+    })), { name: 'langa-short-fade', duration: '0.5s', parts: Array(6).fill('none') });
     await page.locator(overlay).waitFor({ state: 'detached' });
   } finally {
     await page.close();
+  }
+});
+
+test('Palavra LangaTV cabe inteira no viewBox e fica centralizada em celular retrato e paisagem', async () => {
+  for (const [width, height] of [[360, 800], [390, 844], [844, 390]]) {
+    const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true });
+    try {
+      await page.goto(app.url, { waitUntil: 'domcontentloaded' });
+      await page.locator(overlay).waitFor();
+      const metrics = await page.locator(overlay + ' svg').evaluate(svg => {
+        const vb = svg.viewBox.baseVal;
+        const word = svg.querySelector('.langa-word').getBBox();
+        const rect = svg.getBoundingClientRect();
+        return {
+          vbWidth: vb.width,
+          vbHeight: vb.height,
+          wordLeft: word.x,
+          wordRight: word.x + word.width,
+          wordTop: word.y,
+          wordBottom: word.y + word.height,
+          svgLeft: rect.left,
+          svgRight: rect.right,
+          svgWidth: rect.width,
+          svgHeight: rect.height,
+          vw: window.innerWidth,
+          vh: window.innerHeight,
+        };
+      });
+      assert.ok(metrics.wordLeft >= 0, 'palavra começa dentro do viewBox');
+      assert.ok(metrics.wordRight <= metrics.vbWidth, `palavra (${metrics.wordRight}) cabe no viewBox (${metrics.vbWidth})`);
+      assert.ok(metrics.wordTop >= 0 && metrics.wordBottom <= metrics.vbHeight, 'palavra cabe na altura do viewBox');
+      assert.ok(metrics.svgLeft >= 0 && metrics.svgRight <= metrics.vw, 'SVG não transborda a largura da tela');
+      assert.ok(metrics.svgHeight <= metrics.vh * 0.5, 'SVG respeita a altura da tela');
+      const centerDiff = Math.abs((metrics.svgLeft + metrics.svgRight) / 2 - metrics.vw / 2);
+      assert.ok(centerDiff <= 2, `SVG centralizado (diferença ${centerDiff}px)`);
+    } finally {
+      await page.close();
+    }
   }
 });
 

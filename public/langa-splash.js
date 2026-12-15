@@ -4,15 +4,14 @@
   var started = false;
   var nativeInput;
   var artwork =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 256" focusable="false" aria-hidden="true">' +
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 256" focusable="false" aria-hidden="true">' +
     '<g class="langa-mark">' +
       '<rect class="langa-tile" width="256" height="256" rx="56" fill="#15181d"/>' +
-      '<path class="langa-fill" d="M56 48h48v112h96v48H56z" fill="#7ea1ff"/>' +
-      '<path class="langa-outline" d="M56 48v160h144v-48h-96V48z" fill="none" stroke="#a5beff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<rect class="langa-l-vert" x="56" y="48" width="48" height="160" fill="#7ea1ff"/>' +
+      '<rect class="langa-l-horiz" x="56" y="160" width="144" height="48" fill="#7ea1ff"/>' +
       '<path class="langa-play-fill" d="M152 40l64 36-64 36z" fill="#7ea1ff"/>' +
-      '<path class="langa-play-outline" d="M152 40l64 36-64 36z" fill="none" stroke="#a5beff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
     '</g>' +
-    '<g class="langa-word"><text transform="scale(1.28)" x="232" y="134" font-family="Segoe UI,Inter,Arial,sans-serif" font-size="104" font-weight="700" letter-spacing="-3" fill="#edeff2">Langa<tspan font-weight="350" fill="#7ea1ff">TV</tspan></text></g>' +
+    '<g class="langa-word"><text x="288" y="168" font-family="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif" font-size="112" font-weight="700" letter-spacing="-2.5" fill="#edeff2">Langa<tspan font-weight="350" fill="#7ea1ff">TV</tspan></text></g>' +
     '</svg>';
 
   function mount(options) {
@@ -33,9 +32,17 @@
     var watchdog;
     var drainTimer;
 
-    overlay.className = "langa-splash " + (reduced ? "langa-splash--reduced" : "langa-splash--running");
+    var runningClass = reduced ? "langa-splash--reduced" : "langa-splash--running";
+    overlay.className = "langa-splash";
     overlay.setAttribute("aria-hidden", "true");
     overlay.innerHTML = artwork;
+
+    function startAnimation() {
+      if (finished) return;
+      window.clearTimeout(watchdog);
+      overlay.className = "langa-splash " + runningClass;
+      watchdog = window.setTimeout(function () { finish(false); }, reduced ? 570 : 2370);
+    }
 
     function detach() {
       nativeInput = null;
@@ -52,7 +59,7 @@
       if (finished) return;
       finished = true;
       window.clearTimeout(watchdog);
-      overlay.parentNode.removeChild(overlay);
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
       if (!skipped) detach();
       if (typeof options.onFinish === "function") options.onFinish();
     }
@@ -118,7 +125,12 @@
       if (event.target === overlay) finish(false);
     });
     document.body.appendChild(overlay);
-    watchdog = window.setTimeout(function () { finish(false); }, reduced ? 570 : 2370);
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", startAnimation, { once: true });
+      watchdog = window.setTimeout(function () { finish(false); }, reduced ? 2000 : 4000);
+    } else {
+      startAnimation();
+    }
     return true;
   }
 

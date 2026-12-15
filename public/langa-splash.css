@@ -8,9 +8,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+  padding: 0 24px;
   background: #090b10;
+  contain: strict;
   touch-action: none;
   user-select: none;
+  will-change: opacity;
 }
 
 .langa-splash[hidden] {
@@ -19,10 +23,46 @@
 
 .langa-splash svg {
   display: block;
-  width: 76%;
+  width: 68%;
   max-width: 520px;
+  max-height: 36vh;
   height: auto;
-  overflow: visible;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.langa-splash--running svg,
+.langa-splash--reduced svg {
+  opacity: 1;
+}
+
+@media (max-width: 480px) {
+  .langa-splash {
+    padding: 0 20px;
+  }
+  .langa-splash svg {
+    width: 78%;
+    max-width: 280px;
+    max-height: 28vh;
+  }
+}
+
+@media (max-width: 360px) {
+  .langa-splash svg {
+    width: 76%;
+    max-width: 256px;
+  }
+}
+
+@media (max-height: 460px) {
+  .langa-splash {
+    padding: 0 24px;
+  }
+  .langa-splash svg {
+    width: 50%;
+    max-width: 300px;
+    max-height: 42vh;
+  }
 }
 
 .langa-splash--running {
@@ -30,74 +70,67 @@
 }
 
 .langa-splash--running .langa-mark {
-  animation: langa-align 460ms cubic-bezier(.2,.8,.25,1) 1180ms both;
+  will-change: transform;
+  animation: langa-align 460ms cubic-bezier(.2,.8,.25,1) 1140ms both;
 }
 
 .langa-splash--running .langa-tile {
-  animation: langa-show 260ms ease-out 100ms both;
+  will-change: opacity;
+  animation: langa-show 240ms ease-out 80ms both;
 }
 
-.langa-splash--running .langa-outline {
-  stroke-dasharray: 608 608;
-  animation: langa-draw 620ms cubic-bezier(.35,.05,.3,1) 100ms both,
-    langa-hide 140ms ease-out 720ms forwards;
+.langa-splash--running .langa-l-vert {
+  transform-origin: 56px 48px;
+  will-change: transform, opacity;
+  animation: langa-l-vert 340ms cubic-bezier(.3,.05,.25,1) 140ms both;
 }
 
-.langa-splash--running .langa-fill {
-  animation: langa-show 160ms ease-out 650ms both;
-}
-
-.langa-splash--running .langa-play-outline {
-  stroke-dasharray: 220 220;
-  animation: langa-play-draw 300ms ease-out 770ms both,
-    langa-hide 120ms ease-out 1070ms forwards;
+.langa-splash--running .langa-l-horiz {
+  transform-origin: 56px 160px;
+  will-change: transform, opacity;
+  animation: langa-l-horiz 300ms cubic-bezier(.25,.1,.25,1) 430ms both;
 }
 
 .langa-splash--running .langa-play-fill {
   transform-origin: 174px 76px;
-  animation: langa-play-fill 260ms cubic-bezier(.2,.75,.3,1) 1010ms both;
+  will-change: transform, opacity;
+  animation: langa-play-fill 280ms cubic-bezier(.2,.75,.3,1) 800ms both;
 }
 
 .langa-splash--running .langa-word {
-  animation: langa-word 370ms cubic-bezier(.2,.8,.25,1) 1270ms both;
+  will-change: transform, opacity;
+  animation: langa-word 370ms cubic-bezier(.2,.8,.25,1) 1240ms both;
 }
 
 .langa-splash--reduced {
   animation: langa-short-fade 500ms ease-in-out both !important;
 }
 
-.langa-splash--reduced .langa-outline,
-.langa-splash--reduced .langa-play-outline {
-  opacity: 0;
-}
-
-@keyframes langa-draw {
-  from { stroke-dashoffset: 608; }
-  to { stroke-dashoffset: 0; }
-}
-@keyframes langa-play-draw {
-  from { stroke-dashoffset: 220; }
-  to { stroke-dashoffset: 0; }
-}
 @keyframes langa-show {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-@keyframes langa-hide {
-  from { opacity: 1; }
-  to { opacity: 0; }
+@keyframes langa-l-vert {
+  0% { opacity: 0; transform: scaleY(0); }
+  12% { opacity: 1; }
+  100% { opacity: 1; transform: scaleY(1); }
+}
+@keyframes langa-l-horiz {
+  0% { opacity: 0; transform: scaleX(0); }
+  12% { opacity: 1; }
+  100% { opacity: 1; transform: scaleX(1); }
 }
 @keyframes langa-play-fill {
-  0% { opacity: 0; transform: scale(.92); }
-  65% { opacity: 1; transform: scale(1.045); }
+  0% { opacity: 0; transform: scale(.72); }
+  65% { opacity: 1; transform: scale(1.05); }
   100% { opacity: 1; transform: scale(1); }
 }
 @keyframes langa-align {
-  from { transform: translateX(232px); }
+  from { transform: translateX(242px); }
   to { transform: translateX(0); }
 }
 @keyframes langa-word {
-  from { opacity: 0; transform: translateX(12px); }
+  from { opacity: 0; transform: translateX(14px); }
   to { opacity: 1; transform: translateX(0); }
 }
 @keyframes langa-exit {
