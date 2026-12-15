@@ -1,6 +1,6 @@
 {
   "id": "tv.langa.player",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "vendor": "LangaTV",
   "type": "web",
   "main": "index.html",

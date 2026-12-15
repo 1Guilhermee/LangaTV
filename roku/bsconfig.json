@@ -7,7 +7,7 @@
     "images/**/*",
     "data/**/*"
   ],
-  "outFile": "../dist/LangaTV-1.5.2-Roku.zip",
+  "outFile": "../dist/LangaTV-1.5.3-Roku.zip",
   "createPackage": true,
   "copyToStaging": true,
   "stagingDir": "../.roku-stage",
