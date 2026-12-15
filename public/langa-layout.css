@@ -78,8 +78,9 @@ body.shell-desktop,body.shell-web,body.shell-tv{background:var(--lt-bg);color:va
  .shell-desktop #mobileNav .icon svg{width:22px;height:22px}
  .shell-desktop #mobileNav button.active,.shell-desktop #mobileNav button[aria-current=page]{color:var(--lt-ac-hi)!important}
  .shell-web .topbar,.shell-desktop .topbar,body.shell-web[data-section=home] .topbar,body.shell-desktop[data-page=home] .topbar{position:relative!important;left:0!important;right:0!important;top:0!important;width:100%!important;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;min-height:56px}
- .shell-desktop .breadcrumb{display:flex!important;align-items:center}
- .shell-web .cinema-mobile-brand,.shell-desktop .brand-mobile{display:inline-flex!important;align-items:center}
+ .shell-desktop .breadcrumb{display:flex!important;align-items:center;margin:0 auto 0 0!important;flex:none}
+ .shell-desktop #pageLabel{display:none!important}
+ .shell-web .cinema-mobile-brand,.shell-desktop .brand-mobile{display:inline-flex!important;align-items:center;font-size:23px!important;font-weight:700;line-height:1;white-space:nowrap}
  .shell-desktop .brand-mobile-icon{width:28px;height:28px;margin-right:8px;flex:none;display:block}
  .shell-desktop #cinema-menu{display:none!important}
  .shell-web #browser-home,.shell-web #library,.shell-web #downloads{padding:16px}
