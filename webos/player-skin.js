@@ -16,7 +16,7 @@ root.installLangaPlayerSkin=function(options){
  var top=doc.createElement('div');top.id='player-top';var close=options.closeButton||doc.getElementById('back');close.textContent='←';close.setAttribute('aria-label','Fechar player');close.classList.add('player-close');top.appendChild(close);
  var info=doc.createElement('div');info.className='player-info';var title=options.titleElement||doc.getElementById('now');if(title)info.appendChild(title);var caption=doc.createElement('small');caption.id='player-source-label';info.appendChild(caption);top.appendChild(info);if(options.favoriteButton)top.appendChild(options.favoriteButton);surface.appendChild(top);
  var actions=doc.createElement('div');actions.className='player-transport';var toggle=doc.getElementById('toggle'),previous=doc.getElementById('previous'),next=doc.getElementById('next'),source=doc.getElementById('source');
- toggle.textContent='Ⅱ';toggle.className='player-toggle';toggle.setAttribute('aria-label','Pausar ou continuar');
+ toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM13 5h3v14h-3z" fill="currentColor" stroke="none"/></svg>';toggle.className='player-toggle';toggle.setAttribute('aria-label','Pausar ou continuar');
  var skipIcon=function(forward){return '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M'+(forward?'24 7v7h-7M24 14A10 10 0 1 0 26 21':'8 7v7h7M8 14A10 10 0 1 1 6 21')+'"/><text x="16" y="22" text-anchor="middle">10</text></svg>';};
  previous.innerHTML=skipIcon(false);previous.dataset.skip='10';previous.setAttribute('aria-label','Voltar 10 segundos');next.innerHTML=skipIcon(true);next.dataset.skip='10';next.setAttribute('aria-label','Avançar 10 segundos');source.textContent='Outra fonte';source.className='player-source';[previous,toggle,next,source].forEach(function(b){actions.appendChild(b);});
  if(options.toggle)toggle.onclick=options.toggle;if(options.seek){previous.onclick=function(){options.seek(-10);};next.onclick=function(){options.seek(10);};}if(options.source)source.onclick=options.source;if(options.close)close.onclick=options.close;
@@ -59,7 +59,9 @@ root.installLangaPlayerSkin=function(options){
   tracksPanel.setAttribute('aria-label',heading.textContent);
   data.list.forEach(function(item,i){
    var b=doc.createElement('button');b.type='button';b.disabled=!!item.unsupported;
-   b.textContent='Fonte '+(i+1)+(item.name?' · '+item.name:'')+(i===data.index?' · Atual':'')+(b.disabled?' · Indisponível':'');
+   var itemName=item.name&&String(item.name).trim();
+   var cleanName=itemName?itemName.replace(new RegExp('^Fonte\\s*'+(i+1)+'\\s*(?:[·\\-]\\s*)?','i'),''):'';
+   b.textContent='Fonte '+(i+1)+(cleanName?' · '+cleanName:'')+(i===data.index?' · Atual':'')+(b.disabled?' · Indisponível':'');
    b.setAttribute('aria-pressed',String(i===data.index));b.onclick=function(){closeTracks();if(i!==data.index)options.selectSource(i);};tracksPanel.appendChild(b);
   });
   var done=doc.createElement('button');done.textContent='Fechar';done.onclick=closeTracks;tracksPanel.appendChild(done);
