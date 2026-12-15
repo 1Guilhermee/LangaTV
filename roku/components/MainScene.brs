@@ -1,4 +1,4 @@
-' LangaTV 1.5.1 · Roku. Redesenho: menu lateral de texto, topo com perfil, Início com destaque,
+' LangaTV 1.5.2 · Roku. Redesenho: menu lateral de texto, topo com perfil, Início com destaque,
 ' Busca com teclado de teclas separadas, Detalhes, Episódios, player em 3 fileiras e Configurações em 6 categorias.
 sub init()
     m.island = m.top.findNode("supportIsland")

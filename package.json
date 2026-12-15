@@ -1,6 +1,6 @@
 {
   "name": "langatv",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "description": "LangaTV — seu espaço para assistir",
   "author": "LangaTV",
   "main": "desktop.cjs",
