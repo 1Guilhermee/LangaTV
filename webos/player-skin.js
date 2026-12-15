@@ -24,6 +24,14 @@ root.installLangaPlayerSkin=function(options){
  if(!options.native){
   var extra=doc.createElement('div');extra.className='player-extra-controls';var mute=doc.createElement('button');mute.type='button';var speaker=function(){mute.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 6 8H3v8h3l5 4z"/>'+ (video.muted?'<path d="m16 9 5 6m0-6-5 6"/>':'<path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>')+'</svg>';mute.setAttribute('aria-label',video.muted?'Ativar áudio':'Silenciar áudio');};speaker();mute.onclick=function(){video.muted=!video.muted;speaker();};extra.appendChild(mute);
   var volume=doc.createElement('input');volume.type='range';volume.min=0;volume.max=1;volume.step=.05;volume.value=video.volume;volume.className='player-volume';volume.setAttribute('aria-label','Volume');volume.oninput=function(){video.volume=Number(volume.value);video.muted=false;speaker();};extra.appendChild(volume);
+  if(options.tv){
+   var hint=doc.createElement('span');hint.className='tv-volume-hint';extra.appendChild(hint);
+   function volumeHint(){hint.textContent=Math.round(volume.value*100)+'% · '+(volume.dataset.adjusting==='true'?'Use as setas · OK para sair':'OK para ajustar');}
+   volume.onfocus=volumeHint;
+   volume.onblur=function(){volume.dataset.adjusting='false';};
+   volume.addEventListener('input',volumeHint);
+   volume.addEventListener('change',volumeHint);
+  }
   var full=doc.createElement('button');full.type='button';full.id='player-fullscreen';full.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg>';full.setAttribute('aria-label','Tela cheia');full.setAttribute('aria-pressed','false');fullscreen=fullscreenControl(doc,surface,video,full);full.onclick=fullscreen.toggle;extra.appendChild(full);actions.appendChild(extra);root.langaPlayerFullscreen=fullscreen;
  }
  var subtitles=doc.createElement('button');subtitles.type='button';subtitles.className='player-subtitle-button';subtitles.textContent='Legendas';subtitles.setAttribute('aria-label','Selecionar legendas');subtitles.disabled=true;actions.appendChild(subtitles);var tracksPanel=doc.createElement('section');tracksPanel.className='player-tracks-panel';tracksPanel.hidden=true;tracksPanel.setAttribute('role','dialog');tracksPanel.setAttribute('aria-label','Legendas');surface.appendChild(tracksPanel);
@@ -41,7 +49,7 @@ root.installLangaPlayerSkin=function(options){
  function refreshTracks(){subtitles.disabled=!tracks().length;subtitles.title=subtitles.disabled?'Esta fonte não oferece legendas selecionáveis.':'Selecionar legendas';}
  subtitles.onclick=function(){owner=subtitles;tracksPanel.setAttribute('aria-label','Legendas');var available=tracks();if(!available.length)return;tracksPanel.textContent='';var title=doc.createElement('h3');title.textContent='Legendas';tracksPanel.appendChild(title);function entry(label,index){var b=doc.createElement('button');b.type='button';b.textContent=label;b.onclick=function(){if(options.selectTextTrack)options.selectTextTrack(index);else Array.from(video.textTracks||[]).forEach(function(track,i){track.mode=i===index?'showing':'disabled';});closeTracks();};tracksPanel.appendChild(b);}entry('Desativadas',-1);available.forEach(function(t){entry(t.label,t.index);});var done=doc.createElement('button');done.type='button';done.textContent='Fechar';done.onclick=closeTracks;tracksPanel.appendChild(done);tracksPanel.hidden=false;if(options.ui)options.ui.waiting();tracksPanel.querySelector('button').focus();};video.addEventListener('loadedmetadata',refreshTracks);video.addEventListener('playing',refreshTracks);if(video.textTracks&&video.textTracks.addEventListener)video.textTracks.addEventListener('addtrack',refreshTracks);doc.addEventListener('keydown',function(e){if(!tracksPanel.hidden&&(e.key==='Escape'||e.keyCode===10009||e.keyCode===461)){e.preventDefault();e.stopImmediatePropagation();closeTracks();}},true);
  controls.appendChild(actions);
- function buttons(row){return Array.from(row.querySelectorAll('button')).filter(function(b){return !b.disabled&&!b.hidden&&b.getClientRects().length;});}
+ function buttons(row){return Array.from(row.querySelectorAll(options.tv?'button,input.player-volume':'button')).filter(function(b){return !b.disabled&&!b.hidden&&b.getClientRects().length;});}
  function panelKey(code,back,e){
   if(back){closeTracks();return;}
   var list=buttons(tracksPanel),i=list.indexOf(doc.activeElement);

@@ -13,3 +13,26 @@ body[data-section=search] #tv-sidebar{width:0;padding:0;border:0;background:tran
 /* A grade virtual desconta 18 px da linha de 143 px. */
 .shell-tv .is-live #grid.virtual-catalog>.tile{box-sizing:border-box;min-height:0;margin:9px 0}
 body.shell-tv[data-section=live] .tv-content #library{padding-top:76px}
+
+/* Catálogo virtual e páginas da busca */
+.shell-tv .tv-results-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-column-gap:18px;grid-row-gap:20px;padding:8px}
+.shell-tv .tv-results-grid .tile,.shell-tv #live-layout:not(.is-live):not(.is-episodes) #grid .tile{padding:0;display:flex;flex-direction:column;text-align:left;align-items:stretch;min-width:0;background:var(--lt-s1)}
+.shell-tv .tv-results-grid .tile img,.shell-tv .tv-results-grid .tile .catalog-art-placeholder,
+.shell-tv #live-layout:not(.is-live):not(.is-episodes) #grid .tile img,
+.shell-tv #live-layout:not(.is-live):not(.is-episodes) #grid .tile .catalog-art-placeholder{display:block;width:100%;height:calc(100% - 88px);object-fit:cover;flex:none;background:var(--lt-s2)}
+.shell-tv .tv-results-grid .tile{height:calc(20vw + 88px)}
+.shell-tv .tv-results-grid .tile strong,.shell-tv #live-layout:not(.is-live):not(.is-episodes) #grid .tile strong{font-size:17px;line-height:1.15;padding:8px 10px 2px;white-space:normal;word-wrap:break-word;overflow:hidden}
+.shell-tv .tv-results-grid .tile small,.shell-tv #live-layout:not(.is-live):not(.is-episodes) #grid .tile small{font-size:14px;padding:2px 10px;color:var(--lt-tx2)}
+.shell-tv .tv-results-grid .tile:focus,.shell-tv #grid .tile:focus{outline:3px solid white;outline-offset:3px;transform:none!important}
+.shell-tv .global-search-results{padding-left:6px}
+.shell-tv .global-search-results .chip{min-height:44px;padding:6px 10px}
+.shell-tv .tv-home-poster img{height:18vw}
+@media(min-width:1600px){
+ .shell-tv .tv-results-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .shell-tv .tv-results-grid .tile{height:calc(17vw + 88px)}
+ .shell-tv .tv-results-grid .tile strong,.shell-tv #live-layout:not(.is-live):not(.is-episodes) #grid .tile strong{font-size:21px}
+}
+
+.shell-tv .tv-volume-hint{display:none}
+.shell-tv .player-volume:focus{outline:3px solid white;outline-offset:4px}
+.shell-tv .player-volume:focus+.tv-volume-hint{display:block;position:absolute;bottom:5vh;right:5vw;color:white;font-size:16px}

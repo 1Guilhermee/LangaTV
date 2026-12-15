@@ -2,7 +2,11 @@
  'use strict';
  function createRemote(options){
   var doc=options.document;
-  function visible(el){return el&&!el.disabled&&el.getClientRects().length>0;}
+  function visible(el){
+   if(!el||el.disabled||!el.getClientRects().length)return false;
+   if(el.closest&&el.closest('[hidden],[aria-hidden="true"]'))return false;
+   return !doc.defaultView||!doc.defaultView.getComputedStyle||doc.defaultView.getComputedStyle(el).visibility!=='hidden';
+  }
   function candidates(){return Array.prototype.slice.call(options.scope().querySelectorAll('button,input,a,select')).filter(visible);}
   function focus(el){if(!visible(el))return;el.focus();if(el.scrollIntoView){try{el.scrollIntoView({block:'nearest',inline:'nearest'});}catch(e){try{el.scrollIntoView(false);}catch(ignored){}}}}
   function ensure(){var nodes=candidates();if(nodes.indexOf(doc.activeElement)<0)focus(nodes[0]);return nodes;}
@@ -26,9 +30,22 @@
    if(editing&&(code===37||code===39))return false;
    e.preventDefault();var activeGrid=doc.activeElement&&typeof doc.activeElement.closest==='function'&&doc.activeElement.closest('[data-grid-index]'),grid=activeGrid&&activeGrid.parentNode;if(grid&&grid.langaGrid&&grid.langaGrid.move(Number(activeGrid.dataset.gridIndex),code))return true;var nodes=ensure(),active=doc.activeElement;if(!active)return true;
    var r=active.getBoundingClientRect(),horizontal=code===37||code===39,forward=code===39||code===40,best=null,score=Infinity;
-   nodes.forEach(function(el){if(el===active)return;var t=el.getBoundingClientRect(),dx=t.left+t.width/2-r.left-r.width/2,dy=t.top+t.height/2-r.top-r.height/2;
-    var primary=horizontal?dx:dy,secondary=horizontal?dy:dx;if(forward?primary<=2:primary>=-2)return;
-    var value=Math.abs(primary)+Math.abs(secondary)*4;if(value<score){score=value;best=el;}
+   var inMenu=active.closest&&active.closest('#nav');
+   nodes.forEach(function(el){
+    if(el===active)return;
+    var menu=el.closest&&el.closest('#nav');
+    if(!horizontal&&!!menu!==!!inMenu)return;
+    var t=el.getBoundingClientRect();
+    var dx=t.left+t.width/2-r.left-r.width/2,dy=t.top+t.height/2-r.top-r.height/2;
+    var primary=(horizontal?dx:dy)*(forward?1:-1);
+    if(primary<=2)return;
+    // Prefer a neighbour sharing the current row/column, including wide controls.
+    var side=Math.abs(horizontal?dy:dx);
+    var cross=side-(horizontal?t.height+r.height:t.width+r.width)/2;
+    var distance=primary-(horizontal?t.width+r.width:t.height+r.height)/2;
+    if(distance < -4 && cross>=0)return;
+    var value=Math.max(0,distance)+side*0.35+Math.max(0,cross)*4;
+    if(value<score){score=value;best=el;}
    });focus(best);return true;
   }
   return{handle:handle,ensure:ensure,focus:focus};
