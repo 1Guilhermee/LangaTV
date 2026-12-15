@@ -29,8 +29,8 @@ function updateChrome() {
   $('#navigation').innerHTML=sidebarItems.map(([key,label])=>key==='-'?'<div class="ly-sep" role="separator"></div>':`<button class="nav-link ${activeSection===key?'active':''}" data-page="${key}" ${activeSection===key?'aria-current="page"':''}>${icon(key)}${label}${key==='favorites'&&profile().favorites.length?`<span class="count">${profile().favorites.length}</span>`:''}</button>`).join('');if($('#activeList'))$('#activeList').innerHTML=activeListCard();
   const activeNav=document.querySelector('#navigation .nav-link.active');if(activeNav&&activeNav.scrollIntoView)activeNav.scrollIntoView({block:'nearest'});
   const settingsNav=document.querySelector('.sidebar-bottom [data-page="settings"]');if(settingsNav){const on=!query&&page==='settings';settingsNav.classList.toggle('active',on);if(on)settingsNav.setAttribute('aria-current','page');else settingsNav.removeAttribute('aria-current');}
-  const activeMobile=query?'search':['home','live','favorites'].includes(page)?page:'more';
-  $('#mobileNav').innerHTML=[['home','Início'],['search','Busca'],['live','Ao vivo'],['favorites','Favoritos'],['more','Mais']].map(([key,label])=>`<button class="${activeMobile===key?'active':''}" data-page="${key}" ${activeMobile===key?'aria-current="page"':''}>${icon(key)}${label}</button>`).join('');
+  const activeMobile=query?'search':['home','movie','live','favorites'].includes(page)?page:'more';
+  $('#mobileNav').innerHTML=[['home','Início'],['movie','Filmes'],['search','Busca'],['live','Ao vivo'],['favorites','Favoritos'],['more','Mais']].map(([key,label])=>`<button class="${activeMobile===key?'active':''}" data-page="${key}" ${activeMobile===key?'aria-current="page"':''}>${icon(key)}<span>${label}</span></button>`).join('');
   $('#profileButton').setAttribute('aria-label','Trocar perfil: '+profile().name);$('#profileName').textContent=profile().name; $('.avatar').textContent=profile().name.charAt(0).toUpperCase(); $('#pageLabel').textContent=labelFor(page);
   document.body.classList.toggle('tv-mode',!!state.settings.tvMode);document.body.dataset.page=page;
   document.title = `${query?'Buscar':labelFor(page)} · LangaTV`;

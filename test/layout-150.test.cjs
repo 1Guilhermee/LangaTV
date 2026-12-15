@@ -21,4 +21,9 @@ test('Layout 1.5.0: CSS compatível com TVs antigas e JS em ES5',()=>{
  assert.deepEqual([...tabsLine[1].matchAll(/\['([^']+)','([^']+)'\]/g)].map(m=>m[1]),['home','movie','search','live','favorites','more']);
  const moreLine=js.match(/var MORE_ITEMS=\[([^\n]+)\],/);assert.ok(moreLine);
  assert.equal(moreLine[1].includes("'movie'"),false,'Filmes não deve duplicar em Mais');
+ const appJs=read('public/app.js');
+ const appTabs=appJs.match(/\$\('#mobileNav'\)\.innerHTML=\[([^\n]+)\]\.map/);assert.ok(appTabs);
+ assert.deepEqual([...appTabs[1].matchAll(/\['([^']+)','([^']+)'\]/g)].map(m=>m[1]),['home','movie','search','live','favorites','more']);
+ assert.ok(/activeMobile=query\?'search':\['home','movie','live','favorites'\]\.includes\(page\)\?page:'more'/.test(appJs),'activeMobile deve reconhecer movie');
+ assert.ok(css.includes('.shell-web .shell,.shell-desktop .shell{margin-left:0!important'),'shell sem margem lateral no celular deitado');
 });
