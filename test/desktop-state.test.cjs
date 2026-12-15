@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-test('Motor A: normalizeState blinda biblioteca contra campos ausentes', () => {
+test('desktop: normalizeState blinda biblioteca contra campos ausentes', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
   const match = src.match(/function normalizeState\(raw\)\{[^\r\n]+\}/);
   assert.ok(match, 'normalizeState deve existir em public/app.js');

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- LangaTV 1.5.1 · Roku. Geometria em 1280x720 conforme docs/1.5.1/design/ROKU-SCENEGRAPH.md. -->
+<!-- LangaTV Roku: layout SceneGraph em 1280x720. -->
 <component name="MainScene" extends="Scene">
  <script type="text/brightscript" uri="Theme151.brs"/><script type="text/brightscript" uri="ParentalPolicy.brs"/><script type="text/brightscript" uri="MainScene.brs" />
  <children>

@@ -1,4 +1,4 @@
-// APK (Fire TV / Android TV): o servidor Java local repassa ao motor B o status real da lista. Roda o LibraryServer de verdade na JVM.
+// APK (Fire TV / Android TV): o servidor Java local repassa ao cliente de TV o status real da lista. Roda o LibraryServer de verdade na JVM.
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),cp=require('node:child_process');
 const root=path.join(__dirname,'..');

@@ -74,7 +74,7 @@ sub showContent()
     end if
 end sub
 
-' Typographic block colors from the 1.5.1 palette; stable per title.
+' Typographic block colors from the app palette; stable per title.
 function artColor(title as String) as String
     colors = ["0x2F4A73FF", "0x4E3F68FF", "0x3D5866FF", "0x5A4B3AFF", "0x2B5560FF", "0x45406EFF"]
     total = 0

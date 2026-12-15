@@ -1,4 +1,4 @@
-' Episode card (7.10): 150x84 thumbnail, series art as fallback, name, duration, progress.
+' Episode card: 150x84 thumbnail, series art as fallback, name, duration, progress.
 sub showContent()
     item = m.top.itemContent
     if item = invalid then return

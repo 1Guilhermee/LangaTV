@@ -1,4 +1,4 @@
-// Motor B (TV): abrir uma série mostra os episódios, mesmo quando o título foi salvo por uma lista antiga.
+// TV: abrir uma série mostra os episódios, mesmo quando o título foi salvo por uma lista antiga.
 // Tudo fictício (example.com), servido pelo próprio teste. Nenhuma rede real.
 'use strict';
 const {test,before,after}=require('node:test'),assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
@@ -25,7 +25,7 @@ async function tv(){const context=await browser.newContext({viewport:{width:1280
 async function episodesShown(page){await page.waitForFunction(()=>section==='episodes'&&document.querySelectorAll('[data-item-id]').length>0,null,{timeout:15000});
  return page.evaluate(()=>{const tiles=Array.from(document.querySelectorAll('[data-item-id]'));return{count:view.length,text:document.body.innerText,html:tiles.map(t=>t.outerHTML).join('')};});}
 async function oldSaved(page,kind){
- // Formato salvo pela 1.5.0: título preso ao número de uma lista que depois foi removida e importada de novo.
+ // Formato legado: título preso ao número de uma lista que depois foi removida e importada de novo.
  return page.evaluate(async kind=>{const vod=await LangaSources.connect({type:'saimo-vod',url:'https://example.com/vod/',name:'Antiga'});const saved=JSON.parse(JSON.stringify(vod.items.find(i=>i.type==='series')));await LangaSources.remove(vod.id);await LangaSources.connect({type:'saimo-vod',url:'https://example.com/vod/',name:'Nova'});if(kind==='sem-numero')delete saved.sourceId;return saved;},kind);}
 for(const parental of [false,true])test('TV: série da lista URL abre episódios com número, nome, miniatura e sinopse'+(parental?' (controle parental ativo, série infantil liberada)':''),async()=>{
  const {context,page}=await tv();try{
@@ -56,7 +56,7 @@ test('TV: série Xtream salva com número antigo mostra episódios com sinopse; 
   const m=await LangaSources.connect({type:'m3u',name:'M',url:'https://example.com/m3u/lista.m3u'});const movie=Object.assign({},m.items[0],{id:'velho',sourceId:'user-velho'});const found=await LangaSources.resolve(movie);await startItem(saved);return{m3u:!!found&&found.item.name==='Filme Exemplo'&&found.source.id===m.id};});
  assert.equal(r.m3u,true);const shown=await episodesShown(page);assert.equal(shown.count,1);assert.match(shown.text,/Começo/);assert.match(shown.html,/example\.com\/img\/x1\.jpg/);assert.match(shown.text,/Sinopse fictícia do primeiro episódio\./);
  }finally{await context.close();}});
-// Caminho do usuário: Minhas listas > URL com o teclado da tela, os dois endereços, Séries > título > Ver episódios com OK do controle.
+// Fluxo: Minhas listas > URL com o teclado da tela, os dois endereços, Séries > título > Ver episódios com OK do controle.
 Object.assign(VOD,{'/v2/indice.txt':'base: 0 https://example.com/midia/\n#\t0\t1\nS\t0\t1\n','/v2/series-#.txt':'24 Horas\t2001\t0\t2\n','/v2/series-#-0.txt':'@24 Horas\t2001\n1\t1\tdub\t0:a1\tUm\n1\t2\tdub\t0:a2\tDois\n','/v2/series-S.txt':VOD['/vod/series-S.txt'],'/v2/series-S-0.txt':VOD['/vod/series-S-0.txt'],'/canais/catalogo.txt':'canal: Canal Um\nfonte: https://example.com/midia/c1.m3u8\n'});
 test('TV: lista adicionada pela tela URL abre episódios pelo controle (letra # e letra comum)',async()=>{const {context,page}=await tv();try{
  await page.waitForTimeout(3000);await page.evaluate(()=>window.langaOpenSources('url'));await page.waitForTimeout(300);
@@ -119,7 +119,7 @@ test('APK: falha em /api/parental mantém o filtro infantil, avisa com código e
  await page.waitForFunction(()=>window.langaSafetyError()==='',null,{timeout:10000});assert.ok(calls>=2);
  assert.equal(await page.evaluate(()=>window.langaSafetyAllow({type:'series',name:'Livre',group:'Drama'})),true,'liberado depois da resposta');
  }finally{await context.close();}});
-// 1.5.2: séries salvas sem letra, parte, extra e número da lista (formato 1.5.0 e 1.5.1) se corrigem sozinhas.
+// Séries salvas sem letra, parte, extra e número da lista (formato legado) se corrigem sozinhas.
 Object.assign(VOD,{'/v4/indice.txt':VOD['/v2/indice.txt'],'/v4/series-#.txt':VOD['/v2/series-#.txt'],'/v4/series-#-0.txt':VOD['/v2/series-#-0.txt'],'/v4/series-S.txt':VOD['/vod/series-S.txt'],'/v4/series-S-0.txt':VOD['/vod/series-S-0.txt'],'/v4/redeflix/links-animes.txt':'@Anime Teste\t2019\t5\n1\t1\tleg\t0:an1\tAbertura\n1\t2\tleg\t0:an2\tSegunda\n'});
 const OLD={'1.5.0':i=>{delete i.saimo;delete i.sourceId;},'1.5.1':i=>{i.saimo={count:i.saimo&&i.saimo.count||0};delete i.sourceId;},'parte-velha':i=>{i.saimo=Object.assign({},i.saimo,{chunk:9});}};
 // Regrava a lista salva no aparelho como uma versão antiga deixaria e devolve as séries salvas.
@@ -127,7 +127,7 @@ async function oldFormat(page,mode){return page.evaluate(async([mode,code])=>{co
  for(const s of all){for(const i of s.items||[])if(i.type==='series'){strip(i);out.push(JSON.parse(JSON.stringify(i)));}await new Promise((ok,no)=>{const tx=db.transaction('sources','readwrite');tx.objectStore('sources').put(s);tx.oncomplete=ok;tx.onerror=no;});}db.close();return out;},[mode,String(OLD[mode])]);}
 const complete=page=>page.evaluate(async()=>(await LangaSources.sources()).every(s=>(s.items||[]).filter(i=>i.type==='series').every(i=>i.sourceId===s.id&&i.saimo&&(i.saimo.extra||i.saimo.letter&&/^\d+$/.test(String(i.saimo.chunk))))));
 
-for(const mode of ['1.5.0','1.5.1'])test('1.5.2: séries salvas no formato '+mode+' sem letra, parte, extra e lista abrem episódios (série, #, anime)',async()=>{const {context,page}=await tv();try{
+for(const mode of ['1.5.0','1.5.1'])test('Séries salvas no formato '+mode+' sem letra, parte, extra e lista abrem episódios (série, #, anime)',async()=>{const {context,page}=await tv();try{
  await page.evaluate(()=>LangaSources.connect({type:'saimo-vod',url:'https://example.com/v4/',name:'Lista'}));const saved=await oldFormat(page,mode);assert.equal(saved.length,3);
  for(const [name,first,count] of [['Série Exemplo','Piloto',2],['24 Horas','Um',2],['Anime Teste','Abertura',2]]){const item=saved.find(i=>i.name===name);
   const said=await page.evaluate(i=>{const out=[],orig=text;text=function(m){out.push(m);return orig.apply(this,arguments);};startItem(i);return new Promise(r=>setTimeout(()=>{text=orig;r(out);},50));},item);
@@ -137,19 +137,19 @@ for(const mode of ['1.5.0','1.5.1'])test('1.5.2: séries salvas no formato '+mod
   await page.evaluate(()=>navigate('series'));}
  assert.equal(await complete(page),true,'item salvo atualizado com letra, parte, extra e lista');
  }finally{await context.close();}});
-for(const status of [404,500])test('1.5.2: arquivo de episódios falha ('+status+') na primeira busca e a segunda tentativa recupera',async()=>{const {context,page}=await tv();try{
+for(const status of [404,500])test('Episódios: arquivo falha ('+status+') na primeira busca e a segunda tentativa recupera',async()=>{const {context,page}=await tv();try{
  await page.evaluate(()=>LangaSources.connect({type:'saimo-vod',url:'https://example.com/v4/',name:'Lista'}));
  let saved;if(status===404)saved=(await oldFormat(page,'parte-velha')).find(i=>i.name==='Série Exemplo');
  else{saved=await page.evaluate(async()=>(await LangaSources.sources())[0].items.find(i=>i.name==='Série Exemplo'));let n=0;await context.route('https://example.com/v4/series-S-0.txt',route=>++n===1?route.fulfill({status:500,headers:{'access-control-allow-origin':'*'},body:''}):route.fallback());}
  await page.evaluate(i=>startItem(i),saved);const shown=await episodesShown(page);assert.equal(shown.count,2);assert.match(shown.text,/Piloto/);
  }finally{await context.close();}});
-test('1.5.2: se a segunda tentativa também falha, mostra o código E1–E5 com a linha de diagnóstico',async()=>{const {context,page}=await tv();try{
+test('Episódios: se a segunda tentativa também falha, mostra o código E1–E5 com a linha de diagnóstico',async()=>{const {context,page}=await tv();try{
  await page.evaluate(()=>LangaSources.connect({type:'saimo-vod',url:'https://example.com/v4/',name:'Lista'}));const saved=(await oldFormat(page,'1.5.0')).find(i=>i.name==='Série Exemplo');
  await context.route('https://example.com/v4/series-S-0.txt',route=>route.fulfill({status:500,headers:{'access-control-allow-origin':'*'},body:''}));
  const msg=await page.evaluate(async i=>{const said=[],orig=text;text=function(m){said.push(m);return orig.apply(this,arguments);};await startItem(i);text=orig;return said[said.length-1];},saved);
  assert.match(msg,/\(E2\)\nE2 · HTTP 500 · .* · \[D\] · v\d+\.\d+\.\d+$/);
  }finally{await context.close();}});
-test('1.5.2: migração na primeira abertura corrige em segundo plano, roda uma vez e preserva favoritos, progresso e perfis',async()=>{const {context,page}=await tv();try{
+test('Séries: migração na primeira abertura corrige em segundo plano, roda uma vez e preserva favoritos, progresso e perfis',async()=>{const {context,page}=await tv();try{
  await page.evaluate(()=>LangaSources.connect({type:'saimo-vod',url:'https://example.com/v4/',name:'Lista'}));await oldFormat(page,'1.5.0');
  const keep=await page.evaluate(()=>{const v={'langa-tv-favorites':JSON.stringify(['a','b']),'langa-tv-saved':JSON.stringify({a:{time:42}}),'langa-profiles-v1':JSON.stringify({active:'p',profiles:[{id:'p',name:'Ana'}]})};for(const k in v)localStorage.setItem(k,v[k]);localStorage.removeItem('langa-b-saimo-fields-1');return v;});
  // Primeira abertura com o índice fora do ar: não marca, não apaga nada e tenta de novo na próxima.

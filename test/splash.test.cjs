@@ -30,7 +30,7 @@ async function screenshot(page, name) {
 }
 
 for (const [width, height] of [[360, 800], [1440, 900]]) {
-  test('Abertura Motor A em ' + width + ' px é única e deixa foco útil', async () => {
+  test('Abertura no desktop em ' + width + ' px é única e deixa foco útil', async () => {
     const page = await browser.newPage({ viewport: { width, height }, isMobile: width === 360, hasTouch: width === 360 });
     try {
       await page.goto(app.url, { waitUntil: 'domcontentloaded' });
@@ -51,7 +51,7 @@ for (const [width, height] of [[360, 800], [1440, 900]]) {
   });
 }
 
-test('Abertura Motor B em 720p consome OK até soltar e preserva o foco do controle', async () => {
+test('Abertura na TV em 720p consome OK até soltar e preserva o foco do controle', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   try {
     const tv = path.join(root, 'samsung');

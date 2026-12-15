@@ -10,4 +10,4 @@ node('node_modules/electron-builder/cli.js','--win','nsis','portable','--x64','-
 node('scripts/package-site.cjs');
 const crypto=require('node:crypto'),files=fs.readdirSync(path.join(root,'dist')).filter(n=>n.startsWith('LangaTV-'+version+'-')&&/\.(exe|apk|wgt|ipk|zip)$/.test(n));
 fs.writeFileSync(path.join(root,`dist/SHA256SUMS-${version}.txt`),files.map(n=>crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'dist',n))).digest('hex')+'  '+n).join('\n')+'\n');
-console.log('Entrega '+version+' concluída com '+files.length+' arquivos.');
+console.log('Versão '+version+' gerada com '+files.length+' arquivos.');

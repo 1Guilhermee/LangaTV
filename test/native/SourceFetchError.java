@@ -4,7 +4,7 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.*;
 import java.net.*;
 import org.json.JSONObject;
-// /api/source-fetch do APK: devolve ao motor B o status real da lista (ex.: 403) e o tipo de erro, sem o endereço.
+// /api/source-fetch do APK: devolve ao cliente o status real da lista (ex.: 403) e o tipo de erro, sem o endereço.
 public class SourceFetchError{
  static String cookie;
  static int status;

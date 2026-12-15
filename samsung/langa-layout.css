@@ -1,4 +1,4 @@
-/* LangaTV 1.5.0 — composição do Claude Design ("Langa TV — Design e protótipo").
+/* Layout principal do LangaTV.
    Carregado por último em cada shell. Escopo por classe no <body>:
    .shell-desktop (Windows/Android celular: public/index.html)
    .shell-web     (site, iPhone pela tela de início: browser/index.html)
@@ -149,8 +149,8 @@ body.shell-tv #tv-top #tv-profile:focus{outline:none!important;box-shadow:0 0 0 
 .shell-tv .source-welcome .button,.shell-tv .source-welcome button{min-height:72px;padding:0 32px;font-size:22px;border-radius:14px}
 @media (prefers-reduced-motion:reduce){.shell-tv #grid>button:focus,.shell-tv .tv-poster-row>button:focus{transform:none}.shell-tv #tv-sidebar{transition:none}}
 
-/* =================== telas internas (pranchetas D-*, M-*, TV-*) =================== */
-/* tela vazia / primeiro acesso — D-Vazio, M-Vazio, TV-Vazio */
+/* Telas internas */
+/* Tela vazia e primeiro acesso */
 .shell-desktop .source-welcome,.shell-web .source-welcome,.shell-tv .source-welcome{text-align:center;max-width:720px;margin:0 auto;padding-top:8vh}
 .shell-desktop .source-welcome-symbol,.shell-web .source-welcome-symbol,.shell-tv .source-welcome-symbol{width:96px;height:96px;margin:0 auto 18px;border-radius:28px;background:var(--lt-s2);color:var(--lt-ac-hi);font-size:0;position:relative}
 .shell-desktop .source-welcome-symbol::before,.shell-web .source-welcome-symbol::before,.shell-tv .source-welcome-symbol::before{content:"";position:absolute;left:28px;top:28px;width:40px;height:40px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237EA1FF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1'/%3E%3C/svg%3E") center/contain no-repeat}
@@ -165,7 +165,7 @@ body.shell-tv #tv-top #tv-profile:focus{outline:none!important;box-shadow:0 0 0 
 .shell-web #grid>button:hover,.shell-web .cinema-posters>button:hover{border-color:var(--lt-ac-hi)}
 .shell-web #status,.shell-tv #status{color:var(--lt-tx3)}
 
-/* player — D-Player / M-Player / TV: barra superior com voltar, transporte central, seek azul */
+/* Player: barra superior, transporte central e barra de progresso */
 #player-top{background:linear-gradient(180deg,rgba(0,0,0,.6),transparent)}
 #player-top .player-close,#controls .player-transport button{border-radius:50%;background:rgba(255,255,255,.1);color:#fff;border:0}
 #controls{background:linear-gradient(0deg,rgba(0,0,0,.78),transparent)}
@@ -177,7 +177,7 @@ body.shell-tv #tv-top #tv-profile:focus{outline:none!important;box-shadow:0 0 0 
 .shell-tv #controls .player-transport button{min-width:80px;min-height:80px}
 .shell-tv #controls .player-transport .player-toggle{width:96px;height:96px}
 
-/* listas — D-Listas (cartão, chips de tipo, campos 48 px, ação primária azul) */
+/* Listas e fontes */
 .source-panel{background:rgba(6,8,10,.72)}
 .source-box{background:var(--lt-s1)!important;border:1px solid var(--lt-line)!important;border-radius:20px!important;box-shadow:0 24px 80px rgba(0,0,0,.6);color:var(--lt-tx)}
 .source-box h2{font:600 22px/1.2 var(--ly-f-disp)!important}
@@ -192,7 +192,7 @@ body.shell-tv #tv-top #tv-profile:focus{outline:none!important;box-shadow:0 0 0 
 .shell-tv .source-box button,.shell-tv .source-box input{min-height:72px;font-size:24px}
 .source-keyboard button{min-width:72px;min-height:72px;border-radius:14px!important;background:var(--lt-s2)!important;font:600 28px/1 var(--ly-f-ui)}
 
-/* TV — busca com teclado próprio (TV-Busca) */
+/* TV: busca com teclado próprio */
 .shell-tv #picker{background:var(--lt-bg)}
 .shell-tv #picker h2{font:700 44px/1.1 var(--ly-f-disp)}
 .shell-tv #search-draft{display:block;min-height:88px;padding:20px 24px;border:1px solid var(--lt-ac-hi);border-radius:18px;background:var(--lt-s2);font-size:36px;box-shadow:0 0 0 3px rgba(42,100,245,.18)}
@@ -209,7 +209,7 @@ body.shell-tv #tv-top #tv-profile:focus{outline:none!important;box-shadow:0 0 0 
 .langa-split-title{word-spacing:-.26em}
 .langa-split-title .split-word{word-spacing:normal}
 
-/* detalhe — D-Detalhe / M-Serie: capa 2:3 à esquerda, título grande, metadados, ações */
+/* Detalhes do título e episódios */
 .content-details{padding:28px 48px 40px}
 .content-details .details-back{margin-bottom:28px}
 .content-details .details-hero{display:flex;align-items:flex-start}
@@ -225,7 +225,7 @@ body.shell-tv #tv-top #tv-profile:focus{outline:none!important;box-shadow:0 0 0 
 .shell-tv .content-details .details-description{font-size:26px}
 .shell-tv .content-details .actions .button{min-height:80px;font-size:26px;padding:0 40px}
 
-/* ---------- etapa (b): estrutura do guia ---------- */
+/* Estrutura de navegação e barra lateral */
 .ly-sep{height:1px;background:var(--lt-line);margin:8px}
 .ly-active-list{display:block;width:100%;text-align:left;margin:0 0 12px;padding:14px;border-radius:16px;background:var(--lt-s2);border:1px solid var(--lt-line);color:var(--lt-tx);cursor:pointer}
 .ly-active-list strong{display:block;font:600 15px/1.3 var(--ly-f-ui);margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -263,7 +263,7 @@ body.shell-tv #tv-top #tv-profile:focus{outline:none!important;box-shadow:0 0 0 
 .ly-tv-label[hidden]{display:none}.ly-more{z-index:45}
 .shell-web.ly-more-open #support-island{display:none!important}
 
-/* ---------- etapa (c): Ao vivo em três colunas (D-Live) ---------- */
+/* Ao vivo em três colunas */
 .ly-live{display:grid;grid-template-columns:200px 400px minmax(0,1fr);min-height:calc(100vh - 160px);margin:-28px -32px;border-top:1px solid var(--lt-line)}
 .ly-live-groups{padding:20px 12px;border-right:1px solid var(--lt-line);overflow-y:auto;max-height:calc(100vh - 72px)}
 .ly-live-groups button{display:flex;align-items:center;width:100%;min-height:44px;padding:0 12px;margin:0 0 4px;border:0;border-radius:10px;background:transparent;color:var(--lt-tx2);font:500 15px/1.2 var(--ly-f-ui);text-align:left;cursor:pointer}
@@ -301,7 +301,7 @@ body.shell-tv #tv-top #tv-profile:focus{outline:none!important;box-shadow:0 0 0 
 @media (max-width:959px){.ly-live{grid-template-columns:180px minmax(0,1fr)}.ly-live-preview{display:none}}
 @media (max-width:719px){.ly-live{display:block;margin:0}.ly-live-groups{display:flex;overflow-x:auto;border:0;padding:0 0 12px;max-height:none}.ly-live-groups button{flex:none;width:auto;border-radius:999px;background:var(--lt-s2);margin:0 8px 0 0;min-height:40px}.ly-live-groups button span{margin-left:8px}.ly-live-list{border:0;padding:0;max-height:none}}
 
-/* Transporte 1.5.1 */
+/* Controles de transporte do player */
 body #controls,body #player-top{padding-left:5vw!important;padding-right:5vw!important;box-sizing:border-box}
 body #controls{padding-bottom:6vh!important}
 body #player-top{padding-top:5vh!important}
@@ -329,7 +329,7 @@ body.shell-tv #controls #playback-timeline{margin-bottom:2vh}
  body #controls .player-transport button:focus:after{display:none}
 }
 
-/* Busca, Episódios, Sinopse e Configurações 1.5.1 */
+/* Busca, episódios, sinopse e configurações */
 body.shell-tv,body.shell-desktop,body.shell-web{background:var(--lt-bg);color:var(--lt-tx);font-family:var(--lt-f-ui)}
 body.shell-tv #support-island,body.shell-desktop #support-island{display:none!important}
 body.shell-desktop .cinema-hero,body.shell-web .cinema-hero{background-color:var(--lt-s1)!important;background-image:linear-gradient(125deg,#141925 0%,#0F1115 58%,#162647 100%)!important}

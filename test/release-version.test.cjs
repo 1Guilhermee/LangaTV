@@ -2,14 +2,14 @@ const test=require('node:test'),assert=require('node:assert'),fs=require('node:f
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const version=JSON.parse(read('package.json')).version;
 
-test('1.5.0: versão ativa sincronizada e código Android maior que o da 1.4.1',()=>{
+test('Release: versão ativa sincronizada e código Android maior que o da 1.4.1',()=>{
  const [a,b,c]=version.split('.').map(Number);assert.ok(a*10000+b*100+c>10401);
  assert.match(read('samsung/config.xml'),new RegExp('version="'+version.replace(/\./g,'\\.')+'"'));
  assert.ok(read('public/app.js').includes('Versão '+version));assert.ok(read('public/index.html').includes(version+' · Feito para você'));
  assert.match(read('roku/manifest'),new RegExp('minor_version='+b));
 });
 
-test('1.5.0: tokens do design carregados por todos os shells e servidos pelos servidores locais',()=>{
+test('Tema: tokens carregados por todos os shells e servidos pelos servidores locais',()=>{
  for(const f of ['public/index.html','browser/index.html','samsung/index.html'])assert.ok(read(f).includes('href="langa-tokens.css"'),f);
  assert.ok(read('server.cjs').includes("'/langa-tokens.css':'langa-tokens.css'"));
  assert.ok(read('mobile/android/src/tv/langa/app/LibraryServer.java').includes('"langa-tokens.css"'));
@@ -18,7 +18,7 @@ test('1.5.0: tokens do design carregados por todos os shells e servidos pelos se
  for(const [,href] of html.matchAll(/<link rel="stylesheet" href="\/?([^"]+\.css)"/g))assert.ok(allow.includes("'"+href+"'")||allow.includes('.css'),href);
 });
 
-test('1.5.0: migração de paleta concluída e idempotente',()=>{
+test('Tema: migração de paleta concluída e idempotente',()=>{
  const r=cp.spawnSync(process.execPath,[path.join(root,'scripts/recolor-palette.cjs'),'--check'],{encoding:'utf8'});
  assert.strictEqual(r.status,0,r.stdout);
  const {recolor}=require('../scripts/recolor-palette.cjs');
@@ -27,7 +27,7 @@ test('1.5.0: migração de paleta concluída e idempotente',()=>{
  assert.strictEqual(recolor('href="#add"',false),'href="#add"');
 });
 
-test('1.5.0: logo preserva o desenho original e usa os tokens',()=>{
+test('Marca: logo preserva o desenho original e usa os tokens',()=>{
  const t=require('../resources/brand-tokens.json'),svg=read('public/icon.svg');
  assert.ok(svg.includes('M56 48h48v112h96v48H56zM152 40l64 36-64 36z'));assert.ok(svg.includes(t.accentHi)&&svg.includes(t.surface1));
  for(const n of ['logo-mark.svg','logo-mark-maskable.svg','logo-mark-mono-white.svg','logo-horizontal.svg'])assert.ok(fs.existsSync(path.join(root,'resources/brand',n)),n);
@@ -37,7 +37,7 @@ test('1.5.0: logo preserva o desenho original e usa os tokens',()=>{
  assert.ok(ratio(t.accentHi,t.surface1)>=4.5);assert.ok(ratio(t.accentHi,t.bg)>=4.5);assert.ok(ratio('#ffffff',t.accent)>=4.5);assert.ok(ratio(t.text,t.bg)>=4.5);
 });
 
-test('1.5.0: Downloader preserva código, alias fixo e redirecionamento da 1.4.1',()=>{
+test('Downloader: preserva código, alias fixo e redirecionamento da 1.4.1',()=>{
  const d=require('../resources/distribution.json');assert.strictEqual(d.downloaderCode,'2164675');
  assert.ok(d.legacyTVLinks.includes('LangaTV-1.4.1-Android-TV.apk'));
  const pages=read('scripts/build-pages.cjs');assert.ok(pages.includes("'downloads/LangaTV-TV.apk'"));assert.ok(pages.includes("/downloads/LangaTV-TV.apk 302"));

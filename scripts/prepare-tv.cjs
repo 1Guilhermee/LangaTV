@@ -5,7 +5,7 @@ if(!fixture)require('./theme.cjs');
 const releaseVersion=require('./version.cjs').syncVersion();
 const root=path.join(__dirname,'..'),tv=path.join(root,'samsung');
 for(const name of ['playback-ui.js','parental-policy.js','parental-ui.js','episode-ui.js','catalog-grid.js','langa-motion.js','langa-motion.css','langa-splash.js','langa-splash.css','OFL-SourceSans3.txt','SourceSans3-Regular.ttf','SourceSans3-Semibold.ttf','langa-tokens.css','langa-layout.css','langa-layout.js','split-text.bundle.js','source-welcome.js','source-worker.js','source-store.js','source-manager.js','source-manager.css','player-skin.js','player-skin.css','menu-scroll.js','live-latency.js','client-profiles.js','support.js','support-pix.png','support-config.json','cinema.css','cinema-hero.png','cinema-icons.js','rail.js','catalog-types.js'])fs.copyFileSync(path.join(root,'public',name),path.join(tv,name));
-// --fixture usa a biblioteca fictícia versionada (test/fixtures), nunca a biblioteca privada do usuário.
+// --fixture usa a biblioteca fictícia versionada (test/fixtures), nunca a biblioteca local.
 const seed=fixture?require('../test/fixtures/demo-library.cjs')():JSON.parse(fs.readFileSync(path.join(root,'resources/empty-library.json'),'utf8'));
 const hash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return 'tv'+(h>>>0).toString(16);};
 const normal=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\b(hd|fhd|4k)\b/g,'').replace(/[^a-z0-9]/g,'');

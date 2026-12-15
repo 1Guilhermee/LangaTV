@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 
-test('1.5.5: fechar player reabre detalhe do filme ou lista de episodios na mesma temporada', () => {
+test('Player: fechar reabre detalhe do filme ou lista de episodios na mesma temporada', () => {
   const appJs = fs.readFileSync(path.join(root, 'public', 'app.js'), 'utf8');
   assert.match(appJs, /playerReturn\s*=\s*\{id:activeDetail\.id/);
   assert.match(appJs, /if\(ret\)\{openItem\(ret\.id,\{season:ret\.season,focusEpisodeId:ret\.episodeId,focusPlay:ret\.type!=='series'\}\);/);
@@ -18,7 +18,7 @@ test('1.5.5: fechar player reabre detalhe do filme ou lista de episodios na mesm
   assert.match(tvJs, /if\(section==='details'&&detailsItem\)\{showDetails\(detailsItem,true\);\}/);
 });
 
-test('1.5.5: app celular usa #mobileNav sem hamburguer e exibe logo icon.svg no topo', () => {
+test('Celular: app usa #mobileNav sem hamburguer e exibe logo icon.svg no topo', () => {
   const css = fs.readFileSync(path.join(root, 'public', 'langa-layout.css'), 'utf8');
   assert.equal(css, fs.readFileSync(path.join(root, 'samsung', 'langa-layout.css'), 'utf8'));
   assert.equal(css, fs.readFileSync(path.join(root, 'webos', 'langa-layout.css'), 'utf8'));

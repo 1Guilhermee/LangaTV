@@ -1,4 +1,4 @@
-// LangaTV 1.5.0 — migra a paleta verde-marinho legada para os tokens do novo design
+// Migra a paleta verde-marinho legada para os tokens de tema
 // (grafite, branco suave, azul elétrico). Idempotente: cores já migradas ficam fora das faixas.
 // Uso: node scripts/recolor-palette.cjs [--check]
 const fs=require('node:fs'),path=require('node:path');

@@ -64,7 +64,7 @@ function home() {
  (live.length?heading('Ao vivo, agora','','<button class="button text" data-page="live">Ver canais</button>')+collection(live.slice(0,6)):'');
 }
 
-// Ao vivo em três colunas (prancheta D-Live): grupos · canais · prévia com guia. Mesmas ações: data-open, data-favorite.
+// Ao vivo em três colunas: grupos, canais e prévia com guia.
 let liveSelected='';
 function liveView() {
   const all=state.items.filter(i=>i.type==='live');

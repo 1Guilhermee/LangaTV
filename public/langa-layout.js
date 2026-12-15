@@ -1,4 +1,4 @@
-/* LangaTV 1.5.0 — ligações do layout do Claude Design às funções existentes.
+/* Ligações do layout às funções existentes.
    Não cria rotas nem dados: cada controle novo aciona um botão que já existe.
    ES5 para Tizen 5.5 / webOS 5. */
 (function(){

@@ -1,18 +1,18 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const root=path.join(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
-test('Layout 1.5.0: os três shells carregam CSS e JS do design com a classe certa',()=>{
+test('Layout: os três shells carregam CSS e JS do design com a classe certa',()=>{
  for(const [file,cls] of [['public/index.html','shell-desktop'],['browser/index.html','shell-web'],['samsung/index.html','shell-tv']]){
   const html=read(file);assert.ok(html.includes(`<body class="${cls}">`),file);assert.ok(html.includes('href="langa-layout.css"'),file);assert.ok(html.includes('src="langa-layout.js"'),file);
   assert.ok(html.indexOf('langa-layout.css')>html.indexOf('langa-tokens.css'),'layout depois dos tokens: '+file);}
 });
-test('Layout 1.5.0: servidores locais e pacotes incluem os arquivos do layout',()=>{
+test('Layout: servidores locais e pacotes incluem os arquivos do layout',()=>{
  for(const name of ['langa-layout.css','langa-layout.js']){
   assert.ok(read('server.cjs').includes(`'/${name}':'${name}'`),'server.cjs '+name);
   assert.ok(read('mobile/android/src/tv/langa/app/LibraryServer.java').includes(`"${name}"`),'Android '+name);
   assert.ok(read('scripts/build-pages.cjs').includes(`'${name}'`),'site '+name);
   assert.equal(read('scripts/prepare-tv.cjs').split(`'${name}'`).length-1,2,'Samsung e LG '+name);}
 });
-test('Layout 1.5.0: CSS compatível com TVs antigas e JS em ES5',()=>{
+test('Layout: CSS compatível com TVs antigas e JS em ES5',()=>{
  const css=read('public/langa-layout.css'),js=read('public/langa-layout.js');
  assert.equal(/:has\(/.test(css),false);assert.equal(/\binset:/.test(css),false);
  assert.equal(/=>|\blet\b|\bconst\b|`/.test(js),false);

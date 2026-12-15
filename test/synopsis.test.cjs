@@ -1,4 +1,4 @@
-// Sinopse de filmes e séries a partir das listas do usuário. Dados fictícios (example.com).
+// Sinopse de filmes e séries a partir das listas carregadas. Dados fictícios (example.com).
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
 
