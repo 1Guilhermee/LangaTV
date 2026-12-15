@@ -7,7 +7,7 @@ inventory=(root.parent/'inventario.md').read_text(encoding='utf-8')
 ids=re.findall(r'^\| (\d+\.\d+) \|',inventory,re.M)
 coverage=(root/'COBERTURA.md').read_text(encoding='utf-8')
 mapped=re.findall(r'^\| (\d+\.\d+) \|',coverage,re.M)
-html=sorted(p for p in root.glob('*.html') if p.name.startswith(('tv-','computador-','celular-')))
+html=sorted(p for p in root.glob('*.html') if p.name.startswith(('tv-','computador-','tablet-','celular-')))
 png=sorted((root/'capturas').glob('*.png'))
 css='\n'.join((root/n).read_text(encoding='utf-8') for n in ('mockup.css','polish.css'))
 forbidden={key:bool(re.search(pattern,css)) for key,pattern in {
@@ -27,11 +27,22 @@ contrast=[{'fg':a,'bg':b,'ratio':ratio(a,b)} for a,b in pairs]
 report=json.loads((root/'render-report.json').read_text(encoding='utf-8'))
 problems=[]
 if len(ids)!=123 or ids!=mapped:problems.append('Inventário e cobertura divergentes')
-if len(html)!=31 or len(png)!=32:problems.append('Contagem de telas/capturas divergente')
+if len(html)!=45 or len(png)!=47:problems.append('Contagem de telas/capturas divergente')
+if any(not (root/'capturas'/(p.stem+'.png')).exists() for p in html):problems.append('HTML sem captura correspondente')
+screen_checks={
+ 'tv_search_cards':(root/'tv-busca-teclado.html').read_text(encoding='utf-8').count('class="result-card')>=4,
+ 'desktop_search_cards':(root/'computador-busca.html').read_text(encoding='utf-8').count('class="result-card')>=6,
+ 'mobile_search_cards':(root/'celular-busca.html').read_text(encoding='utf-8').count('class="result-card')>=6,
+ 'search_types':all(t in (root/'tv-busca-teclado.html').read_text(encoding='utf-8') for t in ('Canais','Filmes','Séries','Animes','Doramas','Rádios')),
+ 'tv_source_dialog':'Escolha uma fonte' in (root/'tv-player-fontes.html').read_text(encoding='utf-8'),
+ 'single_source_visible':'1 fonte' in (root/'tv-player-uma-fonte.html').read_text(encoding='utf-8'),
+ 'error_actions':all(t in (root/'tv-player-erro.html').read_text(encoding='utf-8') for t in ('Tentar outra fonte','Escolher fonte')),
+}
+if not all(screen_checks.values()):problems.append('Busca ou player sem componente obrigatório')
 if any(forbidden.values()):problems.append('CSS usa recurso proibido')
 if any(c['ratio']<4.5 for c in contrast):problems.append('Contraste abaixo de AA')
 if any(r['errors'] or r['scrollWidth']>r['width'] or r['scrollHeight']>r['height'] for r in report):problems.append('Render excedeu viewport ou falhou')
-qa={'inventory':len(ids),'mapped':len(mapped),'html':len(html),'png':len(png),'forbidden_css':forbidden,'contrast':contrast,'render_issues':[r for r in report if r['errors'] or r['scrollWidth']>r['width'] or r['scrollHeight']>r['height']],'problems':problems}
+qa={'inventory':len(ids),'mapped':len(mapped),'html':len(html),'png':len(png),'screen_checks':screen_checks,'forbidden_css':forbidden,'contrast':contrast,'render_issues':[r for r in report if r['errors'] or r['scrollWidth']>r['width'] or r['scrollHeight']>r['height']],'problems':problems}
 (root/'qa.json').write_text(json.dumps(qa,ensure_ascii=False,indent=2),encoding='utf-8')
 print(json.dumps({'inventory':len(ids),'mapped':len(mapped),'html':len(html),'png':len(png),'contrast_pairs':len(contrast),'problems':problems},ensure_ascii=False))
 raise SystemExit(1 if problems else 0)

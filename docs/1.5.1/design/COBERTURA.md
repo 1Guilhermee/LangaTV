@@ -30,7 +30,7 @@
 | 2.8 | Trocar de perfil pede senha do responsável quando sai do Infantil | tv-perfis; tv-perfil-criar-editar |
 | 3.1 | Criar / alterar senha do responsável (4 a 64 caracteres) | tv-controle-parental; tv-perfis |
 | 3.2 | Adulto bloqueado por padrão; liberar / bloquear com senha | tv-controle-parental; tv-perfis |
-| 3.3 | Esconder títulos bloqueados das listas, busca e início | tv-controle-parental; tv-perfis |
+| 3.3 | Esconder títulos bloqueados das listas, busca e início | tv-controle-parental; busca com capas filtra antes de montar cartão/contagem, sem lacuna; DESIGN.md § Busca |
 | 3.4 | Bloquear no momento de tocar ("Conteúdo bloqueado pelo controle parental.") | tv-controle-parental; tv-perfis |
 | 3.5 | Espera de 1 minuto após senhas erradas | tv-controle-parental; tv-perfis |
 | 4.1 | Menu lateral: Início, Ao vivo, Filmes, Séries, Animes, Doramas, Rádios, Favoritos, Apoiar | rail da TV, tabbar do celular, Configurações; DESIGN.md § Grade espacial |
@@ -43,7 +43,7 @@
 | 4.8 | Rotas por `#hash` (abrir direto numa seção) | rail da TV, tabbar do celular, Configurações; DESIGN.md § Grade espacial |
 | 4.9 | Botões de rolar o menu (TV com muitos itens) | rail da TV, tabbar do celular, Configurações; DESIGN.md § Grade espacial |
 | 4.10 | Foco volta ao item ativo do menu e foco perdido é recuperado | rail da TV, tabbar do celular, Configurações; DESIGN.md § Grade espacial |
-| 4.11 | Voltar (tecla) fecha camadas na ordem: parental → legendas → listas → perfis → atualizador → teclado → player → busca → filtros → detalhes → episódios → menu | rail da TV, tabbar do celular, Configurações; DESIGN.md § Grade espacial |
+| 4.11 | Voltar (tecla) fecha camadas na ordem: parental → legendas → listas → perfis → atualizador → teclado → lista de fontes → player → busca → filtros → detalhes → episódios → menu | rail da TV, tabbar do celular, Configurações; DESIGN.md § Grade espacial |
 | 4.12 | Ilha "Apoiar" flutuante | tv-apoiar; ilha de apoio discreta em telas compatíveis |
 | 4.13 | Animações de entrada / título dividido (SplitText) | rail da TV, tabbar do celular, Configurações; DESIGN.md § Grade espacial |
 | 4.14 | Aviso rápido (toast) | rail da TV, tabbar do celular, Configurações; DESIGN.md § Grade espacial |
@@ -77,16 +77,16 @@
 | 8.4 | Estrela ★ no cartão favorito | tv-favoritos; tv-detalhe-episodios; tv-player; tv-inicio |
 | 8.5 | Salvar progresso (a cada 5–10 s, pausa, fim) | tv-favoritos; tv-detalhe-episodios; tv-player; tv-inicio |
 | 8.6 | Retomar de onde parou (>10 s e <95 %) | tv-favoritos; tv-detalhe-episodios; tv-player; tv-inicio |
-| 9.1 | Busca global por tipo (Canais, Filmes, Séries, Animes, Doramas, Rádios) em fileiras | tv-busca-teclado; celular-busca |
+| 9.1 | Busca global por tipo (Canais, Filmes, Séries, Animes, Doramas, Rádios) em fileiras | tv-busca-teclado; computador-busca; tablet-busca; celular-busca; filtros por tipo e grade de capas |
 | 9.2 | Atalho "/" para buscar | Busca > atalho / no Windows |
-| 9.3 | Campo de busca do navegador (abre/fecha) | tv-busca-teclado; celular-busca |
+| 9.3 | Campo de busca do navegador (abre/fecha) | tv-busca-teclado; computador-busca; tablet-busca; celular-busca; campo persiste durante resultados |
 | 9.4 | Teclado de TV na tela: A–Z, 0–9, Espaço, Apagar, Limpar, Ver resultados, Voltar | tv-busca-teclado; celular-busca |
 | 9.5 | Teclado físico / números do controle digitam na busca | tv-busca-teclado; celular-busca |
 | 9.6 | Buscar só dentro da seleção | Busca Roku > Buscar nesta seleção |
-| 9.7 | Busca em 42 mil títulos sem travar e com cancelamento | tv-busca-teclado; celular-busca |
+| 9.7 | Busca em 42 mil títulos sem travar e com cancelamento | DESIGN.md § Busca: espera ≈300 ms, cancelamento, seis capas por grupo, paginação e carregamento progressivo; tv-busca-carregando |
 | 10.1 | Tocar HLS/MP4 (hls.js; AVPlay no Samsung; Video node no Roku) | tv-player; tv-detalhe-episodios |
-| 10.2 | Escolher fonte quando há várias ("Escolha uma fonte") | Player > Escolha uma fonte (somente motor A) |
-| 10.3 | "Outra fonte" (próxima) e troca automática se falhar | tv-player; tv-detalhe-episodios |
+| 10.2 | Escolher fonte quando há várias ("Escolha uma fonte") | tv-player-fontes; computador-player-fontes; celular-player-fontes; Roku SceneGraph § Player; estender a lista existente a todas as TVs |
+| 10.3 | "Outra fonte" (próxima) e troca automática se falhar | tv-player; computador-player; celular-player; Roku SceneGraph § Fontes; tv-player-erro |
 | 10.4 | Voltar / avançar 10 s (botões e ← →) | tv-player; tv-detalhe-episodios |
 | 10.5 | Pausar / continuar (OK, Espaço, teclas de mídia) | tv-player; tv-detalhe-episodios |
 | 10.6 | Barra de posição, tempo decorrido/duração, "AO VIVO" | tv-player; tv-detalhe-episodios |
@@ -98,7 +98,7 @@
 | 10.12 | Autoplay (configurável) | Configurações > Reprodução automática (motor A) |
 | 10.13 | Parar ao sair do app / mudar de aba | tv-player; tv-detalhe-episodios |
 | 10.14 | Foco volta ao cartão de origem ao fechar o player | tv-player; tv-detalhe-episodios |
-| 10.15 | Mensagens de erro ("Nenhuma fonte compatível respondeu.") | tv-player; tv-detalhe-episodios |
+| 10.15 | Mensagens de erro ("Nenhuma fonte compatível respondeu.") | tv-player-erro; computador-player-erro; celular-player-erro, com Tentar outra fonte e Escolher fonte |
 | 10.16 | Proxy de mídia e reescrita HLS (cabeçalhos, Referer) | Estado de carregamento/erro do Player; proxy é infraestrutura |
 | 11.1 | Aviso "Nova versão disponível" | tv-atualizacoes; tv-configuracoes |
 | 11.2 | Botões **Baixar agora / Depois / Pular esta versão** | tv-atualizacoes; tv-configuracoes |

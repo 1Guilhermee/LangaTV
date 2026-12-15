@@ -85,14 +85,48 @@ def catalog(kind):
 def detail():
     return '<div style="display:grid;grid-template-columns:270px 1fr;grid-column-gap:28px"><div class="tile" style="width:270px;height:365px">'+tile(1).split('<div class="art')[1].split('</div><div class="meta">')[0].join([]) if False else '<div style="display:grid;grid-template-columns:270px 1fr;grid-column-gap:28px"><div style="width:270px;height:360px;background:#5b456b;padding:28px;font-size:34px;font-weight:700;line-height:1.05">CAIS<br>NORTE</div><div><span class="caps">Série da sua biblioteca</span><h1 style="margin:12px 0">Cais Norte</h1><p class="lead">2024 · Drama · 2 temporadas</p><p style="margin:22px 0;max-width:530px">Histórias que se cruzam em uma cidade à beira-mar. Sinopse ilustrativa para avaliação do layout.</p>'+button('Continuar',True,True)+button('Desde o início')+button('Favoritar')+'<div class="seg"><span class="on">Temporada 1</span><span>Temporada 2</span><span>Especiais</span></div>'+row('Episódio 1 · Chegada','42 min')+row('Episódio 2 · A travessia','39 min')+'</div></div>'
 
-def player():
-    return '<div class="playarea"><div style="position:absolute;top:80px;left:70px;color:#bccbe9">LangaTV · Reprodução de sua lista</div><div style="position:absolute;top:245px;left:43%;font-size:60px;color:#334b7b">▷</div><div class="program"><span class="caps">Série · Temporada 1</span><h1>Cais Norte · Episódio 3</h1><div class="progress"><i></i></div><div class="row between"><div class="play-controls"><span>−10</span><span class="focus">Pausar</span><span>+10</span><span>Fonte</span><span>Legendas</span><span>☆</span></div><span class="small">18:22 / 42:00</span></div><p class="small" style="margin-top:15px">← Voltar 10 segundos &nbsp;·&nbsp; → Avançar 10 segundos</p></div></div>'
+def player(mode='normal', device='tv'):
+    one = mode=='one'
+    controls = '<div class="player-controls"><span>Voltar 10 segundos</span><span>Pausar</span><span>Avançar 10 segundos</span><span class="source-control'+(' disabled' if one else ' focus' if mode=='normal' else '')+'">'+('1 fonte' if one else 'Fonte · 1 de 3')+'</span><span'+(' class="disabled"' if one else '')+'>Outra fonte</span><span>Legendas</span><span>Favoritar</span></div>'
+    instruction = {'tv':'Selecione com OK. Voltar fecha a lista.','computador':'Clique ou pressione Enter para escolher.','celular':'Toque na fonte para escolher.'}[device]
+    sources = '<div class="source-dialog"><div class="source-dialog-head"><span>Trocar fonte</span><span class="source-close">Fechar</span><h2>Escolha uma fonte</h2><p>'+instruction+'</p></div><div class="source-row selected"><strong>Fonte 1 · Lista Principal</strong><span>Atual · em reprodução</span></div><div class="source-row focus"><strong>Fonte 2 · Catálogo extra</strong><span>Disponível</span></div><div class="source-row"><strong>Fonte 3</strong><span>Disponível</span></div></div>'
+    error = '<div class="player-error"><span class="caps">Reprodução interrompida</span><h2>Nenhuma fonte compatível respondeu.</h2><p>Você pode tentar a próxima ou escolher uma fonte da lista.</p><div class="error-actions"><span class="focus">Tentar outra fonte</span><span>Escolher fonte</span></div></div>'
+    return '<div class="player-stage"><div class="player-brand">LangaTV · Reprodução da sua lista</div><div class="player-mark">▷</div><div class="player-hud"><span class="caps">Série · Temporada 1</span><h1>Cais Norte · Episódio 3</h1><div class="player-progress"><i></i></div>'+controls+'<div class="player-hud-foot"><span>18:22 / 42:00</span><span>Setas: saltar 10 segundos · OK: pausar</span></div></div>'+ (sources if mode=='sources' else error if mode=='error' else '')+'</div>'
 
-def search():
-    return '<h1>Busca</h1><p class="lead">Digite um título, canal ou estação.</p>'+field('O que você procura','cais',True)+keys(False)+'<div class="keyboard-context">'+panel('Resultados','<p><strong>2 séries</strong></p>'+row('Cais Norte','Série')+row('Cais do Vento','Série')+'<p class="small">Resultados mudam conforme você digita.</p>')+'</div>'
+SEARCH_TYPES = ['Todos','Canais','Filmes','Séries','Animes','Doramas','Rádios']
+SEARCH_RESULTS = [
+    ('Cais Norte','Série','b'), ('Cais do Vento','Série','c'),
+    ('Rota do Cais','Filme','a'), ('Rádio do Cais','Rádio','d'),
+    ('Canal do Cais','Canal','e'), ('Vento do Norte','Doramas','b')]
+
+def result_card(item, focus=False):
+    title, kind, color = item
+    return f'<div class="result-card{" focus" if focus else ""}"><div class="result-art {color}"><strong>{title}</strong></div><div class="result-meta"><b>{title}</b><span>{kind}</span></div></div>'
+
+def search_filters():
+    return '<div class="search-filters" aria-label="Filtrar por tipo">'+''.join(f'<span class="{"on" if t=="Todos" else ""}">{t}</span>' for t in SEARCH_TYPES)+'</div>'
+
+def search(mode='tv', state='found'):
+    results = ''.join(result_card(item,i==0) for i,item in enumerate(SEARCH_RESULTS[:4 if mode=='tv' else 6]))
+    query = {'empty':'','loading':'ca','none':'sem sinal','found':'cais'}[state]
+    entry = '<div class="search-entry"><h1>Busca</h1><p class="lead">Encontre algo na sua biblioteca.</p>'+field('Buscar títulos, canais ou rádios',query or 'Digite para buscar',False)
+    if mode=='tv':
+        entry += keys(False)+'<p class="small search-hint">→ Da tecla Buscar, entre nas capas. Voltar retorna ao teclado.</p>'
+    else:
+        entry += '<p class="small search-hint">Resultados aparecem enquanto você digita.</p>'
+    entry += '</div>'
+    if state=='empty':
+        found = '<div class="search-results"><div class="search-results-head"><h2>Por onde começar</h2></div><div class="search-state"><strong>Busque na sua biblioteca</strong><p>Digite um nome. Canais, filmes, séries, animes, doramas e rádios aparecem aqui conforme você escreve.</p><p class="small">Atalho no computador: /</p></div></div>'
+    elif state=='loading':
+        found = '<div class="search-results"><div class="search-results-head"><h2>Buscando “ca”</h2><span>Atualizando resultados…</span></div>'+search_filters()+'<div class="result-grid">'+''.join('<div class="result-skeleton"><div></div><span></span></div>' for _ in range(4))+'</div></div>'
+    elif state=='none':
+        found = '<div class="search-results"><div class="search-results-head"><h2>Nenhum resultado</h2></div>'+search_filters()+'<div class="search-state"><strong>Nada com “sem sinal”</strong><p>Confira o nome ou tente outro tipo de conteúdo.</p><p class="small">Títulos bloqueados neste perfil não aparecem na busca.</p></div></div>'
+    else:
+        found = '<div class="search-results"><div class="search-results-head"><h2>Resultados para “cais”</h2><span>6 encontrados</span></div>'+search_filters()+'<div class="result-grid">'+results+'</div><p class="small search-more">Mais resultados: escolha um tipo e avance pela página.</p></div>'
+    return '<div class="search-shell">'+entry+found+'</div>'
 
 def search_mobile():
-    return '<h1>Busca</h1><p class="lead">Pesquise canais, filmes, séries e rádios.</p>'+field('O que você procura','cais',True)+panel('Resultados',row('Cais Norte','Série')+row('Cais do Vento','Série')+'<p class="small">O teclado do celular aparece ao tocar no campo.</p>')
+    return search('celular')
 
 def lists():
     return '<h1>Minhas listas</h1><p class="lead">Gerencie as fontes que alimentam sua biblioteca.</p><div class="splitwide"><div>'+panel('Fontes adicionadas',row('Lista principal · M3U','Atualizada hoje, 14:20',True)+row('Catálogo extra · URL','Atualizada ontem')+'<div style="margin-top:20px">'+button('Atualizar lista')+button('Remover lista')+'</div>')+'</div>'+panel('Adicionar outra fonte','<p>Use um link M3U, dados Xtream ou URL de catálogo.</p>'+button('Adicionar lista',True))+'</div>'
@@ -129,7 +163,13 @@ SCREENS={
  'tv-filmes':('Filmes',catalog('filmes'),'Filmes'),'tv-series':('Séries',catalog('series'),'Séries'),
  'tv-radios':('Rádios',catalog('radios'),'Rádios'),'tv-favoritos':('Favoritos',catalog('favoritos'),'Favoritos'),
  'tv-detalhe-episodios':('Detalhe e episódios',detail(),'Séries'),'tv-player':('Player',player(),None),
+ 'tv-player-fontes':('Escolha uma fonte',player('sources'),None),
+ 'tv-player-erro':('Erro de reprodução',player('error'),None),
+ 'tv-player-uma-fonte':('Uma fonte disponível',player('one'),None),
  'tv-busca-teclado':('Busca e teclado',search(),'Busca'),'tv-minhas-listas':('Minhas listas',lists(),'Minhas listas'),
+ 'tv-busca-vazia':('Busca vazia',search(state='empty'),'Busca'),
+ 'tv-busca-carregando':('Busca em andamento',search(state='loading'),'Busca'),
+ 'tv-busca-sem-resultados':('Busca sem resultados',search(state='none'),'Busca'),
  'tv-adicionar-m3u':('Adicionar M3U',add_list('m3u'),'Minhas listas'),
  'tv-adicionar-xtream':('Adicionar Xtream',add_list('xtream'),'Minhas listas'),
  'tv-adicionar-url':('Adicionar URL',add_url_keyboard(),'Minhas listas'),
@@ -138,31 +178,39 @@ SCREENS={
  'tv-atualizacoes':('Atualizações',updates(),'Configurações'),
  'tv-apoiar':('Apoiar',support(),'Apoiar'),
  'computador-inicio':('Início',home(),'Início'),
+ 'computador-busca':('Busca',search('computador'),'Busca'),
  'computador-configuracoes':('Configurações',settings(),'Configurações'),
  'computador-listas':('Minhas listas',lists(),'Minhas listas'),
  'computador-downloads':('Downloads',downloads(),'Downloads'),
  'computador-perfis':('Perfis',profile(),None),
+ 'computador-player':('Player',player(device='computador'),None),
+ 'computador-player-fontes':('Escolha uma fonte',player('sources','computador'),None),
+ 'computador-player-erro':('Erro de reprodução',player('error','computador'),None),
  'celular-inicio':('Início',home(),'Início'),
  'celular-configuracoes':('Configurações',settings_mobile(),'Configurações'),
  'celular-listas':('Minhas listas',lists(),'Minhas listas'),
  'celular-busca':('Busca',search_mobile(),'Busca'),
+ 'tablet-busca':('Busca',search('tablet'),'Busca'),
  'celular-perfis':('Perfis',profile(),None),
+ 'celular-player':('Player',player(device='celular'),None),
+ 'celular-player-fontes':('Escolha uma fonte',player('sources','celular'),None),
+ 'celular-player-erro':('Erro de reprodução',player('error','celular'),None),
 }
 
 def html(name,title,body,selected):
     device=name.split('-')[0]
-    width,height={'tv':(1280,720),'computador':(1440,900),'celular':(390,844)}[device]
-    cls={'tv':'tv','computador':'desktop','celular':'mobile'}[device]
+    width,height={'tv':(1280,720),'computador':(1440,900),'tablet':(820,1180),'celular':(390,844)}[device]
+    cls={'tv':'tv','computador':'desktop','tablet':'tablet','celular':'mobile'}[device]
     nav=NAV+(['Downloads'] if device=='computador' else [])
     rail='<nav class="rail" aria-label="Seções">'+''.join(f'<span class="item{" selected" if item==selected else ""}">{item}</span>' for item in nav)+'<div class="lower"><div class="profile">Perfil Principal</div></div></nav>' if selected is not None else ''
     platform_note='Android TV · 1.5.1' if name in ('tv-configuracoes','tv-atualizacoes') else 'Sua biblioteca · 1.5.1'
     top=f'<header class="top"><img src="assets/logo-horizontal.svg" alt="LangaTV"><span class="trail">{platform_note}</span><span class="right">Principal</span></header>'
     bar='<nav class="tabbar">'+''.join(f'<span class="{"on" if t==selected else ""}">{t}</span>' for t in ['Início','Ao vivo','Busca','Favoritos','Mais'])+'</nav>'
-    if name=='tv-player':top='';rail=''
+    if '-player' in name:top='';rail='';bar=''
     body_class='full' if selected is None else ''
     body_width='100%' if device=='celular' else f'{width}px'
     body_height='100vh' if device=='celular' else f'{height}px'
-    return f'<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)} · LangaTV 1.5.1</title><link rel="stylesheet" href="mockup.css"><link rel="stylesheet" href="polish.css"></head><body style="width:{body_width};height:{body_height}"><main class="wrap {cls}">{top}<div class="layout">{rail}<section class="page {body_class}">{body}</section></div>{bar}</main></body></html>'
+    return f'<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)} · LangaTV 1.5.1</title><link rel="stylesheet" href="mockup.css"><link rel="stylesheet" href="polish.css"></head><body style="width:{body_width};height:{body_height}"><main class="wrap {cls}{" player-screen" if "-player" in name else ""}">{top}<div class="layout">{rail}<section class="page {body_class}">{body}</section></div>{bar}</main></body></html>'
 
 for name,(title,body,selected) in SCREENS.items():
     (ROOT/(name+'.html')).write_text(html(name,title,body,selected),encoding='utf-8')

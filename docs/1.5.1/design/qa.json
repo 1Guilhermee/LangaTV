@@ -1,8 +1,17 @@
 {
   "inventory": 123,
   "mapped": 123,
-  "html": 31,
-  "png": 32,
+  "html": 45,
+  "png": 47,
+  "screen_checks": {
+    "tv_search_cards": true,
+    "desktop_search_cards": true,
+    "mobile_search_cards": true,
+    "search_types": true,
+    "tv_source_dialog": true,
+    "single_source_visible": true,
+    "error_actions": true
+  },
   "forbidden_css": {
     ":has": false,
     "inset": false,

@@ -55,6 +55,50 @@
     "errors": []
   },
   {
+    "file": "celular-player-erro.html",
+    "width": 390,
+    "height": 844,
+    "scrollWidth": 390,
+    "scrollHeight": 844,
+    "hasLogo": false,
+    "focusCount": 1,
+    "heading": "Cais Norte · Episódio 3",
+    "errors": []
+  },
+  {
+    "file": "celular-player-fontes.html",
+    "width": 390,
+    "height": 844,
+    "scrollWidth": 390,
+    "scrollHeight": 844,
+    "hasLogo": false,
+    "focusCount": 1,
+    "heading": "Cais Norte · Episódio 3",
+    "errors": []
+  },
+  {
+    "file": "celular-player.html",
+    "width": 390,
+    "height": 844,
+    "scrollWidth": 390,
+    "scrollHeight": 844,
+    "hasLogo": false,
+    "focusCount": 1,
+    "heading": "Cais Norte · Episódio 3",
+    "errors": []
+  },
+  {
+    "file": "computador-busca.html",
+    "width": 1440,
+    "height": 900,
+    "scrollWidth": 1440,
+    "scrollHeight": 900,
+    "hasLogo": true,
+    "focusCount": 1,
+    "heading": "Busca",
+    "errors": []
+  },
+  {
     "file": "computador-configuracoes.html",
     "width": 1440,
     "height": 900,
@@ -107,6 +151,50 @@
     "hasLogo": true,
     "focusCount": 1,
     "heading": "Quem vai assistir?",
+    "errors": []
+  },
+  {
+    "file": "computador-player-erro.html",
+    "width": 1440,
+    "height": 900,
+    "scrollWidth": 1440,
+    "scrollHeight": 900,
+    "hasLogo": false,
+    "focusCount": 1,
+    "heading": "Cais Norte · Episódio 3",
+    "errors": []
+  },
+  {
+    "file": "computador-player-fontes.html",
+    "width": 1440,
+    "height": 900,
+    "scrollWidth": 1440,
+    "scrollHeight": 900,
+    "hasLogo": false,
+    "focusCount": 1,
+    "heading": "Cais Norte · Episódio 3",
+    "errors": []
+  },
+  {
+    "file": "computador-player.html",
+    "width": 1440,
+    "height": 900,
+    "scrollWidth": 1440,
+    "scrollHeight": 900,
+    "hasLogo": false,
+    "focusCount": 1,
+    "heading": "Cais Norte · Episódio 3",
+    "errors": []
+  },
+  {
+    "file": "tablet-busca.html",
+    "width": 820,
+    "height": 1180,
+    "scrollWidth": 820,
+    "scrollHeight": 1180,
+    "hasLogo": true,
+    "focusCount": 1,
+    "heading": "Busca",
     "errors": []
   },
   {
@@ -187,6 +275,28 @@
     "errors": []
   },
   {
+    "file": "tv-busca-carregando.html",
+    "width": 1280,
+    "height": 720,
+    "scrollWidth": 1280,
+    "scrollHeight": 720,
+    "hasLogo": true,
+    "focusCount": 1,
+    "heading": "Busca",
+    "errors": []
+  },
+  {
+    "file": "tv-busca-sem-resultados.html",
+    "width": 1280,
+    "height": 720,
+    "scrollWidth": 1280,
+    "scrollHeight": 720,
+    "hasLogo": true,
+    "focusCount": 1,
+    "heading": "Busca",
+    "errors": []
+  },
+  {
     "file": "tv-busca-teclado.html",
     "width": 1280,
     "height": 720,
@@ -194,6 +304,17 @@
     "scrollHeight": 720,
     "hasLogo": true,
     "focusCount": 2,
+    "heading": "Busca",
+    "errors": []
+  },
+  {
+    "file": "tv-busca-vazia.html",
+    "width": 1280,
+    "height": 720,
+    "scrollWidth": 1280,
+    "scrollHeight": 720,
+    "hasLogo": true,
+    "focusCount": 1,
     "heading": "Busca",
     "errors": []
   },
@@ -308,6 +429,39 @@
     "errors": []
   },
   {
+    "file": "tv-player-erro.html",
+    "width": 1280,
+    "height": 720,
+    "scrollWidth": 1280,
+    "scrollHeight": 720,
+    "hasLogo": false,
+    "focusCount": 1,
+    "heading": "Cais Norte · Episódio 3",
+    "errors": []
+  },
+  {
+    "file": "tv-player-fontes.html",
+    "width": 1280,
+    "height": 720,
+    "scrollWidth": 1280,
+    "scrollHeight": 720,
+    "hasLogo": false,
+    "focusCount": 1,
+    "heading": "Cais Norte · Episódio 3",
+    "errors": []
+  },
+  {
+    "file": "tv-player-uma-fonte.html",
+    "width": 1280,
+    "height": 720,
+    "scrollWidth": 1280,
+    "scrollHeight": 720,
+    "hasLogo": false,
+    "focusCount": 0,
+    "heading": "Cais Norte · Episódio 3",
+    "errors": []
+  },
+  {
     "file": "tv-player.html",
     "width": 1280,
     "height": 720,
@@ -348,6 +502,16 @@
     "scrollHeight": 740,
     "viewport": 320,
     "tabbarBottom": 740,
+    "errors": []
+  },
+  {
+    "file": "celular-busca-320-qa.png",
+    "width": 320,
+    "height": 740,
+    "scrollWidth": 320,
+    "scrollHeight": 740,
+    "viewport": 320,
+    "visibleCards": 6,
     "errors": []
   }
 ]
