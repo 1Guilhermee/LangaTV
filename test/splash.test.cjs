@@ -140,6 +140,27 @@ test('Palavra LangaTV cabe inteira no viewBox e fica centralizada em celular ret
   }
 });
 
+test('Palavra LangaTV mantém largura fixa e não corta com fonte larga ou estreita', async () => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
+  try {
+    await page.goto(app.url, { waitUntil: 'domcontentloaded' });
+    await page.locator(overlay).waitFor();
+    for (const family of ['Verdana, sans-serif', '"Arial Narrow", "Roboto Condensed", sans-serif']) {
+      const box = await page.locator(overlay + ' svg').evaluate((svg, font) => {
+        const text = svg.querySelector('.langa-word text');
+        text.setAttribute('font-family', font);
+        const vb = svg.viewBox.baseVal;
+        const b = text.getBBox();
+        return { x: b.x, width: b.width, right: b.x + b.width, vbWidth: vb.width };
+      }, family);
+      assert.ok(box.right <= box.vbWidth, `${family}: ${box.right} <= ${box.vbWidth}`);
+      assert.ok(box.width >= 420 && box.width <= 436, `${family}: largura fixa esperada (~430), veio ${box.width}`);
+    }
+  } finally {
+    await page.close();
+  }
+});
+
 test('Entrada Android TV consome a tecla nativa e suas repetições até a soltura', async () => {
   const page = await browser.newPage();
   try {

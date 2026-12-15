@@ -11,7 +11,7 @@
       '<rect class="langa-l-horiz" x="56" y="160" width="144" height="48" fill="#7ea1ff"/>' +
       '<path class="langa-play-fill" d="M152 40l64 36-64 36z" fill="#7ea1ff"/>' +
     '</g>' +
-    '<g class="langa-word"><text x="288" y="168" font-family="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif" font-size="112" font-weight="700" letter-spacing="-2.5" fill="#edeff2">Langa<tspan font-weight="350" fill="#7ea1ff">TV</tspan></text></g>' +
+    '<g class="langa-word"><text x="288" y="168" textLength="430" lengthAdjust="spacingAndGlyphs" font-family="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif" font-size="112" font-weight="700" letter-spacing="-2.5" fill="#edeff2">Langa<tspan font-weight="350" fill="#7ea1ff">TV</tspan></text></g>' +
     '</svg>';
 
   function mount(options) {
