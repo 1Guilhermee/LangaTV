@@ -20,7 +20,7 @@ let server,base,browser;
 before(async()=>{server=http.createServer((q,r)=>{const p=decodeURIComponent(new URL(q.url,'http://x').pathname),f=path.join(root,p);if(!f.startsWith(path.join(root,'samsung'))||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':{'.html':'text/html','.js':'text/javascript','.css':'text/css'}[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r);});await new Promise(ok=>server.listen(0,'127.0.0.1',ok));base='http://127.0.0.1:'+server.address().port;browser=await chromium.launch();});
 after(async()=>{if(browser)await browser.close();if(server)server.close();});
 async function tv(){const context=await browser.newContext({viewport:{width:1280,height:720},serviceWorkers:'block'});
- await context.route('https://example.com/**',route=>{const body=reply(route.request().url());if(body===null)return route.fulfill({status:404,body:''});return route.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'text/plain; charset=utf-8'},body});});
+ await context.route('https://example.com/**',route=>{const body=reply(route.request().url());if(body===null)return route.fulfill({status:404,body:''});if(typeof body==='number')return route.fulfill({status:body,headers:{'access-control-allow-origin':'*'},body:''});return route.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'text/plain; charset=utf-8'},body});});
  const page=await context.newPage();await page.goto(base+'/samsung/index.html');await page.waitForFunction(()=>window.LangaSources&&typeof startItem==='function');return {context,page};}
 async function episodesShown(page){await page.waitForFunction(()=>section==='episodes'&&document.querySelectorAll('[data-item-id]').length>0,null,{timeout:15000});
  return page.evaluate(()=>{const tiles=Array.from(document.querySelectorAll('[data-item-id]'));return{count:view.length,text:document.body.innerText,html:tiles.map(t=>t.outerHTML).join('')};});}
@@ -84,3 +84,37 @@ test('TV: erros de episódios dizem a etapa com código curto e nunca o endereç
  const store=fs.readFileSync(path.join(root,'public/source-store.js'),'utf8');assert.match(store,/\(E5\)/);
  for(const f of ['source-worker.js','source-store.js','source-manager.js'])for(const tv of ['samsung','webos'])assert.equal(fs.readFileSync(path.join(root,tv,f),'utf8'),fs.readFileSync(path.join(root,'public',f),'utf8'),tv+'/'+f);
 });
+// Linha de diagnóstico para a foto do suporte: HTTP real, tamanho, tempo, caminho [D]/[L] e versão; nunca o endereço.
+test('TV: erro de episódios traz linha de diagnóstico, direto [D] e pelo servidor do APK [L]',async()=>{
+ const direct=await worker(u=>/series-S-0/.test(u)?{ok:false,status:403,text:async()=>''}:okFile(new URL(u).pathname))({source,item,proxy:false});
+ assert.match(direct.diag,/^HTTP 403 · \d+,\d MB · \d+ s · \[D\]$/);
+ // APK: o Java responde 502 com o status real da lista no corpo.
+ const local=await worker(u=>/series-S-0/.test(decodeURIComponent(u))?{ok:false,status:502,json:async()=>({error:'HTTP 403',kind:'IOException',upstream:403})}:okFile(new URL(decodeURIComponent(u.split('url=')[1])).pathname))({source,item,proxy:true});
+ assert.match(local.diag,/^HTTP 403 · .* · \[L\]$/);
+ const slow=await worker(u=>/series-S-0/.test(decodeURIComponent(u))?{ok:false,status:502,json:async()=>({error:'Read timed out',kind:'SocketTimeoutException'})}:okFile(new URL(decodeURIComponent(u.split('url=')[1])).pathname))({source,item,proxy:true});
+ assert.match(slow.diag,/^HTTP 502 SocketTimeoutException · .* · \[L\]$/);
+ for(const r of [direct,local,slow])assert.doesNotMatch(r.diag,/example\.com|https?:/);
+});
+Object.assign(VOD,{'/v3/indice.txt':'base: 0 https://example.com/midia/\nP\t0\t1\n','/v3/series-P.txt':'Proibida\t2022\t0\t1\n','/v3/series-P-0.txt':403});
+test('TV: arquivo de episódios com 403 mostra código, HTTP, tamanho, tempo, caminho e versão na tela (PNG)',async()=>{const {context,page}=await tv();try{
+ const item=await page.evaluate(async()=>{const s=await LangaSources.connect({type:'saimo-vod',url:'https://example.com/v3/',name:'Lista'});return s.items.find(i=>i.type==='series');});
+ // Caminho do controle: Séries > título > Ver episódios; a mensagem aparece nos detalhes da série.
+ await page.waitForTimeout(3000);await page.evaluate(()=>navigate('series'));
+ await page.waitForFunction(()=>Array.from(document.querySelectorAll('[data-item-id]')).some(t=>t.textContent.indexOf('Proibida')>=0));
+ await page.evaluate(()=>Array.from(document.querySelectorAll('[data-item-id]')).find(t=>t.textContent.indexOf('Proibida')>=0).focus());await page.keyboard.press('Enter');
+ await page.waitForFunction(()=>document.activeElement&&document.activeElement.id==='details-watch');await page.keyboard.press('Enter');
+ await page.waitForFunction(()=>/\(E2\)/.test(document.getElementById('details-status').innerText));
+ const shown=await page.evaluate(()=>document.getElementById('details-status').innerText);
+ assert.match(shown,/\(E2\)\nE2 · HTTP 403 · 0,0 MB · \d+ s · \[D\] · v\d+\.\d+\.\d+$/);
+ assert.doesNotMatch(shown,/example\.com|https?:/);
+ if(process.env.LANGA_SHOT)await page.screenshot({path:process.env.LANGA_SHOT});
+ }finally{await context.close();}});
+// APK: se o controle dos pais não carregar, o catálogo segue filtrado, mas a tela explica e tenta de novo.
+test('APK: falha em /api/parental mantém o filtro infantil, avisa com código e recupera ao responder',async()=>{const {context,page}=await tv();try{
+ let calls=0;await context.route('**/api/parental',route=>{calls++;return calls<2?route.fulfill({status:500,contentType:'application/json',body:'{"error":"falha"}'}):route.fulfill({status:200,contentType:'application/json',body:'{"configured":false,"unlocked":false,"kids":false}'});});
+ await page.addInitScript(()=>{window.LANGA_ANDROID_TV=true;});await page.reload();await page.waitForFunction(()=>typeof window.langaSafetyError==='function');
+ await page.waitForFunction(()=>/Não foi possível carregar o controle dos pais \(HTTP 500\)/.test(window.langaSafetyError()));
+ assert.equal(await page.evaluate(()=>window.langaSafetyAllow({type:'series',name:'Adulto',group:'Terror',ageRating:'18'})),false,'continua filtrado');
+ await page.waitForFunction(()=>window.langaSafetyError()==='',null,{timeout:10000});assert.ok(calls>=2);
+ assert.equal(await page.evaluate(()=>window.langaSafetyAllow({type:'series',name:'Livre',group:'Drama'})),true,'liberado depois da resposta');
+ }finally{await context.close();}});

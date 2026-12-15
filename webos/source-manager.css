@@ -3,3 +3,6 @@
 .source-box [hidden]{display:none!important}
 
 .source-box button:focus,.source-box input:focus{outline:3px solid #7ea1ff;outline-offset:3px}.source-panel .source-actions>button{margin:0 12px 12px 0}.source-panel .source-actions{gap:0}.source-panel{overscroll-behavior:contain}
+
+/* Linha de diagnóstico dos episódios abaixo da mensagem. */
+#status,#details-status{white-space:pre-line}

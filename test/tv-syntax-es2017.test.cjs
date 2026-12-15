@@ -1,0 +1,12 @@
+// Motor B (Samsung, LG, Fire TV): todo JavaScript da página e do worker de fontes precisa rodar em WebViews antigas.
+// Regra: nenhuma sintaxe depois do ES2017 (Chromium 56+), nem APIs novas sem polyfill.
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),esbuild=require('esbuild');
+const root=path.join(__dirname,'..');
+function scripts(folder){const html=fs.readFileSync(path.join(root,folder,'index.html'),'utf8');const page=[...html.matchAll(/<script[^>]+src="([^":$]+?\.js)"/g)].map(m=>m[1]);const worker=['source-worker.js','parsers.js','catalog-types.js','updater.js'];return [...new Set(page.concat(worker))].filter(name=>fs.existsSync(path.join(root,folder,name)));}
+// esbuild só reescreve a sintaxe quando ela não existe no alvo: se ES2017 e ESNext diferem, o arquivo usa sintaxe nova.
+function newerSyntax(code){const opts=target=>esbuild.transformSync(code,{loader:'js',target,charset:'utf8',legalComments:'none'}).code;return opts('es2017')!==opts('esnext');}
+const unsafeApis=[/\.fromEntries\(/,/\.flat\(\)/,/\.matchAll\(/,/\.replaceAll\(/,/\bstructuredClone\(/,/Promise\.allSettled\(/,/\(\?<[=!]/,/\(\?<[a-zA-Z]/];
+for(const folder of ['samsung','webos'])test(folder+': página e worker sem sintaxe além do ES2017 (Chromium 56)',()=>{const names=scripts(folder);assert.ok(names.includes('source-worker.js')&&names.includes('parsers.js'),'worker e parsers incluídos');const bad=[];for(const name of names){if(name==='hls.min.js')continue;const code=fs.readFileSync(path.join(root,folder,name),'utf8');if(newerSyntax(code))bad.push(name+': sintaxe nova');for(const api of unsafeApis)if(api.test(code))bad.push(name+': '+api);}assert.deepEqual(bad,[]);});
+test('worker de fontes: .finally e flatMap têm polyfill antes do uso',()=>{const parsers=fs.readFileSync(path.join(root,'samsung/parsers.js'),'utf8'),tv=fs.readFileSync(path.join(root,'samsung/tv.js'),'utf8');assert.match(parsers,/Promise\.prototype\.finally/);assert.match(parsers,/Array\.prototype\.flatMap/);assert.ok(tv.indexOf('Promise.prototype.finally')>-1&&tv.indexOf('Promise.prototype.finally')<tv.indexOf('.finally(function'),'polyfill de .finally no início de tv.js');});
+test('samsung e webos idênticos nos arquivos do motor B',()=>{for(const name of scripts('samsung'))if(fs.existsSync(path.join(root,'webos',name)))assert.equal(fs.readFileSync(path.join(root,'webos',name),'utf8'),fs.readFileSync(path.join(root,'samsung',name),'utf8'),name);});
