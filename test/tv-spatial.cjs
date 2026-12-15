@@ -76,7 +76,11 @@ async function suite(browser,width){
   if(!report.attempts||report.errors.length)failures.push(name);
  }
  await page.focus('#nav [data-section=home]');
- await shot('menu');
+ for(const [arrow,target] of [['Down','search'],['Down','live'],['Up','search'],['Up','home']]){
+  await page.keyboard.press('Arrow'+arrow);
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.section),target);
+  if(target==='search'&&arrow==='Down')await shot('menu');
+ }
  assert(await page.evaluate(()=>document.querySelector('.brand img').naturalWidth&&Array.from(document.querySelectorAll('#nav button')).filter(b=>b.offsetWidth).every(b=>b.querySelector('svg')&&b.querySelector('svg').getBoundingClientRect().width)));
  assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#nav button')].filter(b=>b.offsetWidth&&(b.scrollWidth>b.clientWidth+1||b.getBoundingClientRect().bottom>innerHeight)).map(b=>b.textContent)),[]);
  await check('home');

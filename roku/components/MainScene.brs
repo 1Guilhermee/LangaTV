@@ -84,7 +84,7 @@ sub init()
     m.progress = ParseJson(m.registry.Read(profileKey("progress")))
     if m.progress = invalid then m.progress = {}
     content = CreateObject("roSGNode", "ContentNode")
-    for each text in ["Início", "Ao vivo", "Filmes", "Séries", "Animes", "Doramas", "Rádios", "Favoritos", "Busca", "Minhas listas", "Configurações", "Apoiar"]
+    for each text in ["Início", "Busca", "Ao vivo", "Filmes", "Séries", "Animes", "Doramas", "Rádios", "Favoritos", "Apoiar", "Minhas listas", "Configurações"]
         item = content.CreateChild("ContentNode")
         item.title = text
         item.AddFields({active: false})
@@ -159,56 +159,56 @@ sub menuSelected()
     n = m.menu.itemSelected
     m.history = []
     if n = 0
-        setActiveMenu(0)
+        setActiveMenu(n)
         showHome()
         return
     end if
-    if n = 8
-        setActiveMenu(8)
+    if n = 1
+        setActiveMenu(n)
         m.searchScopeItems = invalid
         showSearch()
         return
     end if
-    if n = 9
-        setActiveMenu(10)
+    if n = 10
+        setActiveMenu(n)
         showSettings(1, true)
         return
     end if
-    if n = 10
-        setActiveMenu(10)
+    if n = 11
+        setActiveMenu(n)
         showSettings(m.settingsCategory, false)
         return
     end if
-    if n = 11
-        setActiveMenu(11)
+    if n = 9
+        setActiveMenu(n)
         showSupport()
         return
     end if
     setActiveMenu(n)
     showLibraryView()
-    if n = 1
+    if n = 2
         m.title.text = "Ao vivo"
         load({view: "live"}, false)
-    else if n = 2 or n = 3
+    else if n = 3 or n = 4
         m.kind = "movie"
         m.title.text = "Filmes · escolha a letra"
-        if n = 3
+        if n = 4
             m.kind = "series"
             m.title.text = "Séries · escolha a letra"
         end if
         load({view: "letters", kind: m.kind}, false)
-    else if n = 4 or n = 5
+    else if n = 5 or n = 6
         category = "anime"
         m.title.text = "Animes"
-        if n = 5
+        if n = 6
             category = "dorama"
             m.title.text = "Doramas"
         end if
         load({view: "category", kind: category}, false)
-    else if n = 6
+    else if n = 7
         m.title.text = "Rádios"
         load({view: "radio"}, false)
-    else if n = 7
+    else if n = 8
         m.title.text = "Favoritos"
         m.currentRequest = {view: "favorites"}
         m.items = m.favorites
@@ -1563,7 +1563,7 @@ end sub
 
 sub showSupport()
     hideScreens()
-    setActiveMenu(11)
+    setActiveMenu(9)
     m.currentRequest = {view: "support"}
     m.supportGroup.visible = true
     m.top.findNode("supportBack").SetFocus(true)
@@ -1573,7 +1573,7 @@ sub setSearchLayout(searching as Boolean)
     m.searchGroup.visible = searching
     if searching
         m.searchPage = 0
-        setActiveMenu(8)
+        setActiveMenu(1)
     else
         m.searchDebounce.control = "stop"
     end if

@@ -9,11 +9,11 @@
  var SEARCH='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
      MORE='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';
 
- // ---- Web / iPhone: barra inferior (Início, Ao vivo, Busca, Favoritos, Mais) e atalhos de início ----
+ // ---- Web / iPhone: barra inferior (Início, Busca, Ao vivo, Favoritos, Mais) e atalhos de início ----
  function setupWeb(){
   if($('ly-tabbar')||!navButton('home'))return false;
   var bar=document.createElement('nav');bar.id='ly-tabbar';bar.className='ly-tabbar';bar.setAttribute('aria-label','Navegação inferior');
-  var tabs=[['home','Início'],['live','Ao vivo'],['search','Busca'],['favorites','Favoritos'],['more','Mais']];
+  var tabs=[['home','Início'],['search','Busca'],['live','Ao vivo'],['favorites','Favoritos'],['more','Mais']];
   tabs.forEach(function(t){var b=document.createElement('button');b.type='button';b.setAttribute('data-tab',t[0]);
    b.innerHTML=(t[0]==='search'?SEARCH:t[0]==='more'?MORE:iconOf(t[0]))+'<span>'+t[1]+'</span>';
    b.onclick=function(){

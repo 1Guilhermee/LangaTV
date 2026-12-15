@@ -3,6 +3,10 @@ var featured=null,preview=[];labels.more='Mais';var sidebar=document.getElementB
 var bottom=document.createElement('nav');bottom.className='cinema-bottom-nav';bottom.setAttribute('aria-label','Navegação principal móvel');
 ['home','live','movie','series','more'].forEach(function(key){var b=button('',function(){if(key==='more'){var opened=sidebar.classList.toggle('nav-open');document.getElementById('mobile-menu').setAttribute('aria-expanded',String(opened));document.body.classList.toggle('mobile-drawer-open',opened);}else navigate(key);});b.dataset.section=key;b.innerHTML=langaNavIcon(key)+'<span>'+labels[key]+'</span>';bottom.appendChild(b);});document.body.appendChild(bottom);
 Array.from($('nav').children).forEach(function(b){var key=b.dataset.section;b.innerHTML=langaNavIcon(key)+'<span>'+labels[key]+'</span>';});
+var searchLink=button('',window.langaOpenBrowserSearch);
+searchLink.dataset.section='search';
+searchLink.innerHTML=langaNavIcon('search')+'<span>Busca</span>';
+$('nav').insertBefore(searchLink,$('nav').querySelector('[data-section=live]'));
 var scrim=button('',closeMobileMenu);scrim.className='mobile-menu-scrim';scrim.setAttribute('aria-label','Fechar menu');document.body.appendChild(scrim);
 var settings=button('',openSettings);settings.innerHTML=langaNavIcon('settings')+'<span>Ajustes</span>';settings.className='nav-link';sidebar.querySelector('.sidebar-bottom').insertBefore(settings,sidebar.querySelector('.sidebar-bottom').firstChild);
 var panel=document.createElement('section');panel.className='cinema-preferences';panel.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');document.body.appendChild(panel);var opener;
