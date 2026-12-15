@@ -406,7 +406,8 @@ body.shell-desktop .cinema-search .page-intro{margin-top:0;padding-top:8px}
 body.shell-desktop .cinema-search .page-intro h1{margin:0 0 6px}
 body.shell-desktop .cinema-search .page-intro p{margin:0 0 12px}
 body.shell-desktop .episode-list .episode.is-active{border-color:var(--lt-ac2);background:rgba(47,125,255,.16)}
-body.shell-desktop .episode-list .episode .badge{margin-left:auto;padding:2px 8px;border-radius:4px;background:var(--lt-ac);color:#fff;font-size:12px;font-weight:700}
+body.shell-desktop .episode-list .episode{display:flex;align-items:center}
+body.shell-desktop .episode-list .episode .badge{margin-left:10px;flex:none;padding:2px 8px;border-radius:4px;background:var(--lt-ac);color:#fff;font-size:12px;font-weight:700}
 body.shell-desktop #modal.modal-wide{width:92vw;max-width:960px}
 body.shell-desktop #modal.modal-wide .episode-banner{max-height:150px;width:100%;object-fit:cover;border-radius:6px;margin-bottom:12px}
 body.shell-desktop #modal.modal-wide .episode-card{width:100%;box-sizing:border-box;margin-bottom:8px}
@@ -422,6 +423,8 @@ body.shell-desktop #modal.modal-wide .episode-card{width:100%;box-sizing:border-
  body.shell-desktop #mobileNav button .icon svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2}
  body.shell-desktop .episode-preview-panel{display:none}
  body.shell-desktop .episode-thumb-wrap{width:116px}
+ body.shell-desktop .setting-row{flex-direction:column;align-items:stretch}
+ body.shell-desktop .setting-row select{width:100%;min-width:150px;margin-top:8px}
 }
 @media(min-width:1600px){
  body.shell-tv .tv-content #global-search.with-keyboard,body.shell-tv[data-section=search] .tv-content #global-search{grid-template-columns:903px minmax(0,1fr)}
