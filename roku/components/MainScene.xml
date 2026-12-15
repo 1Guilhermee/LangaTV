@@ -164,5 +164,6 @@
   <Animation id="pageTransition" duration="0.25" easeFunction="outQuad"><FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="grid.opacity" /></Animation>
   <Animation id="homeIntro" duration="0.9" easeFunction="outQuad"><FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="homeHeadline.opacity"/><Vector2DFieldInterpolator key="[0,1]" keyValue="[[325,174],[325,162]]" fieldToInterp="homeHeadline.translation"/></Animation>
   <Animation id="welcomeIntro" duration="0.9" easeFunction="outQuad"><FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="welcomeHeadline.opacity"/><Vector2DFieldInterpolator key="[0,1]" keyValue="[[0,12],[0,0]]" fieldToInterp="welcomeHeadline.translation"/></Animation>
+  <LangaSplash id="launchSplash" />
  </children>
 </component>

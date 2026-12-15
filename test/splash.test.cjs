@@ -1,0 +1,130 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const { chromium } = require('playwright');
+const { createServer } = require('../server.cjs');
+
+const root = path.join(__dirname, '..');
+const captureDir = process.env.LANGA_SPLASH_CAPTURES;
+const overlay = '.langa-splash';
+let browser, app, data;
+
+test.before(async () => {
+  data = fs.mkdtempSync(path.join(os.tmpdir(), 'langa-splash-'));
+  app = await createServer({ dataDir: data, startupDelayMs: 60000 });
+  browser = await chromium.launch();
+  if (captureDir) fs.mkdirSync(captureDir, { recursive: true });
+});
+
+test.after(async () => {
+  if (browser) await browser.close();
+  if (app) await app.close();
+  if (data) fs.rmSync(data, { recursive: true, force: true });
+});
+
+async function screenshot(page, name) {
+  if (captureDir) await page.screenshot({ path: path.join(captureDir, name + '.png') });
+}
+
+for (const [width, height] of [[360, 800], [1440, 900]]) {
+  test('Abertura Motor A em ' + width + ' px é única e deixa foco útil', async () => {
+    const page = await browser.newPage({ viewport: { width, height }, isMobile: width === 360, hasTouch: width === 360 });
+    try {
+      await page.goto(app.url, { waitUntil: 'domcontentloaded' });
+      await page.locator(overlay).waitFor();
+      await page.locator(overlay).waitFor({ state: 'detached' });
+      await page.waitForFunction(() => !document.querySelector('#main .skeleton'));
+      const home = 'button[data-page=home]';
+      await page.waitForFunction(selector => document.activeElement.matches(selector), home);
+      await screenshot(page, 'motor-a-' + width + '-foco');
+      await page.evaluate(() => { location.hash = 'settings'; });
+      assert.equal(await page.evaluate(() => window.LangaSplash.mount()), false);
+      assert.equal(await page.locator(overlay).count(), 0);
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.locator(overlay).waitFor();
+    } finally {
+      await page.close();
+    }
+  });
+}
+
+test('Abertura Motor B em 720p consome OK até soltar e preserva o foco do controle', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  try {
+    const tv = path.join(root, 'samsung');
+    await page.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      if (url.host !== 'langa-tv.test') return route.abort();
+      const file = path.join(tv, url.pathname.slice(1));
+      if (!file.startsWith(tv + path.sep) || !fs.existsSync(file)) return route.fulfill({ status: 404 });
+      return route.fulfill({ path: file });
+    });
+    await page.goto('http://langa-tv.test/index.html', { waitUntil: 'domcontentloaded' });
+    await page.locator(overlay).waitFor();
+    await page.waitForFunction(() => window.langaHomeReady);
+    const before = await page.evaluate(() => {
+      window.splashKeyLog = [];
+      for (const type of ['keydown', 'keyup']) document.addEventListener(type, event => window.splashKeyLog.push(event.type), true);
+      return { text: document.activeElement.textContent, section: document.activeElement.dataset.section };
+    });
+    assert.equal(before.section, 'home');
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    assert.equal(await page.locator(overlay).count(), 0);
+    assert.deepEqual(await page.evaluate(() => window.splashKeyLog), []);
+    assert.deepEqual(await page.evaluate(() => ({
+      text: document.activeElement.textContent, section: document.activeElement.dataset.section,
+    })), before);
+    await screenshot(page, 'motor-b-720p-foco');
+    await page.keyboard.press('Tab');
+    assert.deepEqual(await page.evaluate(() => window.splashKeyLog), ['keydown', 'keyup']);
+  } finally {
+    await page.close();
+  }
+});
+
+test('Movimento reduzido tem só um fade de 500 ms no app', async () => {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  try {
+    await page.goto(app.url, { waitUntil: 'domcontentloaded' });
+    assert.deepEqual(await page.locator(overlay).evaluate(el => ({
+      name: getComputedStyle(el).animationName,
+      duration: getComputedStyle(el).animationDuration,
+      parts: Array.from(el.querySelectorAll('g, path, rect')).map(node => getComputedStyle(node).animationName),
+    })), { name: 'langa-short-fade', duration: '0.5s', parts: Array(7).fill('none') });
+    await page.locator(overlay).waitFor({ state: 'detached' });
+  } finally {
+    await page.close();
+  }
+});
+
+test('Entrada Android TV consome a tecla nativa e suas repetições até a soltura', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(app.url, { waitUntil: 'domcontentloaded' });
+    assert.deepEqual(await page.evaluate(() => {
+      const key = window.LangaSplash.nativeKey;
+      return [
+        key('android-23', 'down'), key('android-23', 'down'),
+        key('android-23', 'up'), key('android-23', 'down'),
+      ];
+    }), [true, true, true, false]);
+    assert.equal(await page.locator(overlay).count(), 0);
+  } finally {
+    await page.close();
+  }
+});
+
+test('Roku mantém a abertura no foco até a soltura da tecla que pulou', () => {
+  const result = spawnSync(process.execPath, [
+    'node_modules/@rokucommunity/brs/bin/cli.js',
+    'roku/components/LangaSplash.brs',
+    'test/roku-splash.brs',
+  ], { cwd: root, encoding: 'utf8', windowsHide: true });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /ROKU_SPLASH_OK/);
+});

@@ -100,8 +100,16 @@ sub init()
     updateProfileLabel()
     setActiveMenu(0)
     m.menu.SetFocus(true)
+    m.launchSplash = m.top.findNode("launchSplash")
+    m.launchSplash.reduceMotion = m.reduceMotion
+    m.launchSplash.observeField("done", "launchSplashDone")
+    m.launchSplash.callFunc("play")
     showHome()
     if m.registry.Read("sourceUrls") <> "" then load({view: "import"}, false)
+end sub
+
+sub launchSplashDone()
+    if m.launchSplash.done then focusLibrary()
 end sub
 
 sub setActiveMenu(index as Integer)
@@ -1036,6 +1044,7 @@ function settingsKey(key as String) as Boolean
 end function
 
 sub focusLibrary()
+    if m.launchSplash <> invalid and not m.launchSplash.done then return
     if m.welcome.visible
         m.top.findNode("welcomeAdd").SetFocus(true)
         return
@@ -1065,7 +1074,11 @@ sub focusLibrary()
         return
     end if
     if m.homeGroup.visible
-        m.top.findNode("homeRows").SetFocus(true)
+        if hasRows(m.homeRows)
+            m.homeRows.SetFocus(true)
+        else
+            m.top.findNode("homePlay").SetFocus(true)
+        end if
         return
     end if
     if m.supportGroup.visible
@@ -1161,13 +1174,7 @@ sub showHome()
         m.top.findNode(animation).control = "start"
         m.homeTitleAnimated = true
     end if
-    if empty
-        m.top.findNode("welcomeAdd").SetFocus(true)
-    else if hasRows(m.homeRows)
-        m.top.findNode("homeRows").SetFocus(true)
-    else
-        m.top.findNode("homePlay").SetFocus(true)
-    end if
+    focusLibrary()
 end sub
 
 sub renderHero()

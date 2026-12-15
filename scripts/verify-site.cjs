@@ -2,6 +2,10 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const root=path.resolve(__dirname,'..'),out=path.join(root,'dist/pages'),version=require('./version.cjs').version();
 const check=(value,label)=>{if(!value)throw Error(label);};require('./tv-data.cjs').assertEmpty();
 const html=fs.readFileSync(path.join(out,'index.html'),'utf8'),manifest=JSON.parse(fs.readFileSync(path.join(out,'manifest.webmanifest'),'utf8'));
+for(const [tag,name] of [['src','langa-splash.js'],['href','langa-splash.css']]){
+ check(html.includes(tag+'="'+name+'"'),'Abertura ausente no HTML: '+name);
+ check(fs.readFileSync(path.join(out,name)).equals(fs.readFileSync(path.join(root,'public',name))),'Abertura divergente no site: '+name);
+}
 check(html.includes('href="base.css"')&&!html.includes('href="windows.css"'),'Folha de estilo móvel incorreta');check(html.includes('rel="apple-touch-icon"')&&html.includes('rel="manifest"'),'Instalação iPhone incompleta');
 for(const size of [180,192,512]){const name=size===180?'apple-touch-icon.png':`icon-${size}.png`,png=fs.readFileSync(path.join(out,'icons',name));check(png.readUInt32BE(16)===size&&png.readUInt32BE(20)===size,'Dimensões do ícone');}
 check(manifest.display==='standalone'&&manifest.start_url==='./#home','Manifesto inválido');

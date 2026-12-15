@@ -29,6 +29,11 @@ const unsigned=path.join(build,'unsigned.apk');run(aapt,['link','-o',unsigned,'-
 run(jar,['uf',unsigned,'-C',dex,'classes.dex']);
 run(process.execPath,[path.join(root,'scripts/normalize-apk.cjs'),unsigned]);
 const aligned=path.join(build,'aligned.apk');run(align,['-f','4',unsigned,aligned]);
+if(process.argv.includes('--unsigned')){
+ run(process.execPath,[path.join(root,'scripts/verify-android-assets.cjs'),aligned,assets]);
+ console.log('APK de verificação sem assinatura: '+aligned);
+ process.exit(0);
+}
 const keystore=path.join(android,'debug.keystore');if(!fs.existsSync(keystore))run(keytool,['-genkeypair','-keystore',keystore,'-storepass','android','-keypass','android','-alias','langatv-dev','-keyalg','RSA','-keysize','2048','-validity','10000','-dname','CN=LangaTV Development,O=LangaTV,C=BR']);
 const output=path.join(root,`dist/LangaTV-${releaseVersion}-Android-${television?'TV':'Celular'}.apk`);fs.mkdirSync(path.dirname(output),{recursive:true});
 run(java,['-jar',signer,'sign','--ks',keystore,'--ks-key-alias','langatv-dev','--ks-pass','pass:android','--key-pass','pass:android','--out',output,aligned]);run(java,['-jar',signer,'verify','--verbose',output]);

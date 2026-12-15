@@ -1,0 +1,110 @@
+.langa-splash {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #090b10;
+  touch-action: none;
+  user-select: none;
+}
+
+.langa-splash[hidden] {
+  display: none;
+}
+
+.langa-splash svg {
+  display: block;
+  width: 76%;
+  max-width: 520px;
+  height: auto;
+  overflow: visible;
+}
+
+.langa-splash--running {
+  animation: langa-exit 2300ms linear both;
+}
+
+.langa-splash--running .langa-mark {
+  animation: langa-align 460ms cubic-bezier(.2,.8,.25,1) 1180ms both;
+}
+
+.langa-splash--running .langa-tile {
+  animation: langa-show 260ms ease-out 100ms both;
+}
+
+.langa-splash--running .langa-outline {
+  stroke-dasharray: 608 608;
+  animation: langa-draw 620ms cubic-bezier(.35,.05,.3,1) 100ms both,
+    langa-hide 140ms ease-out 720ms forwards;
+}
+
+.langa-splash--running .langa-fill {
+  animation: langa-show 160ms ease-out 650ms both;
+}
+
+.langa-splash--running .langa-play-outline {
+  stroke-dasharray: 220 220;
+  animation: langa-play-draw 300ms ease-out 770ms both,
+    langa-hide 120ms ease-out 1070ms forwards;
+}
+
+.langa-splash--running .langa-play-fill {
+  transform-origin: 174px 76px;
+  animation: langa-play-fill 260ms cubic-bezier(.2,.75,.3,1) 1010ms both;
+}
+
+.langa-splash--running .langa-word {
+  animation: langa-word 370ms cubic-bezier(.2,.8,.25,1) 1270ms both;
+}
+
+.langa-splash--reduced {
+  animation: langa-short-fade 500ms ease-in-out both !important;
+}
+
+.langa-splash--reduced .langa-outline,
+.langa-splash--reduced .langa-play-outline {
+  opacity: 0;
+}
+
+@keyframes langa-draw {
+  from { stroke-dashoffset: 608; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes langa-play-draw {
+  from { stroke-dashoffset: 220; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes langa-show {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes langa-hide {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes langa-play-fill {
+  0% { opacity: 0; transform: scale(.92); }
+  65% { opacity: 1; transform: scale(1.045); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes langa-align {
+  from { transform: translateX(232px); }
+  to { transform: translateX(0); }
+}
+@keyframes langa-word {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes langa-exit {
+  0%, 83% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes langa-short-fade {
+  0%, 100% { opacity: 0; }
+  25%, 70% { opacity: 1; }
+}

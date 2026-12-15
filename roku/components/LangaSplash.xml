@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="LangaSplash" extends="Group">
+  <interface>
+    <field id="reduceMotion" type="boolean" value="false" />
+    <field id="done" type="boolean" value="false" />
+    <function name="play" />
+  </interface>
+  <script type="text/brightscript" uri="LangaSplash.brs" />
+  <children>
+    <Group id="splashPicture">
+      <Rectangle width="1280" height="720" color="0x090B10FF" />
+      <Group id="langaMark" translation="[548,268]" scale="[0.7222,0.7222]">
+        <Poster id="langaTile" width="256" height="256" uri="pkg:/images/splash-tile.png" />
+        <Poster id="langaFill" width="256" height="256" uri="pkg:/images/splash-l.png" />
+        <Group id="langaTrace">
+          <Group id="stroke0" translation="[54,47]" scale="[1,0]"><Rectangle  width="3" height="162" color="0xA5BEFFFF" /></Group>
+          <Group id="stroke1" translation="[55,206]" scale="[0,1]"><Rectangle  width="146" height="3" color="0xA5BEFFFF" /></Group>
+          <Group id="stroke2" translation="[198,209]" scale="[1,0]"><Rectangle translation="[0,-51]" width="3" height="51" color="0xA5BEFFFF" /></Group>
+          <Group id="stroke3" translation="[201,158]" scale="[0,1]"><Rectangle translation="[-98,0]" width="98" height="3" color="0xA5BEFFFF" /></Group>
+          <Group id="stroke4" translation="[102,161]" scale="[1,0]"><Rectangle translation="[0,-114]" width="3" height="114" color="0xA5BEFFFF" /></Group>
+          <Group id="stroke5" translation="[105,47]" scale="[0,1]"><Rectangle translation="[-51,0]" width="51" height="3" color="0xA5BEFFFF" /></Group>
+        </Group>
+        <Poster id="playFill" width="256" height="256" uri="pkg:/images/splash-play.png" scaleRotateCenter="[174,76]" />
+        <Group id="playTrace">
+          <Group translation="[152,40]" rotation="0.512">
+            <Rectangle id="playStroke0" translation="[0,-1.5]" width="74" height="3" color="0xA5BEFFFF" />
+          </Group>
+          <Group translation="[216,76]" rotation="2.629">
+            <Rectangle id="playStroke1" translation="[0,-1.5]" width="74" height="3" color="0xA5BEFFFF" />
+          </Group>
+          <Group translation="[152,112]" rotation="-1.571">
+            <Rectangle id="playStroke2" translation="[0,-1.5]" width="72" height="3" color="0xA5BEFFFF" />
+          </Group>
+        </Group>
+      </Group>
+      <Poster id="langaWord" translation="[595,268]" width="305" height="185" uri="pkg:/images/splash-word.png" />
+    </Group>
+    <Animation id="feature" duration="2.3" easeFunction="linear">
+      <FloatFieldInterpolator fieldToInterp="splashPicture.opacity" key="[0,0.83,1]" keyValue="[1,1,0]" />
+      <FloatFieldInterpolator fieldToInterp="langaTile.opacity" key="[0,0.0435,0.1565,1]" keyValue="[0,0,1,1]" />
+      <FloatFieldInterpolator fieldToInterp="langaFill.opacity" key="[0,0.2826,0.3522,1]" keyValue="[0,0,1,1]" />
+      <FloatFieldInterpolator fieldToInterp="langaTrace.opacity" key="[0,0.313,0.374,1]" keyValue="[1,1,0,0]" />
+      <Vector2DFieldInterpolator fieldToInterp="stroke0.scale" key="[0,0.0435,0.125,1]" keyValue="[[1,0],[1,0],[1,1],[1,1]]" />
+      <Vector2DFieldInterpolator fieldToInterp="stroke1.scale" key="[0,0.125,0.24,1]" keyValue="[[0,1],[0,1],[1,1],[1,1]]" />
+      <Vector2DFieldInterpolator fieldToInterp="stroke2.scale" key="[0,0.24,0.26,1]" keyValue="[[1,0],[1,0],[1,1],[1,1]]" />
+      <Vector2DFieldInterpolator fieldToInterp="stroke3.scale" key="[0,0.26,0.285,1]" keyValue="[[0,1],[0,1],[1,1],[1,1]]" />
+      <Vector2DFieldInterpolator fieldToInterp="stroke4.scale" key="[0,0.285,0.305,1]" keyValue="[[1,0],[1,0],[1,1],[1,1]]" />
+      <Vector2DFieldInterpolator fieldToInterp="stroke5.scale" key="[0,0.305,0.313,1]" keyValue="[[0,1],[0,1],[1,1],[1,1]]" />
+      <FloatFieldInterpolator fieldToInterp="playTrace.opacity" key="[0,0.465,0.517,1]" keyValue="[1,1,0,0]" />
+      <Vector2DFieldInterpolator fieldToInterp="playStroke0.scale" key="[0,0.335,0.378,1]" keyValue="[[0,1],[0,1],[1,1],[1,1]]" />
+      <Vector2DFieldInterpolator fieldToInterp="playStroke1.scale" key="[0,0.378,0.423,1]" keyValue="[[0,1],[0,1],[1,1],[1,1]]" />
+      <Vector2DFieldInterpolator fieldToInterp="playStroke2.scale" key="[0,0.423,0.465,1]" keyValue="[[0,1],[0,1],[1,1],[1,1]]" />
+      <FloatFieldInterpolator fieldToInterp="playFill.opacity" key="[0,0.4391,0.5126,1]" keyValue="[0,0,1,1]" />
+      <Vector2DFieldInterpolator fieldToInterp="playFill.scale" key="[0,0.4391,0.5126,0.5522,1]" keyValue="[[0.92,0.92],[0.92,0.92],[1.045,1.045],[1,1],[1,1]]" />
+      <Vector2DFieldInterpolator fieldToInterp="langaMark.translation" key="[0,0.513,0.60,0.713,1]" keyValue="[[548,268],[548,268],[408,268],[380,268],[380,268]]" />
+      <FloatFieldInterpolator fieldToInterp="langaWord.opacity" key="[0,0.552,0.713,1]" keyValue="[0,0,1,1]" />
+    </Animation>
+    <Animation id="shortFade" duration="0.5" easeFunction="linear">
+      <FloatFieldInterpolator fieldToInterp="splashPicture.opacity" key="[0,0.25,0.70,1]" keyValue="[0,1,1,0]" />
+    </Animation>
+    <Timer id="releaseTimer" duration="1.8" repeat="false" />
+  </children>
+</component>
