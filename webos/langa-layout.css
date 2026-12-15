@@ -63,12 +63,15 @@ body.shell-desktop,body.shell-web,body.shell-tv{background:var(--lt-bg);color:va
  .shell-web #sidebar{display:none}
  .shell-web .shell,.shell-desktop .shell{margin-left:0!important;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
  .shell-desktop #sidebar{display:none}
- .shell-desktop.cinema-menu-open #sidebar,.shell-desktop #sidebar.nav-open{display:flex!important;flex-direction:column;position:fixed;top:56px;bottom:calc(64px + env(safe-area-inset-bottom));left:0;max-height:none;width:250px;padding:14px;overflow:auto;background:var(--lt-s1);box-shadow:20px 0 60px rgba(0,0,0,.55);z-index:50}
+ .shell-desktop.cinema-menu-open #sidebar,.shell-desktop #sidebar.nav-open{display:block!important;position:fixed;top:56px;bottom:calc(64px + env(safe-area-inset-bottom));left:0;max-height:none;width:250px;padding:14px;overflow-y:auto!important;overflow-x:hidden!important;background:var(--lt-s1);box-shadow:20px 0 60px rgba(0,0,0,.55);z-index:50}
  .shell-desktop.cinema-menu-open #sidebar .brand,.shell-desktop #sidebar.nav-open .brand{display:none}
  .shell-desktop.cinema-menu-open #sidebar .sidebar-bottom,.shell-desktop #sidebar.nav-open .sidebar-bottom{display:block!important}
- .shell-desktop.cinema-menu-open #sidebar .nav-link,.shell-desktop #sidebar.nav-open .nav-link,.shell-desktop.cinema-menu-open #sidebar .sidebar-bottom button,.shell-desktop #sidebar.nav-open .sidebar-bottom button{display:flex!important;justify-content:flex-start!important;align-items:center;width:100%;padding:10px 14px!important;font-size:15px!important;line-height:1.2;white-space:nowrap}
- .shell-desktop.cinema-menu-open #sidebar .nav-link .icon,.shell-desktop #sidebar.nav-open .nav-link .icon{margin-right:12px!important}
- .shell-desktop.cinema-menu-open #sidebar #navigation,.shell-desktop #sidebar.nav-open #navigation{display:flex;flex-direction:column;overflow:visible!important}
+ .shell-desktop.cinema-menu-open #sidebar #navigation,.shell-desktop #sidebar.nav-open #navigation{display:flex!important;flex-direction:column;flex:none!important;height:auto!important;max-height:none!important;overflow:visible!important}
+ .shell-desktop.cinema-menu-open #sidebar .nav-link,.shell-desktop #sidebar.nav-open .nav-link,.shell-desktop.cinema-menu-open #sidebar .sidebar-bottom [data-page=settings],.shell-desktop #sidebar.nav-open .sidebar-bottom [data-page=settings]{display:flex!important;justify-content:flex-start!important;align-items:center;width:100%;padding:10px 14px!important;font-size:15px!important;line-height:1.2;white-space:nowrap}
+ .shell-desktop.cinema-menu-open #sidebar .nav-link .icon,.shell-desktop #sidebar.nav-open .nav-link .icon,.shell-desktop.cinema-menu-open #sidebar .sidebar-bottom [data-page=settings] .icon,.shell-desktop #sidebar.nav-open .sidebar-bottom [data-page=settings] .icon{margin-right:12px!important}
+ .shell-desktop.cinema-menu-open #sidebar .sidebar-bottom,.shell-desktop #sidebar.nav-open .sidebar-bottom{position:static!important;flex:none!important;margin-top:8px;padding-top:8px}
+ .shell-desktop.cinema-menu-open #sidebar #addTop,.shell-desktop #sidebar.nav-open #addTop{display:flex!important;align-items:center;justify-content:center!important;width:100%!important;padding:10px 14px!important;font-size:14px!important;white-space:nowrap}
+ .shell-desktop.cinema-menu-open #sidebar #helpButton,.shell-desktop #sidebar.nav-open #helpButton{width:36px!important;height:36px!important;min-width:36px!important;padding:0!important;justify-content:center!important;border-radius:50%}
  .shell-desktop #mobileNav{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--lt-s1);border-top:1px solid var(--lt-line);padding:6px calc(4px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left))}
  .shell-desktop #mobileNav button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:52px;padding:4px 1px;background:transparent;border:0;color:var(--lt-tx3);font:500 11px/1.1 var(--ly-f-ui);white-space:nowrap;cursor:pointer}
  .shell-desktop #mobileNav .icon{display:block;line-height:0;margin-bottom:4px}
@@ -226,7 +229,7 @@ body.shell-tv #tv-top #tv-profile:focus{outline:none!important;box-shadow:0 0 0 
 .ly-active-list small{display:block;font:400 13px/1.4 var(--ly-f-ui);color:var(--lt-tx3);margin-top:4px}
 .shell-desktop #navigation{overflow-y:auto}
 /* janela reduzida (720–999 px): menu recolhido em ícones; só o ícone da marca */
-@media (min-width:720px) and (max-width:999px){
+@media (min-width:720px) and (max-width:999px) and (min-height:481px){
  .shell-desktop #sidebar{width:88px;padding:20px 12px}
  .shell-desktop .shell{margin-left:88px}
  .shell-desktop #sidebar .brand>span,.shell-desktop .nav-caption,.shell-desktop .version,.shell-desktop .ly-active-list,.shell-desktop .profile-button>span:not(.avatar){display:none}
