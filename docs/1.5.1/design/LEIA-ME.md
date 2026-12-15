@@ -11,7 +11,7 @@ Proposta estática de design, sem alteração do aplicativo. Abra cada `.html` l
 5. [Configurações · computador](capturas/computador-configuracoes.png): mesma organização em 1440×900.
 6. [Início · celular](capturas/celular-inicio.png): composição em 390 px; [checagem 320 px](capturas/celular-inicio-320-qa.png).
 7. Busca por aparelho: [computador](capturas/computador-busca.png), [tablet](capturas/tablet-busca.png) e [celular](capturas/celular-busca.png), com [checagem em 320 px](capturas/celular-busca-320-qa.png).
-8. Player e fontes: [TV](capturas/tv-player.png), [lista de fontes na TV](capturas/tv-player-fontes.png), [fonte única](capturas/tv-player-uma-fonte.png), [erro](capturas/tv-player-erro.png); [computador](capturas/computador-player-fontes.png) e [celular](capturas/celular-player-fontes.png).
+8. Player e fontes: [TV · botões](capturas/tv-player.png), [TV · barra de tempo](capturas/tv-player-barra.png), [TV · lista de fontes](capturas/tv-player-fontes.png), [TV · trocando](capturas/tv-player-trocando.png), [fonte única](capturas/tv-player-uma-fonte.png), [erro](capturas/tv-player-erro.png); [computador](capturas/computador-player-fontes.png) e [celular](capturas/celular-player-fontes.png).
 
 ## Telas incluídas
 
@@ -24,7 +24,7 @@ Proposta estática de design, sem alteração do aplicativo. Abra cada `.html` l
 | `tv-configuracoes`, `tv-controle-parental`, `tv-atualizacoes`, `tv-apoiar` | — | — |
 
 Cada nome acima corresponde a um `.html` e um PNG em `capturas/`. O mesmo layout e conteúdo de base são adaptados por dispositivo; no celular, a busca usa teclado nativo e Configurações mostra só as categorias na primeira tela.
-O [tablet-busca](capturas/tablet-busca.png) completa a adaptação da Busca em 820 px. Ao todo são **45 telas e 45 PNGs**, mais duas capturas de verificação em 320 px. A Busca mostra capas e filtros por tipo; no celular, usa o teclado nativo. O Player mostra a lista de fontes, inclusive nos aparelhos em que ela ainda depende de implementação.
+O [tablet-busca](capturas/tablet-busca.png) completa a adaptação da Busca em 820 px. Ao todo são **47 telas e 47 PNGs**, mais duas capturas de verificação em 320 px. A Busca mostra capas e filtros por tipo; no celular, usa o teclado nativo. O Player mostra a lista de fontes e o foco nas três linhas, inclusive nos aparelhos em que eles ainda dependem de implementação.
 
 ## Documentos de implementação
 

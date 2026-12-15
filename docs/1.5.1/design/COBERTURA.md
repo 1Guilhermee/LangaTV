@@ -85,19 +85,19 @@
 | 9.6 | Buscar só dentro da seleção | Busca Roku > Buscar nesta seleção |
 | 9.7 | Busca em 42 mil títulos sem travar e com cancelamento | DESIGN.md § Busca: espera ≈300 ms, cancelamento, seis capas por grupo, paginação e carregamento progressivo; tv-busca-carregando |
 | 10.1 | Tocar HLS/MP4 (hls.js; AVPlay no Samsung; Video node no Roku) | tv-player; tv-detalhe-episodios |
-| 10.2 | Escolher fonte quando há várias ("Escolha uma fonte") | tv-player-fontes; computador-player-fontes; celular-player-fontes; Roku SceneGraph § Player; estender a lista existente a todas as TVs |
-| 10.3 | "Outra fonte" (próxima) e troca automática se falhar | tv-player; computador-player; celular-player; Roku SceneGraph § Fontes; tv-player-erro |
-| 10.4 | Voltar / avançar 10 s (botões e ← →) | tv-player; tv-detalhe-episodios |
+| 10.2 | Escolher fonte quando há várias ("Escolha uma fonte") | tv-player-fontes; computador-player-fontes; celular-player-fontes; Roku SceneGraph § Player; foco preso no painel, Voltar ao botão Fonte |
+| 10.3 | "Outra fonte" (próxima) e troca automática se falhar | tv-player-trocando; tv-player; Roku SceneGraph § Fontes; troca sem fechar player ou perder foco |
+| 10.4 | Voltar / avançar 10 s (botões e ← →) | tv-player-barra: ←/→ saltam 10 s só com barra focada; tv-player: ←/→ mudam botão; DESIGN.md § Player |
 | 10.5 | Pausar / continuar (OK, Espaço, teclas de mídia) | tv-player; tv-detalhe-episodios |
 | 10.6 | Barra de posição, tempo decorrido/duração, "AO VIVO" | tv-player; tv-detalhe-episodios |
-| 10.7 | Controles somem após 4 s; 1ª seta/OK só revela | tv-player; tv-detalhe-episodios |
+| 10.7 | Controles somem após 4 s; 1ª seta/OK só revela | tv-player; DESIGN.md § Player: foco preservado, primeira tecla revela com último botão; abertura inicia em Pausar |
 | 10.8 | Tela cheia (com fallback WebKit e aviso) | Player > Tela cheia (somente web/Windows/celular) |
 | 10.9 | Volume e silenciar | Player > volume/silenciar (somente web/Windows/celular) |
-| 10.10 | Legendas (escolher faixa) | Player > Legendas apenas nos shells que as suportam |
-| 10.11 | Favoritar e nome do título dentro do player | tv-player; tv-detalhe-episodios |
+| 10.10 | Legendas (escolher faixa) | Player > Legendas prende foco quando há faixa. Samsung AVPlay: diagnóstico constatou botão desativado hoje; meta é detectar faixas reais, senão mostrar “Legendas indisponíveis”. Teste em aparelho pendente. |
+| 10.11 | Favoritar e nome do título dentro do player | tv-player: Favoritar no topo é meta 1.5.1; diagnóstico constatou ausência no player da TV atual, embora inventário marque ✓. Tecla amarela deve acionar o mesmo estado. |
 | 10.12 | Autoplay (configurável) | Configurações > Reprodução automática (motor A) |
 | 10.13 | Parar ao sair do app / mudar de aba | tv-player; tv-detalhe-episodios |
-| 10.14 | Foco volta ao cartão de origem ao fechar o player | tv-player; tv-detalhe-episodios |
+| 10.14 | Foco volta ao cartão de origem ao fechar o player | DESIGN.md § Player: Voltar fecha Fonte/Legendas, depois esconde HUD, depois fecha player e restaura cartão, Busca ou Assistir de origem; teste em aparelho pendente |
 | 10.15 | Mensagens de erro ("Nenhuma fonte compatível respondeu.") | tv-player-erro; computador-player-erro; celular-player-erro, com Tentar outra fonte e Escolher fonte |
 | 10.16 | Proxy de mídia e reescrita HLS (cabeçalhos, Referer) | Estado de carregamento/erro do Player; proxy é infraestrutura |
 | 11.1 | Aviso "Nova versão disponível" | tv-atualizacoes; tv-configuracoes |

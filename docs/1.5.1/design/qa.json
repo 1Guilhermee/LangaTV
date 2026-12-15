@@ -1,8 +1,8 @@
 {
   "inventory": 123,
   "mapped": 123,
-  "html": 45,
-  "png": 47,
+  "html": 47,
+  "png": 49,
   "screen_checks": {
     "tv_search_cards": true,
     "desktop_search_cards": true,
@@ -10,7 +10,12 @@
     "search_types": true,
     "tv_source_dialog": true,
     "single_source_visible": true,
-    "error_actions": true
+    "error_actions": true,
+    "player_initial_pause": true,
+    "player_three_lines": true,
+    "timeline_focus": true,
+    "contextual_hint": true,
+    "source_switch_notice": true
   },
   "forbidden_css": {
     ":has": false,

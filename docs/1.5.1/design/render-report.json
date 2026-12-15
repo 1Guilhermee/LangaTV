@@ -62,7 +62,6 @@
     "scrollHeight": 844,
     "hasLogo": false,
     "focusCount": 1,
-    "heading": "Cais Norte · Episódio 3",
     "errors": []
   },
   {
@@ -73,7 +72,6 @@
     "scrollHeight": 844,
     "hasLogo": false,
     "focusCount": 1,
-    "heading": "Cais Norte · Episódio 3",
     "errors": []
   },
   {
@@ -84,7 +82,6 @@
     "scrollHeight": 844,
     "hasLogo": false,
     "focusCount": 1,
-    "heading": "Cais Norte · Episódio 3",
     "errors": []
   },
   {
@@ -161,7 +158,6 @@
     "scrollHeight": 900,
     "hasLogo": false,
     "focusCount": 1,
-    "heading": "Cais Norte · Episódio 3",
     "errors": []
   },
   {
@@ -172,7 +168,6 @@
     "scrollHeight": 900,
     "hasLogo": false,
     "focusCount": 1,
-    "heading": "Cais Norte · Episódio 3",
     "errors": []
   },
   {
@@ -183,7 +178,6 @@
     "scrollHeight": 900,
     "hasLogo": false,
     "focusCount": 1,
-    "heading": "Cais Norte · Episódio 3",
     "errors": []
   },
   {
@@ -429,6 +423,16 @@
     "errors": []
   },
   {
+    "file": "tv-player-barra.html",
+    "width": 1280,
+    "height": 720,
+    "scrollWidth": 1280,
+    "scrollHeight": 720,
+    "hasLogo": false,
+    "focusCount": 1,
+    "errors": []
+  },
+  {
     "file": "tv-player-erro.html",
     "width": 1280,
     "height": 720,
@@ -436,7 +440,6 @@
     "scrollHeight": 720,
     "hasLogo": false,
     "focusCount": 1,
-    "heading": "Cais Norte · Episódio 3",
     "errors": []
   },
   {
@@ -447,7 +450,16 @@
     "scrollHeight": 720,
     "hasLogo": false,
     "focusCount": 1,
-    "heading": "Cais Norte · Episódio 3",
+    "errors": []
+  },
+  {
+    "file": "tv-player-trocando.html",
+    "width": 1280,
+    "height": 720,
+    "scrollWidth": 1280,
+    "scrollHeight": 720,
+    "hasLogo": false,
+    "focusCount": 1,
     "errors": []
   },
   {
@@ -457,8 +469,7 @@
     "scrollWidth": 1280,
     "scrollHeight": 720,
     "hasLogo": false,
-    "focusCount": 0,
-    "heading": "Cais Norte · Episódio 3",
+    "focusCount": 1,
     "errors": []
   },
   {
@@ -469,7 +480,6 @@
     "scrollHeight": 720,
     "hasLogo": false,
     "focusCount": 1,
-    "heading": "Cais Norte · Episódio 3",
     "errors": []
   },
   {

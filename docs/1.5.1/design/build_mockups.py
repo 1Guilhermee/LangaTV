@@ -87,11 +87,17 @@ def detail():
 
 def player(mode='normal', device='tv'):
     one = mode=='one'
-    controls = '<div class="player-controls"><span>Voltar 10 segundos</span><span>Pausar</span><span>Avançar 10 segundos</span><span class="source-control'+(' disabled' if one else ' focus' if mode=='normal' else '')+'">'+('1 fonte' if one else 'Fonte · 1 de 3')+'</span><span'+(' class="disabled"' if one else '')+'>Outra fonte</span><span>Legendas</span><span>Favoritar</span></div>'
+    focus_play = ' focus' if mode in ('normal','one') else ''
+    focus_source = ' focus' if mode=='switching' else ''
+    controls = '<div class="player-controls line-buttons"><span>Voltar 10 segundos</span><span class="play-control'+focus_play+'">Pausar</span><span>Avançar 10 segundos</span><span class="source-control'+(' disabled' if one else focus_source)+'">'+('1 fonte' if one else 'Fonte · 1 de 3')+'</span><span'+(' class="disabled"' if one else '')+'>Outra fonte</span><span>Legendas</span></div>'
     instruction = {'tv':'Selecione com OK. Voltar fecha a lista.','computador':'Clique ou pressione Enter para escolher.','celular':'Toque na fonte para escolher.'}[device]
     sources = '<div class="source-dialog"><div class="source-dialog-head"><span>Trocar fonte</span><span class="source-close">Fechar</span><h2>Escolha uma fonte</h2><p>'+instruction+'</p></div><div class="source-row selected"><strong>Fonte 1 · Lista Principal</strong><span>Atual · em reprodução</span></div><div class="source-row focus"><strong>Fonte 2 · Catálogo extra</strong><span>Disponível</span></div><div class="source-row"><strong>Fonte 3</strong><span>Disponível</span></div></div>'
     error = '<div class="player-error"><span class="caps">Reprodução interrompida</span><h2>Nenhuma fonte compatível respondeu.</h2><p>Você pode tentar a próxima ou escolher uma fonte da lista.</p><div class="error-actions"><span class="focus">Tentar outra fonte</span><span>Escolher fonte</span></div></div>'
-    return '<div class="player-stage"><div class="player-brand">LangaTV · Reprodução da sua lista</div><div class="player-mark">▷</div><div class="player-hud"><span class="caps">Série · Temporada 1</span><h1>Cais Norte · Episódio 3</h1><div class="player-progress"><i></i></div>'+controls+'<div class="player-hud-foot"><span>18:22 / 42:00</span><span>Setas: saltar 10 segundos · OK: pausar</span></div></div>'+ (sources if mode=='sources' else error if mode=='error' else '')+'</div>'
+    hint = '←/→: saltar 10 segundos · ↑: topo · ↓: botões · OK: pausar' if mode=='timeline' else '←/→: mudar de botão · ↑: barra de tempo · OK: acionar'
+    top = '<div class="player-topline line-top"><span class="player-close">← Fechar</span><div class="player-now"><strong>Cais Norte · Episódio 3</strong><span>Fonte 1 · Lista Principal</span></div><span class="player-fav">☆ Favoritar</span></div>'
+    timeline = '<div class="player-time-row line-time"><span>18:22</span><div class="player-timeline'+(' focus' if mode=='timeline' else '')+'"><div class="player-progress"><i></i></div><span class="time-thumb"></span>'+('<span class="time-bubble">18:22</span>' if mode=='timeline' else '')+'</div><span>42:00</span></div>'
+    toast = '<div class="player-toast">Trocando para Fonte 2…</div>' if mode=='switching' else ''
+    return '<div class="player-stage">'+top+'<div class="player-mark">▷</div><div class="player-hud">'+timeline+controls+'<div class="player-hud-foot">'+hint+'</div></div>'+toast+ (sources if mode=='sources' else error if mode=='error' else '')+'</div>'
 
 SEARCH_TYPES = ['Todos','Canais','Filmes','Séries','Animes','Doramas','Rádios']
 SEARCH_RESULTS = [
@@ -164,6 +170,8 @@ SCREENS={
  'tv-radios':('Rádios',catalog('radios'),'Rádios'),'tv-favoritos':('Favoritos',catalog('favoritos'),'Favoritos'),
  'tv-detalhe-episodios':('Detalhe e episódios',detail(),'Séries'),'tv-player':('Player',player(),None),
  'tv-player-fontes':('Escolha uma fonte',player('sources'),None),
+ 'tv-player-barra':('Barra de tempo com foco',player('timeline'),None),
+ 'tv-player-trocando':('Troca de fonte',player('switching'),None),
  'tv-player-erro':('Erro de reprodução',player('error'),None),
  'tv-player-uma-fonte':('Uma fonte disponível',player('one'),None),
  'tv-busca-teclado':('Busca e teclado',search(),'Busca'),'tv-minhas-listas':('Minhas listas',lists(),'Minhas listas'),
