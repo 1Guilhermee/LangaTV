@@ -8,6 +8,12 @@
 - Visual: manter a logo (L + play, "LangaTV") e a MESMA cor azul (#2A64F5 / #7EA1FF); todo o resto do visual é novo.
 - Roku entra na 1.5.1 (interface BrightScript também redesenhada).
 - Nada é publicado (site Cloudflare, Downloader 2164675, links) sem aprovação. Produção segue na 1.4.1.
+- Revisão do design (2026-12-14): Busca "igual aos streams" — resultados em capas aparecendo enquanto digita (mesma busca 9.1–9.7, com espera ~300 ms e limite por grupo).
+- Player: "mudar de fonte caso queira" — botão Fonte visível em todos os aparelhos + lista "Escolha uma fonte" (10.2) levada também às TVs e Roku; "Outra fonte" e troca automática continuam.
+- Player na TV "bugava e não dava pra navegar direito": corrigir na 1.5.1. Arquiteto diagnostica a causa (docs/1.5.1/player-tv-diagnostico.md); Web Designer ajusta o modelo de foco; Front-end corrige; Auditor testa só com setas/OK/Voltar em cada TV e Roku.
+- Player "igual às streams": botões com ícones (pause redondo central, pular 10 s, estrela, legendas, fonte), nome só no botão com foco, degradês no topo/base.
+- Episódios "igual às streams": miniatura 16:9 do episódio + nome (7.10, já existente; capa da série como reserva), progresso, seletor de temporada; levar também ao Roku.
+- Sinopse de filmes, séries e episódios: dados já lidos (`description`, Xtream plot); mostrar nos detalhes (com "Ler mais") e nos cartões/painel de episódio; sem sinopse na lista = "Sinopse não informada pela lista", nunca texto inventado.
 
 ## Regras
 - Nenhuma função removida. Checklist de funções: docs/1.5.1/inventario.md (Arquiteto).
