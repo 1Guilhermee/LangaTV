@@ -2,7 +2,17 @@
   "use strict";
 
   var started = false;
+  var active = false;
+  var doneListeners = [];
   var nativeInput;
+
+  function notifyDone() {
+    var list = doneListeners.slice();
+    doneListeners.length = 0;
+    for (var i = 0; i < list.length; i += 1) {
+      try { list[i](); } catch (e) {}
+    }
+  }
   var artwork =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-11 0 740 256" focusable="false" aria-hidden="true">' +
     '<g class="langa-mark">' +
@@ -18,6 +28,7 @@
   function mount(options) {
     if (started) return false;
     started = true;
+    active = true;
     options = options || {};
     var reduced = options.reduceMotion === true ||
       (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -59,9 +70,11 @@
     function finish(skipped) {
       if (finished) return;
       finished = true;
+      active = false;
       window.clearTimeout(watchdog);
       if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
       if (!skipped) detach();
+      notifyDone();
       if (typeof options.onFinish === "function") options.onFinish();
     }
 
@@ -127,7 +140,10 @@
     });
     document.body.appendChild(overlay);
     if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", startAnimation, { once: true });
+      document.addEventListener("DOMContentLoaded", function () {
+        if (reduced) startAnimation();
+        else window.setTimeout(startAnimation, 0);
+      }, { once: true });
       watchdog = window.setTimeout(function () { finish(false); }, reduced ? 2000 : 4000);
     } else {
       startAnimation();
@@ -159,7 +175,13 @@
 
   window.LangaSplash = {
     mount: mount,
-    nativeKey: function (key, phase) { return nativeInput ? nativeInput(key, phase) : false; }
+    nativeKey: function (key, phase) { return nativeInput ? nativeInput(key, phase) : false; },
+    restoreFocus: restoreFocus,
+    whenDone: function (fn) {
+      if (typeof fn !== "function") return;
+      if (!active) fn();
+      else doneListeners.push(fn);
+    }
   };
   var entry = document.currentScript;
   if (entry && entry.hasAttribute("data-langa-splash")) mount({ onFinish: restoreFocus });
