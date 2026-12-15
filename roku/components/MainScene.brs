@@ -123,7 +123,7 @@ sub menuSelected()
         showSupport()
     else
         dialog = CreateObject("roSGNode", "Dialog")
-        dialog.title = "LangaTV 1.5.0 · Roku"
+        dialog.title = "LangaTV 1.5.1 · Roku"
         dialog.message = "Catálogo por seções, favoritos e retomada neste aparelho. Use Buscar para pesquisar canais, filmes, séries, animes e doramas."
         dialog.buttons = ["Minhas listas · URL", "Atualizar listas", "Menor atraso ao vivo", "Movimento reduzido", "Controle parental e perfil infantil", "Fechar"]
         dialog.ObserveField("buttonSelected", "settingsSelected")

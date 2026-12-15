@@ -1,5 +1,5 @@
 'use strict';
-var VERSION='1.5.0',androidTV=!!window.LANGA_ANDROID_TV,browserEdition=!!window.LANGA_BROWSER;
+var VERSION='1.5.1',androidTV=!!window.LANGA_ANDROID_TV,browserEdition=!!window.LANGA_BROWSER;
 var seriesItem=null,episodeItems=[],seriesBackSection='series';
 var section='live',page=0,view=[],sectionItems=[],query='',category='',manifest,seedSources=[],cache={},pending={},loadSerial=0;
 var liveLatencyCleanup=null;var current=null,sourceIndex=0,hls=null,playing=false,paused=false,playSerial=0,lastFocusId='',pickerMode='',draft='',pickerOpener,opening=false,typedPhysical=false;

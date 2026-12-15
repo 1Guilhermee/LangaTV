@@ -1,28 +1,43 @@
-/* LangaTV 1.5.0 — tokens do novo design (Claude Design · langa.css).
-   Fonte única de cor: ajuste aqui e em resources/brand-tokens.json. Carregado por último em todos os shells web. */
+@font-face{font-family:"Source Sans 3";font-weight:400;font-display:swap;src:url("SourceSans3-Regular.ttf") format("truetype")}
+@font-face{font-family:"Source Sans 3";font-weight:600;font-display:swap;src:url("SourceSans3-Semibold.ttf") format("truetype")}
 :root{
---lt-bg:#0e1013;--lt-s1:#15181d;--lt-s2:#1d2128;--lt-s3:#272c35;--lt-line:#2e343e;
---lt-tx:#edeff2;--lt-tx2:#a9b0bb;--lt-tx3:#8b93a0;
---lt-ac:#2a64f5;--lt-ac-hi:#7ea1ff;--lt-ac-soft:rgba(42,100,245,.18);--lt-ac-ink:#0b1020;
---lt-ok:#3fd3a5;--lt-warn:#ffb457;--lt-err:#ff7b7b;
---lt-r-s:6px;--lt-r-m:12px;--lt-r-l:20px;
+--lt-bg:#09162f;--bg:var(--lt-bg);
+--lt-s1:#102143;--s1:var(--lt-s1);
+--lt-s2:#182b50;--s2:var(--lt-s2);
+--lt-s3:#243e68;--s3:var(--lt-s3);
+--lt-line:#47618d;--line:var(--lt-line);
+--lt-tx:#f4f7ff;--tx:var(--lt-tx);
+--lt-tx2:#bccbe9;--tx2:var(--lt-tx2);
+--lt-tx3:#bccbe9;--tx3:var(--lt-tx3);
+--lt-ac:#2a64f5;--ac:var(--lt-ac);
+--lt-ac-hi:#7ea1ff;--ac-hi:var(--lt-ac-hi);
+--lt-ac-ink:#071022;--ac-ink:var(--lt-ac-ink);
+--lt-ok:#b9e6d3;--ok:var(--lt-ok);
+--lt-warn:#ffe0a3;--warn:var(--lt-warn);
+--lt-err:#ffb1b1;--err:var(--lt-err);
+--lt-focus:#ffffff;--focus:var(--lt-focus);
+
+
+--lt-ac-soft:rgba(42,100,245,.18);
+
+--lt-r-s:4px;--lt-r-m:5px;--lt-r-l:5px;
 --lt-ease:cubic-bezier(.2,.8,.2,1);--lt-dur:200ms;
---lt-f-ui:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
---lt-f-disp:"Space Grotesk",Inter,system-ui,"Segoe UI",Arial,sans-serif;
+--lt-f-ui:"Source Sans 3",Arial,sans-serif;
+--lt-f-disp:"Source Sans 3",Arial,sans-serif;
 /* mapeamento para as variáveis usadas pelo código 1.4.x */
 --bg:var(--lt-bg);--panel:var(--lt-s1);--raised:var(--lt-s2);--line:var(--lt-line);
 --text:var(--lt-tx);--muted:var(--lt-tx2);--accent:var(--lt-ac-hi);--accent-ink:var(--lt-ac-ink);
 --like-color:var(--lt-ac-hi);
 /* nomes do guia LANGA-TV-APLICAR-LAYOUT.md §1 (mesmos valores). Para trocar o destaque, mude só --ac, --ac-hi e --ac-soft. */
---s1:#15181D;--s2:#1D2128;--s3:#272C35;
---tx:#EDEFF2;--tx2:#A9B0BB;--tx3:#8B93A0;
---ac:#2A64F5;--ac-hi:#7EA1FF;--ac-soft:rgba(42,100,245,.18);
---ok:#3FD3A5;--warn:#FFB457;--err:#FF7B7B;
---r-s:6px;--r-m:12px;--r-l:20px;--r-pill:999px;
+
+
+--ac-soft:rgba(42,100,245,.18);
+
+--r-s:4px;--r-m:5px;--r-l:5px;--r-pill:999px;
 --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--sp-7:48px;--sp-8:64px;
 --dur-fast:120ms;--dur:200ms;--dur-slow:320ms;--ease:cubic-bezier(.2,.8,.2,1);
---f-ui:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
---f-disp:"Space Grotesk",Inter,system-ui,sans-serif;
+--f-ui:"Source Sans 3",Arial,sans-serif;
+--f-disp:"Source Sans 3",Arial,sans-serif;
 }
 html,body{background:var(--lt-bg);color:var(--lt-tx)}
 body{font-family:var(--lt-f-ui);-webkit-font-smoothing:antialiased}
