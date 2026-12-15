@@ -1,5 +1,5 @@
 const fs=require('node:fs');const path=require('node:path');const cp=require('node:child_process');
-const television=process.argv.includes('--tv');
+const television=process.argv.includes('--tv');require('./tv-data.cjs').assertEmpty();
 const releaseVersion=require('./version.cjs').version(),versionParts=releaseVersion.split('.').map(Number),androidVersionCode=versionParts[0]*10000+versionParts[1]*100+versionParts[2];
 const root=path.resolve(__dirname,'..'),android=path.join(root,'mobile/android'),build=path.join(android,television?'build-tv':'build');
 const locate=(dir,file)=>{for(const e of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isFile()&&e.name===file)return p;if(e.isDirectory()){const r=locate(p,file);if(r)return r;}}};

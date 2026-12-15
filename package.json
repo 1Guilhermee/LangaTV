@@ -10,7 +10,7 @@
     "start": "electron .",
     "web": "node server.cjs",
     "pretest": "node scripts/prepare-tv.cjs --fixture",
-    "test": "node --test test/*.test.cjs",
+    "test": "node scripts/run-tests.cjs",
     "build": "electron-builder --win nsis portable --x64 --publish never",
     "build:android": "node scripts/build-android.cjs",
     "build:android:tv": "node scripts/build-android.cjs --tv",

@@ -1,7 +1,7 @@
 # LangaTV 1.5.1 · Roku: build e revisão de foco
 
 ## Validação feita
-- `npm test`: 72/72 passaram (inclui `scripts/test-roku-remote.cjs` → `ROKU_REMOTE_OK`).
+- `npm test`: 79/79 passaram (inclui `scripts/test-roku-remote.cjs` → `ROKU_REMOTE_OK`).
 - Validador BrightScript: **BrighterScript (bsc)** do `node_modules`, `bsc --rootDir roku --createPackage false`, sem erros. Também corrigiu `LetterKeyboard.brs` (variável `box` é palavra reservada; BOM removido).
 - `scripts/recolor-palette.cjs --check`: sem cores antigas.
 - Sem Roku físico, não houve renderização. A revisão de foco abaixo é estática (leitura de `onKeyEvent`, `playerKey`, `focusLibrary`).

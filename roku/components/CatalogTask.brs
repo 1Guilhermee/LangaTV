@@ -642,7 +642,10 @@ function importUserUrls(config as Object) as String
                     if logo <> "" and Left(logo, 4) <> "http" then logo = posterBase + logo
                     group = "Geral"
                     if values.Count() >= 5 then group = values[4]
-                    metadataInfo[values[0] + ":" + values[1]] = {logo: logo, group: group}
+                    ' Sinopse opcional na 6ª coluna da ficha; sem ela, a tela mostra "Sinopse não informada pela lista."
+                    synopsis = ""
+                    if values.Count() >= 6 then synopsis = values[5].Trim()
+                    metadataInfo[values[0] + ":" + values[1]] = {logo: logo, group: group, description: synopsis}
                 end if
             end if
         end for
@@ -686,6 +689,7 @@ function importUserUrls(config as Object) as String
                                     fiche = metadataInfo[prefixKey + item.name]
                                     item.logo = fiche.logo
                                     item.group = fiche.group
+                                    if fiche.description <> "" then item.description = fiche.description
                                 end if
                                 item.searchName = normalName(item.name)
                                 metadata.Push(item)
