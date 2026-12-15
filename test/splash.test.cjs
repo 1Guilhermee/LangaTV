@@ -95,8 +95,37 @@ test('Movimento reduzido tem só um fade de 500 ms no app', async () => {
       name: getComputedStyle(el).animationName,
       duration: getComputedStyle(el).animationDuration,
       parts: Array.from(el.querySelectorAll('g, path, rect')).map(node => getComputedStyle(node).animationName),
-    })), { name: 'langa-short-fade', duration: '0.5s', parts: Array(6).fill('none') });
+      outlinesOpacity: Array.from(el.querySelectorAll('.langa-outline, .langa-play-outline')).map(node => getComputedStyle(node).opacity),
+    })), { name: 'langa-short-fade', duration: '0.5s', parts: Array(7).fill('none'), outlinesOpacity: ['0', '0'] });
     await page.locator(overlay).waitFor({ state: 'detached' });
+  } finally {
+    await page.close();
+  }
+});
+
+test('Abertura desenha o contorno do L e do play com stroke-dashoffset', async () => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
+  try {
+    await page.goto(app.url, { waitUntil: 'domcontentloaded' });
+    await page.locator(overlay + '.langa-splash--running').waitFor();
+    const outlines = await page.locator(overlay).evaluate(el => {
+      const l = el.querySelector('.langa-outline');
+      const play = el.querySelector('.langa-play-outline');
+      return {
+        hasL: !!l,
+        hasPlay: !!play,
+        lAnim: l ? getComputedStyle(l).animationName : '',
+        playAnim: play ? getComputedStyle(play).animationName : '',
+        lDash: l ? getComputedStyle(l).strokeDasharray : '',
+        playDash: play ? getComputedStyle(play).strokeDasharray : '',
+      };
+    });
+    assert.equal(outlines.hasL, true);
+    assert.equal(outlines.hasPlay, true);
+    assert.match(outlines.lAnim, /langa-draw/);
+    assert.match(outlines.playAnim, /langa-play-draw/);
+    assert.match(outlines.lDash, /608/);
+    assert.match(outlines.playDash, /220/);
   } finally {
     await page.close();
   }

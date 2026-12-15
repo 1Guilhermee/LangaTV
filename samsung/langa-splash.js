@@ -7,9 +7,10 @@
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-11 0 740 256" focusable="false" aria-hidden="true">' +
     '<g class="langa-mark">' +
       '<rect class="langa-tile" width="256" height="256" rx="56" fill="#15181d"/>' +
-      '<rect class="langa-l-vert" x="56" y="48" width="48" height="160" fill="#7ea1ff"/>' +
-      '<rect class="langa-l-horiz" x="56" y="160" width="144" height="48" fill="#7ea1ff"/>' +
+      '<path class="langa-fill" d="M56 48h48v112h96v48H56z" fill="#7ea1ff"/>' +
+      '<path class="langa-outline" d="M56 48v160h144v-48h-96V48z" fill="none" stroke="#a5beff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
       '<path class="langa-play-fill" d="M152 40l64 36-64 36z" fill="#7ea1ff"/>' +
+      '<path class="langa-play-outline" d="M152 40l64 36-64 36z" fill="none" stroke="#a5beff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
     '</g>' +
     '<g class="langa-word"><text x="288" y="168" textLength="430" lengthAdjust="spacingAndGlyphs" font-family="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif" font-size="112" font-weight="700" letter-spacing="-2.5" fill="#edeff2">Langa<tspan font-weight="350" fill="#7ea1ff">TV</tspan></text></g>' +
     '</svg>';
