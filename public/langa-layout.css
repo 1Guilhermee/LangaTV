@@ -401,6 +401,28 @@ body.shell-tv .tv-search-actions button{flex:1!important;min-height:48px!importa
 .tv-settings-detail p{margin:0 0 14px;font-size:15px;color:var(--lt-tx2)}
 .settings-6cat .settings-status{font-size:14px;color:var(--lt-ac2);margin:0 0 12px;font-weight:600}
 @media(max-width:860px){.episode-layout,.tv-settings-split{grid-template-columns:1fr}.search-skeleton-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+body.shell-desktop .cinema-search{padding-top:16px}
+body.shell-desktop .cinema-search .page-intro{margin-top:0;padding-top:8px}
+body.shell-desktop .cinema-search .page-intro h1{margin:0 0 6px}
+body.shell-desktop .cinema-search .page-intro p{margin:0 0 12px}
+body.shell-desktop .episode-list .episode.is-active{border-color:var(--lt-ac2);background:rgba(47,125,255,.16)}
+body.shell-desktop .episode-list .episode .badge{margin-left:auto;padding:2px 8px;border-radius:4px;background:var(--lt-ac);color:#fff;font-size:12px;font-weight:700}
+body.shell-desktop #modal.modal-wide{width:92vw;max-width:960px}
+body.shell-desktop #modal.modal-wide .episode-banner{max-height:150px;width:100%;object-fit:cover;border-radius:6px;margin-bottom:12px}
+body.shell-desktop #modal.modal-wide .episode-card{width:100%;box-sizing:border-box;margin-bottom:8px}
+@media(max-width:767px){
+ body.shell-desktop{padding-bottom:72px!important}
+ body.shell-desktop .hero.cinema-hero{min-height:132px!important;padding:18px 16px!important;margin-bottom:14px!important}
+ body.shell-desktop .hero.cinema-hero h1{font-size:24px!important;margin:0 0 4px!important}
+ body.shell-desktop .hero.cinema-hero p{font-size:14px!important;margin:0!important}
+ body.shell-desktop #mobileNav{display:flex!important;position:fixed;left:0;right:0;bottom:0;height:62px;z-index:45;background:rgba(14,16,19,.97);border-top:1px solid var(--lt-line);align-items:center;justify-content:space-around;padding:0 4px calc(env(safe-area-inset-bottom,0px))}
+ body.shell-desktop #mobileNav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:none;border:0;color:var(--lt-tx2);font-size:11px;font-weight:600;padding:6px 2px;min-height:48px}
+ body.shell-desktop #mobileNav button.active{color:var(--lt-ac2)}
+ body.shell-desktop #mobileNav button .icon{display:block;width:20px;height:20px;margin-bottom:3px}
+ body.shell-desktop #mobileNav button .icon svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2}
+ body.shell-desktop .episode-preview-panel{display:none}
+ body.shell-desktop .episode-thumb-wrap{width:116px}
+}
 @media(min-width:1600px){
  body.shell-tv .tv-content #global-search.with-keyboard,body.shell-tv[data-section=search] .tv-content #global-search{grid-template-columns:903px minmax(0,1fr)}
  body.shell-tv .tv-search-letters{grid-template-columns:repeat(9,87px);grid-column-gap:15px;grid-row-gap:15px}
