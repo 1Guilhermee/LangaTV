@@ -286,19 +286,28 @@ body.shell-tv #controls #playback-timeline{margin-bottom:2vh}
 
 /* Busca, Episódios, Sinopse e Configurações 1.5.1 */
 body.shell-tv,body.shell-desktop,body.shell-web{background:var(--lt-bg);color:var(--lt-tx);font-family:var(--lt-f-ui)}
-body.shell-tv #tv-sidebar{width:206px;background:var(--lt-bg);border-right:1px solid var(--lt-line)}
-body.shell-tv .tv-content{margin-left:206px}
-body.shell-tv #tv-top{left:206px}
-body.shell-tv #tv-sidebar #nav .active{background:var(--lt-ac);color:#fff;border-radius:5px}
+body.shell-tv #tv-sidebar,body.shell-tv[data-section=search] #tv-sidebar{width:206px!important;padding:28px 16px 20px!important;bottom:0!important;height:auto!important;background:var(--lt-bg)!important;border-right:1px solid var(--lt-line)!important;pointer-events:auto!important}
+body.shell-tv[data-section=search] #tv-sidebar .brand{position:static!important;margin:0 0 24px!important}
+body.shell-tv[data-section=search] #tv-sidebar #nav,body.shell-tv[data-section=search] #tv-settings{display:flex!important}
+body.shell-tv #tv-sidebar #nav svg,body.shell-tv #tv-settings svg{display:none!important}
+body.shell-tv .tv-content,body.shell-tv[data-section=search] .tv-content{margin-left:206px!important}
+body.shell-tv #tv-top{left:206px!important}
+body.shell-tv #tv-sidebar #nav .active{background:var(--lt-ac)!important;color:#fff!important;border-radius:5px}
 body.shell-tv #tv-sidebar button:focus{background:var(--lt-ac)!important;color:#fff!important;outline:3px solid #fff;outline-offset:2px}
 body.shell-tv .tv-hero{background-color:var(--lt-s1);border:1px solid var(--lt-line);border-radius:6px}
 body.shell-tv .tile,body.shell-tv .tv-watch,body.shell-tv .tv-home-poster{background:var(--lt-s1);border:1px solid var(--lt-line);border-radius:5px}
 body.shell-tv .tile:focus,body.shell-tv .tv-watch:focus,body.shell-tv .tv-home-poster:focus{outline:3px solid #fff;outline-offset:3px}
-body.shell-tv .tv-content #global-search.with-keyboard,body.shell-tv[data-section=search] .tv-content #global-search{grid-template-columns:602px minmax(0,1fr);grid-column-gap:26px}
-body.shell-tv .tv-search-letters{grid-template-columns:repeat(9,58px);grid-column-gap:10px;grid-row-gap:10px}
-body.shell-tv .tv-search-letters button{height:54px;min-height:54px;font-size:22px;font-weight:700;background:var(--lt-s2);border:1px solid var(--lt-line);border-radius:4px;color:var(--lt-tx)}
-body.shell-tv .tv-search-letters button:focus,body.shell-tv .tv-search-actions button:focus{outline:3px solid #fff;outline-offset:2px;background:var(--lt-ac);border-color:var(--lt-ac2);color:#fff}
-body.shell-tv .tv-search-actions button{min-height:54px;font-size:16px;font-weight:700;background:var(--lt-s2);border:1px solid var(--lt-line);border-radius:4px;color:var(--lt-tx)}
+body.shell-tv .tv-content #global-search.with-keyboard,body.shell-tv[data-section=search] .tv-content #global-search{display:grid!important;grid-template-columns:602px minmax(0,1fr)!important;grid-column-gap:24px!important;padding:28px 28px 28px!important;align-items:start}
+body.shell-tv .tv-search-keyboard{width:602px!important}
+body.shell-tv .tv-search-letters{display:grid!important;grid-template-columns:repeat(9,58px)!important;grid-column-gap:10px!important;grid-row-gap:10px!important;width:602px!important}
+body.shell-tv .tv-search-letters button{width:58px!important;height:54px!important;min-height:54px!important;margin:0!important;padding:0!important;box-sizing:border-box!important;font-size:22px!important;font-weight:700;background:var(--lt-s2)!important;border:1px solid var(--lt-line)!important;border-radius:4px!important;color:var(--lt-tx)!important}
+body.shell-tv .tv-search-letters button:focus,body.shell-tv .tv-search-actions button:focus{outline:3px solid #fff!important;outline-offset:2px;background:var(--lt-ac)!important;border-color:var(--lt-ac2)!important;color:#fff!important}
+body.shell-tv .tv-search-actions{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-column-gap:10px!important;margin-top:12px!important;width:602px!important}
+body.shell-tv .tv-search-actions button{min-height:50px!important;font-size:15px!important;font-weight:700;background:var(--lt-s2)!important;border:1px solid var(--lt-line)!important;border-radius:4px!important;color:var(--lt-tx)!important;padding:8px 6px!important}
+#picker.picker-settings{left:206px!important;width:auto!important;right:0!important;background:var(--lt-bg)!important;padding:28px 36px!important}
+#picker.picker-settings #picker-grid{display:block!important;width:100%!important;max-width:none!important}
+.tv-settings-detail button{display:inline-block!important;width:auto!important;min-height:46px!important;padding:10px 18px!important;margin:0 10px 10px 0!important;font-size:16px!important;background:var(--lt-s2)!important;border:1px solid var(--lt-line)!important;border-radius:5px!important;color:var(--lt-tx)!important}
+.tv-settings-detail button:focus{background:var(--lt-ac)!important;outline:3px solid #fff!important;outline-offset:2px}
 .search-type-filters{display:flex;flex-wrap:wrap;margin:10px 0 14px}
 .search-type-filters .chip{margin:0 8px 8px 0;padding:8px 14px;border-radius:999px;background:var(--lt-s2);color:var(--lt-tx);border:1px solid var(--lt-line);font:600 14px/1.2 var(--lt-f-ui)}
 .search-type-filters .chip.active{background:var(--lt-ac);border-color:var(--lt-ac);color:#fff}
