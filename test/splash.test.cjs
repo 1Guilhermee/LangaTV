@@ -140,6 +140,26 @@ test('Palavra LangaTV cabe inteira no viewBox e fica centralizada em celular ret
   }
 });
 
+test('Logo completa (ladrilho + palavra) fica no centro óptico do viewBox', async () => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
+  try {
+    await page.goto(app.url, { waitUntil: 'domcontentloaded' });
+    await page.locator(overlay).waitFor();
+    const m = await page.locator(overlay + ' svg').evaluate(svg => {
+      const vb = svg.viewBox.baseVal;
+      const tile = svg.querySelector('.langa-tile').getBBox();
+      const word = svg.querySelector('.langa-word text').getBBox();
+      const left = Math.min(tile.x, word.x);
+      const right = Math.max(tile.x + tile.width, word.x + word.width);
+      return { left, right, vbLeft: vb.x, vbRight: vb.x + vb.width, center: (left + right) / 2, vbCenter: vb.x + vb.width / 2 };
+    });
+    assert.ok(m.left >= m.vbLeft && m.right <= m.vbRight, 'logo inteira dentro do viewBox');
+    assert.ok(Math.abs(m.center - m.vbCenter) <= 2, `logo centralizada (diferença ${m.center - m.vbCenter})`);
+  } finally {
+    await page.close();
+  }
+});
+
 test('Palavra LangaTV mantém largura fixa e não corta com fonte larga ou estreita', async () => {
   const page = await browser.newPage({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
   try {

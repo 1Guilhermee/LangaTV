@@ -126,7 +126,7 @@
   100% { opacity: 1; transform: scale(1); }
 }
 @keyframes langa-align {
-  from { transform: translateX(242px); }
+  from { transform: translateX(231px); }
   to { transform: translateX(0); }
 }
 @keyframes langa-word {

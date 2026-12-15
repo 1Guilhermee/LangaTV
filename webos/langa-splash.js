@@ -4,7 +4,7 @@
   var started = false;
   var nativeInput;
   var artwork =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 256" focusable="false" aria-hidden="true">' +
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-11 0 740 256" focusable="false" aria-hidden="true">' +
     '<g class="langa-mark">' +
       '<rect class="langa-tile" width="256" height="256" rx="56" fill="#15181d"/>' +
       '<rect class="langa-l-vert" x="56" y="48" width="48" height="160" fill="#7ea1ff"/>' +
