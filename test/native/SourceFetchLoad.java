@@ -23,6 +23,8 @@ public class SourceFetchLoad{
   list.createContext("/big",x->{long n=size(Integer.parseInt(query(x).get("mb")));x.sendResponseHeaders(200,n);try(OutputStream o=x.getResponseBody()){write(o,n);}});
   list.createContext("/slow",x->{int secs=Integer.parseInt(query(x).get("s"));x.sendResponseHeaders(200,0);try(OutputStream o=x.getResponseBody()){for(int i=0;i<secs;i++){o.write(LINE.getBytes(StandardCharsets.UTF_8));o.flush();try{Thread.sleep(1000);}catch(InterruptedException e){}}}});
   list.createContext("/chunked",x->{x.sendResponseHeaders(200,0);try(OutputStream o=x.getResponseBody()){write(o,size(Integer.parseInt(query(x).getOrDefault("mb","5"))));}});
+  // Anuncia ~11 MB, manda 3 MB e fecha.
+  list.createContext("/cut",x->{x.sendResponseHeaders(200,11L*1048576);OutputStream o=x.getResponseBody();write(o,size(3));o.flush();x.close();});
   list.createContext("/nolength",x->{x.getResponseHeaders().set("Connection","close");x.sendResponseHeaders(200,0);try(OutputStream o=x.getResponseBody()){write(o,size(5));}});
   // gzip sem o cliente pedir (servidores mal configurados) e gzip só quando pedido.
   list.createContext("/gzip",x->{boolean always=query(x).containsKey("always");String accept=String.valueOf(x.getRequestHeaders().getFirst("Accept-Encoding"));boolean zip=always||accept.contains("gzip");if(zip)x.getResponseHeaders().set("Content-Encoding","gzip");x.sendResponseHeaders(200,0);try(OutputStream raw=x.getResponseBody();OutputStream o=zip?new GZIPOutputStream(raw):raw){write(o,size(5));}});
@@ -45,6 +47,8 @@ public class SourceFetchLoad{
   if(run.contains("b")){ExecutorService pool=Executors.newFixedThreadPool(4);List<Future<?>> all=new ArrayList<>();for(int i=0;i<4;i++)all.add(pool.submit(()->same("b) 4 simultâneos de 20 MB (como a importação)",base,host+"/big?mb=20",size(20))));for(Future<?> f:all)f.get();pool.shutdown();}
   if(run.contains("c"))for(int s:new int[]{20,35}){same("c) origem lenta, pedaços por "+s+" s",base,host+"/slow?s="+s,(long)UNIT.length*s);}
   if(run.contains("d")){same("d) chunked sem Content-Length",base,host+"/chunked?mb=5",size(5));same("d) sem Content-Length, fecha a conexão",base,host+"/nolength",size(5));same("d) gzip quando pedido",base,host+"/gzip",size(5));same("d) gzip sem pedir",base,host+"/gzip?always=1",size(5));}
+  if(run.contains("e")){int[] st=new int[1];StringBuilder head=new StringBuilder();String r;try{long[] got=fetch(base,host+"/cut",st,head);r="HTTP "+st[0]+" · "+got[0]+" bytes";check("e) origem anuncia 11 MB e cai com 3 MB: motor B vê erro",st[0]!=200,r+" (arquivo cortado entregue como completo)");}catch(Exception e){check("e) origem anuncia 11 MB e cai com 3 MB: motor B vê erro",true,e.getClass().getSimpleName());}
+   String fake="nao-existe.example.invalid";head.setLength(0);try{fetch(base,"http://"+fake+"/lista.txt",st,head);}catch(Exception e){}check("e) host inexistente não aparece no erro",st[0]==502&&!head.toString().contains("nao-existe")&&head.toString().contains("\"kind\""),"HTTP "+st[0]+" · "+head.toString().replace(fake,"<host>"));}
   list.stop(0);
  }
 }
