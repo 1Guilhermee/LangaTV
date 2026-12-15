@@ -286,7 +286,8 @@ body.shell-tv #controls #playback-timeline{margin-bottom:2vh}
 
 /* Busca, Episódios, Sinopse e Configurações 1.5.1 */
 body.shell-tv,body.shell-desktop,body.shell-web{background:var(--lt-bg);color:var(--lt-tx);font-family:var(--lt-f-ui)}
-body.shell-tv #support-island{display:none!important}
+body.shell-tv #support-island,body.shell-desktop #support-island{display:none!important}
+body.shell-desktop .cinema-hero,body.shell-web .cinema-hero{background-color:var(--lt-s1)!important;background-image:linear-gradient(125deg,#141925 0%,#0F1115 58%,#162647 100%)!important}
 body.shell-tv[data-section=search] #tv-sidebar .menu-scroll-shell{display:block!important;flex:1!important;min-height:0!important}
 body.shell-tv #tv-sidebar #nav button[data-section=continue]{display:none!important}
 body.shell-tv #tv-sidebar,body.shell-tv[data-section=search] #tv-sidebar{width:206px!important;padding:16px 12px 12px!important;bottom:0!important;top:0!important;height:auto!important;background:var(--lt-bg)!important;border-right:1px solid var(--lt-line)!important;pointer-events:auto!important;display:flex!important;flex-direction:column!important}
