@@ -228,7 +228,11 @@ sub showPage()
             item.description = ""
             if source.type = "letter" then item.description = source.letter
             item.hdPosterUrl = ""
-            if source.DoesExist("logo") and source.logo <> "" then item.hdPosterUrl = source.logo
+            if source.DoesExist("episodeImage") and source.episodeImage <> ""
+                item.hdPosterUrl = source.episodeImage
+            else if source.DoesExist("logo") and source.logo <> ""
+                item.hdPosterUrl = source.logo
+            end if
         end for
     end if
     m.grid.content = content
@@ -271,6 +275,7 @@ sub chooseItem(item as Object)
     else
         m.playingItem = item
         m.sourceIndex = 0
+        m.hudIndex = 0
         playSource()
     end if
 end sub
@@ -884,13 +889,14 @@ sub updatePlayerHud()
 end sub
 sub showPlayerHud()
     if not m.video.visible then return
+    t = theme151()
     m.hud.visible = true
     for i = 0 to 4
-        m.top.findNode("hudAction" + i.ToStr()).color = "#12372baa"
-        m.top.findNode("hudLabel" + i.ToStr()).color = "#edeff2"
+        m.top.findNode("hudAction" + i.ToStr()).color = t.surface1
+        m.top.findNode("hudLabel" + i.ToStr()).color = t.text
     end for
-    m.top.findNode("hudAction" + m.hudIndex.ToStr()).color = "#7ea1ff"
-    m.top.findNode("hudLabel" + m.hudIndex.ToStr()).color = "#0b1020"
+    m.top.findNode("hudAction" + m.hudIndex.ToStr()).color = t.accentHi
+    m.top.findNode("hudLabel" + m.hudIndex.ToStr()).color = t.accentInk
     updatePlayerHud()
     m.hudTimer.control = "stop"
     if m.video.state = "playing" then m.hudTimer.control = "start"
@@ -909,12 +915,17 @@ sub togglePlayer()
     if m.video.state = "paused" then m.video.control = "resume" else m.video.control = "pause"
     showPlayerHud()
 end sub
+sub selectPlayerSource(index as Integer)
+    sources = m.playingItem.sources
+    if sources = invalid or index < 0 or index >= sources.Count() then return
+    m.sourceIndex = index
+    m.top.findNode("playerHudTitle").text = m.playingItem.name + " · Trocando para Fonte " + (index + 1).ToStr() + "…"
+    playSource()
+end sub
 sub nextPlayerSource()
     sources = m.playingItem.sources
     if sources = invalid or sources.Count() < 2 then return
-    m.video.control = "stop"
-    m.sourceIndex = (m.sourceIndex + 1) mod sources.Count()
-    playSource()
+    selectPlayerSource((m.sourceIndex + 1) mod sources.Count())
 end sub
 function playerKey(key as String) as Boolean
     if key = "back"

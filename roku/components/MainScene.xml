@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="MainScene" extends="Scene">
- <script type="text/brightscript" uri="ParentalPolicy.brs"/><script type="text/brightscript" uri="MainScene.brs" />
+ <script type="text/brightscript" uri="Theme151.brs"/><script type="text/brightscript" uri="ParentalPolicy.brs"/><script type="text/brightscript" uri="MainScene.brs" />
  <children>
-  <Rectangle width="1280" height="720" color="#0e1013" />
-  <Rectangle id="sideRail" width="200" height="720" color="#0f1013" />
+  <Rectangle width="1280" height="720" color="#09162f" />
+  <Rectangle id="sideRail" width="200" height="720" color="#102143" />
   <Poster id="brandLogo" translation="[20,30]" width="36" height="36" uri="pkg:/images/brand-mark.png" loadDisplayMode="scaleToFit"/><Label translation="[64,26]" width="132" height="46" text="LangaTV" color="#edeff2" font="font:MediumBoldSystemFont" />
   <MarkupList itemComponentName="MenuItem" id="menu" translation="[14,108]" itemSize="[172,46]" numRows="11" vertFocusAnimationStyle="fixedFocus" focusBitmapBlendColor="#7ea1ff" />
   <Label id="title" translation="[228,40]" width="890" height="55" text="Ao vivo" color="#edeff2" font="font:LargeBoldSystemFont" />
