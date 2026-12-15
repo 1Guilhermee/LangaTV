@@ -32,3 +32,16 @@ webos/data/*
 samsung/author-signature.xml
 samsung/signature1.xml
 samsung/.manifest.tmp
+
+# Notas internas de trabalho e arquivos de ferramentas (ficam só no computador)
+/docs/
+/PLANO-*.md
+/QA.md
+/REFERENCIA-*.md
+/INSPIRACAO-*.md
+/RELEASE-*.md
+/MINHA-LISTA.md
+/craft-evidence.json
+/skills-lock.json
+/.hallmark/
+/.claude/

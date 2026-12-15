@@ -1,7 +1,0 @@
-{
-  "version": "0.0.1",
-  "configurations": [
-    { "name": "desktop-clean", "runtimeExecutable": "node", "runtimeArgs": ["scripts/serve-clean.cjs"], "port": 4781 },
-    { "name": "static", "runtimeExecutable": "node", "runtimeArgs": ["scripts/serve-static.cjs"], "port": 4790 }
-  ]
-}
