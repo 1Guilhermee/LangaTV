@@ -283,3 +283,20 @@ body.shell-tv #controls #playback-timeline{margin-bottom:2vh}
  body #controls .player-extra-controls{order:3}
  body #controls .player-transport button:focus:after{display:none}
 }
+
+/* Busca, Sinopse e Configurações 1.5.1 */
+.search-type-filters{display:flex;flex-wrap:wrap;margin:10px 0 14px}
+.search-type-filters .chip{margin:0 8px 8px 0;padding:8px 14px;border-radius:999px;background:var(--lt-s2);color:var(--lt-tx);border:1px solid var(--lt-line);font:600 14px/1.2 var(--lt-f-ui)}
+.search-type-filters .chip.active{background:var(--lt-ac);border-color:var(--lt-ac);color:#fff}
+.details-description.is-empty{color:var(--lt-tx2);font-style:normal}
+.details-read-more{margin:8px 0 12px}
+.synopsis-panel{position:fixed;top:0;right:0;bottom:0;left:0;z-index:120;background:rgba(11,13,18,.88);display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+.synopsis-card{width:680px;max-width:100%;max-height:80vh;background:var(--lt-s1);border:1px solid var(--lt-line);border-radius:14px;padding:24px;display:flex;flex-direction:column;box-sizing:border-box}
+.synopsis-card h2{margin:0 0 12px;font-size:24px;color:var(--lt-tx)}
+.synopsis-body{flex:1;overflow-y:auto;margin:0 0 18px;font-size:17px;line-height:1.55;color:var(--lt-tx);padding-right:8px}
+.settings-6cat .settings-status{font-size:14px;color:var(--lt-ac2);margin:0 0 12px;font-weight:600}
+@media(min-width:1600px){
+ body.shell-tv .tv-content #global-search.with-keyboard,body.shell-tv[data-section=search] .tv-content #global-search{grid-template-columns:660px minmax(0,1fr)}
+ body.shell-tv .tv-search-letters{grid-column-gap:14px;grid-row-gap:14px}
+ body.shell-tv .tv-search-letters button{min-height:72px;font-size:24px}
+}
