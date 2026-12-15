@@ -1,6 +1,6 @@
 'use strict';
 if(typeof Promise!=='undefined'&&!Promise.prototype.finally)Promise.prototype.finally=function(fn){return this.then(function(value){return Promise.resolve(fn()).then(function(){return value;});},function(error){return Promise.resolve(fn()).then(function(){throw error;});});};
-var VERSION='1.5.3',androidTV=!!window.LANGA_ANDROID_TV,browserEdition=!!window.LANGA_BROWSER;
+var VERSION='1.5.4',androidTV=!!window.LANGA_ANDROID_TV,browserEdition=!!window.LANGA_BROWSER;
 var seriesItem=null,episodeItems=[],seriesBackSection='series';
 var section='live',page=0,view=[],sectionItems=[],query='',category='',manifest,seedSources=[],cache={},pending={},loadSerial=0;
 var liveLatencyCleanup=null;var current=null,sourceIndex=0,hls=null,playing=false,paused=false,playSerial=0,lastFocusId='',pickerMode='',draft='',pickerOpener,opening=false,typedPhysical=false;
