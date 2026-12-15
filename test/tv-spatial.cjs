@@ -83,6 +83,16 @@ async function suite(browser,width){
  }
  assert(await page.evaluate(()=>document.querySelector('.brand img').naturalWidth&&Array.from(document.querySelectorAll('#nav button')).filter(b=>b.offsetWidth).every(b=>b.querySelector('svg')&&b.querySelector('svg').getBoundingClientRect().width)));
  assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#nav button')].filter(b=>b.offsetWidth&&(b.scrollWidth>b.clientWidth+1||b.getBoundingClientRect().bottom>innerHeight)).map(b=>b.textContent)),[]);
+ await shot('perfil');
+ await page.focus('#tv-global-search');
+ await page.keyboard.press('ArrowLeft');
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'tv-profile');
+ assert(await page.locator('#tv-profile').evaluate(b=>b.offsetWidth===b.offsetHeight&&b.offsetWidth>=56&&getComputedStyle(b).borderRadius==='50%'));
+ await shot('perfil-foco');
+ await page.keyboard.press('Enter');
+ await page.waitForFunction(()=>window.langaProfilesScope()&&window.langaProfilesScope().contains(document.activeElement),null,{timeout:2500});
+ await page.evaluate(()=>langaProfilesClose());
+ await page.focus('#nav [data-section=home]');
  await check('home');
  for(const type of ['live','movie','series']){
   await page.evaluate(async t=>{await navigate(t);window.scrollTo(0,0);tvRemote.focus(document.querySelector('#grid button'))},type);
