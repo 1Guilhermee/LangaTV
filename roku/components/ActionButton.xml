@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ActionButton" extends="Group">
+ <interface>
+  <field id="text" type="string" onChange="layout"/>
+  <field id="primary" type="boolean" value="false" onChange="paint"/>
+  <field id="minWidth" type="integer" value="0" onChange="layout"/>
+  <field id="disabled" type="boolean" value="false" onChange="paint"/>
+  <field id="buttonWidth" type="integer" value="0"/>
+  <field id="buttonSelected" type="boolean" alwaysNotify="true"/>
+ </interface>
+ <script type="text/brightscript" uri="Theme151.brs"/>
+ <script type="text/brightscript" uri="ActionButton.brs"/>
+ <children>
+  <Rectangle id="ring" translation="[-4,-4]" width="108" height="56" color="0xFFFFFFFF" visible="false"/>
+  <Rectangle id="edge" width="100" height="48" color="0x47618DFF"/>
+  <Rectangle id="fill" translation="[1,1]" width="98" height="46" color="0x182B50FF"/>
+  <Label id="label" width="100" height="48" horizAlign="center" vertAlign="center" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="20"/></Label>
+ </children>
+</component>

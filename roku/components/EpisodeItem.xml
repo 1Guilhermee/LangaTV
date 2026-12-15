@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="EpisodeItem" extends="Group">
+ <interface>
+  <field id="itemContent" type="node" onChange="showContent"/>
+  <field id="focusPercent" type="float" onChange="paint"/>
+  <field id="listHasFocus" type="boolean" onChange="paint"/>
+ </interface>
+ <script type="text/brightscript" uri="Theme151.brs"/>
+ <script type="text/brightscript" uri="EpisodeItem.brs"/>
+ <children>
+  <Rectangle id="ring" translation="[-3,-3]" width="606" height="122" color="0xFFFFFFFF" visible="false"/>
+  <Rectangle id="edge" width="600" height="116" color="0x47618DFF"/>
+  <Rectangle id="fill" translation="[1,1]" width="598" height="114" color="0x102143FF"/>
+  <Group id="thumb" translation="[14,14]">
+   <Rectangle width="150" height="84" color="0x243E68FF"/>
+   <Poster id="seriesArt" width="150" height="84" loadWidth="150" loadHeight="84" loadDisplayMode="scaleToZoom"/>
+   <Rectangle id="seriesShade" width="150" height="84" color="0x09162FCC"/>
+   <Label id="seriesName" translation="[8,6]" width="134" height="40" wrap="true" maxLines="2" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="14"/></Label>
+   <Label id="bigNumber" translation="[8,38]" width="134" height="42" horizAlign="right" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="30"/></Label>
+   <Poster id="episodeArt" width="150" height="84" loadWidth="150" loadHeight="84" loadDisplayMode="scaleToZoom"/>
+  </Group>
+  <Rectangle id="progressTrack" translation="[14,98]" width="150" height="4" color="0x47618DFF" visible="false"/>
+  <Rectangle id="progressBar" translation="[14,98]" width="0" height="4" color="0x2A64F5FF" visible="false"/>
+  <Label id="code" translation="[182,14]" width="40" height="30" vertAlign="center" color="0xBCCBE9FF"><Font role="font" uri="font:BoldSystemFontFile" size="16"/></Label>
+  <Label id="name" translation="[214,12]" width="370" height="32" vertAlign="center" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="22"/></Label>
+  <Label id="synopsis" translation="[182,46]" width="400" height="44" wrap="true" maxLines="2" color="0xBCCBE9FF"><Font role="font" uri="font:SystemFontFile" size="16"/></Label>
+  <Label id="meta" translation="[182,88]" width="400" height="20" color="0xF4F7FFFF"><Font role="font" uri="font:SystemFontFile" size="15"/></Label>
+ </children>
+</component>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="LetterKeyboard" extends="Group">
+ <interface>
+  <field id="text" type="string" value=""/>
+  <field id="submit" type="boolean" alwaysNotify="true"/>
+  <field id="keyIndex" type="integer" value="0"/>
+ </interface>
+ <script type="text/brightscript" uri="Theme151.brs"/>
+ <script type="text/brightscript" uri="LetterKeyboard.brs"/>
+ <children>
+  <Rectangle id="keyRing" color="0xFFFFFFFF" visible="false"/>
+  <Group id="keys"/>
+ </children>
+</component>

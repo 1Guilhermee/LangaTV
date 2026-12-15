@@ -1,6 +1,24 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="MediaTile" extends="Group">
- <interface><field id="itemContent" type="node" onChange="showContent" /><field id="focusPercent" type="float" onChange="focusChanged" /></interface>
+ <interface>
+  <field id="itemContent" type="node" onChange="showContent"/>
+  <field id="focusPercent" type="float" onChange="focusChanged"/>
+  <field id="width" type="float" onChange="layout"/>
+  <field id="height" type="float" onChange="layout"/>
+ </interface>
+ <script type="text/brightscript" uri="Theme151.brs"/>
  <script type="text/brightscript" uri="MediaTile.brs" />
- <children><Rectangle id="background" width="164" height="220" color="#171a1f" /><Poster id="poster" width="164" height="156" loadWidth="164" loadHeight="156" loadDisplayMode="scaleToFit" /><Label id="placeholder" translation="[8,50]" width="148" height="70" horizAlign="center" color="#7ea1ff" font="font:LargeBoldSystemFont"/><Label id="name" translation="[8,161]" width="148" height="54" wrap="true" maxLines="2" color="#edeff2" font="font:SmallSystemFont" /></children>
+ <children>
+  <Rectangle id="ring" translation="[-3,-3]" color="0xFFFFFFFF" visible="false"/>
+  <Rectangle id="edge" color="0x47618DFF"/>
+  <Rectangle id="background" translation="[1,1]" color="0x102143FF" />
+  <Rectangle id="artBlock" translation="[1,1]" color="0x243E68FF"/>
+  <Label id="placeholder" translation="[12,12]" wrap="true" maxLines="3" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="20"/></Label>
+  <Poster id="poster" translation="[1,1]" loadDisplayMode="scaleToZoom" />
+  <Rectangle id="progressTrack" color="0xBCCBE9FF" height="2" visible="false"/>
+  <Rectangle id="progressBar" color="0x7EA1FFFF" height="4" visible="false"/>
+  <Poster id="star" width="22" height="22" uri="pkg:/images/menu-star.png" visible="false"/>
+  <Label id="name" color="0xF4F7FFFF" wrap="false"><Font role="font" uri="font:BoldSystemFontFile" size="15"/></Label>
+  <Label id="meta" color="0xBCCBE9FF" wrap="false"><Font role="font" uri="font:SystemFontFile" size="13"/></Label>
+ </children>
 </component>

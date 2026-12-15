@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="MenuItem" extends="Group">
- <interface><field id="itemContent" type="node" onChange="renderItem"/><field id="focusPercent" type="float" onChange="focusItem"/></interface>
+ <interface>
+  <field id="itemContent" type="node" onChange="renderItem"/>
+  <field id="focusPercent" type="float" onChange="focusItem"/>
+  <field id="listHasFocus" type="boolean" onChange="focusItem"/>
+ </interface>
+ <script type="text/brightscript" uri="Theme151.brs"/>
  <script type="text/brightscript" uri="MenuItem.brs"/>
- <children><Rectangle id="background" width="172" height="46" color="#0f1013"/><Poster id="icon" translation="[10,14]" width="18" height="18" loadDisplayMode="scaleToFit"/><Label id="label" translation="[10,0]" width="152" height="46" vertAlign="center" color="#dbdfe4" font="font:SmallSystemFont"/></children>
+ <children>
+  <Rectangle id="ring" translation="[-3,-3]" width="180" height="52" color="0xFFFFFFFF" visible="false"/>
+  <Rectangle id="background" width="174" height="46" color="0x09162FFF"/>
+  <Label id="label" translation="[14,0]" width="152" height="46" vertAlign="center" color="0xBCCBE9FF"><Font role="font" uri="font:BoldSystemFontFile" size="18"/></Label>
+ </children>
 </component>

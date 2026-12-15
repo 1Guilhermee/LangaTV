@@ -1,27 +1,168 @@
 <?xml version="1.0" encoding="utf-8" ?>
+<!-- LangaTV 1.5.1 · Roku. Geometria em 1280x720 conforme docs/1.5.1/design/ROKU-SCENEGRAPH.md. -->
 <component name="MainScene" extends="Scene">
  <script type="text/brightscript" uri="Theme151.brs"/><script type="text/brightscript" uri="ParentalPolicy.brs"/><script type="text/brightscript" uri="MainScene.brs" />
  <children>
-  <Rectangle width="1280" height="720" color="#09162f" />
-  <Rectangle id="sideRail" width="200" height="720" color="#102143" />
-  <Poster id="brandLogo" translation="[20,30]" width="36" height="36" uri="pkg:/images/brand-mark.png" loadDisplayMode="scaleToFit"/><Label translation="[64,26]" width="132" height="46" text="LangaTV" color="#edeff2" font="font:MediumBoldSystemFont" />
-  <MarkupList itemComponentName="MenuItem" id="menu" translation="[14,108]" itemSize="[172,46]" numRows="11" vertFocusAnimationStyle="fixedFocus" focusBitmapBlendColor="#7ea1ff" />
-  <Label id="title" translation="[228,40]" width="890" height="55" text="Ao vivo" color="#edeff2" font="font:LargeBoldSystemFont" />
-  <Label id="status" translation="[228,105]" width="900" height="40" color="#929baa" text="Preparando sua biblioteca…" />
-  <MarkupGrid id="grid" translation="[228,165]" itemComponentName="MediaTile" numColumns="5" numRows="2" itemSize="[164,220]" itemSpacing="[14,22]" focusBitmapBlendColor="#7ea1ff" drawFocusFeedback="true" />
-  <Label id="hint" translation="[228,632]" width="920" height="26" color="#929baa" text="OK: abrir · *: opções e páginas · Voltar: menu" />
-  <Group id="homeGroup" visible="false"><Poster translation="[200,0]" width="1080" height="390" uri="pkg:/images/cinema-hero.png" loadDisplayMode="scaleToZoom"/><Rectangle translation="[200,0]" width="620" height="390" color="#001b18b0"/><Rectangle translation="[200,350]" width="1080" height="370" color="#0e1013"/><Label id="homeHeadline" translation="[238,95]" width="650" height="120" wrap="true" maxLines="2" text="Sua próxima história." font="font:LargeBoldSystemFont" color="#edeff2"/><Label translation="[238,218]" width="760" height="38" text="Escolha o que assistir, no seu ritmo." color="#edeff2"/><Button visible="false" id="homePlay" translation="[238,270]" text="Assistir"/><Button visible="false" id="homeDetails" translation="[450,270]" text="Detalhes"/><RowList id="homeRows" translation="[228,380]" itemComponentName="MediaTile" itemSize="[1010,240]" rowItemSize="[[164,220]]" rowItemSpacing="[[16,0]]" itemSpacing="[0,20]" numRows="2" showRowLabel="[true]" rowLabelColor="#edeff2" rowFocusAnimationStyle="fixedFocus"/></Group>
-  <RowList id="searchRows" translation="[650,145]" itemComponentName="MediaTile" itemSize="[590,250]" rowItemSize="[[164,220]]" rowItemSpacing="[[14,0]]" itemSpacing="[0,24]" numRows="2" showRowLabel="[true]" visible="false" rowLabelColor="#edeff2" rowFocusAnimationStyle="fixedFocus"/>
-  <Keyboard scale="[0.62,0.62]" id="searchKeyboard" translation="[220,145]" visible="false"/>
-  <Group id="supportGroup" visible="false"><Label translation="[238,120]" width="500" height="150" text="Ajude o LangaTV a continuar gratuito." wrap="true" maxLines="3" color="#edeff2" font="font:LargeBoldSystemFont"/><Label translation="[238,290]" width="490" height="145" text="Seu apoio ajuda a manter o projeto, melhorar a experiência e desenvolver novidades." wrap="true" maxLines="4" color="#edeff2"/><Label translation="[238,455]" width="490" height="75" text="Obrigado por fazer parte dessa história." wrap="true" maxLines="2" color="#7ea1ff"/><Label translation="[770,115]" width="460" height="60" text="Apoie com o valor que desejar" wrap="true" maxLines="2" color="#edeff2"/><Poster translation="[820,190]" width="320" height="320" uri="pkg:/images/support-pix.png" loadDisplayMode="scaleToFit"/><Label translation="[770,530]" width="460" height="90" text="Escaneie com o aplicativo do seu banco. A contribuição é voluntária." wrap="true" maxLines="3" color="#edeff2"/><Button id="supportBack" translation="[238,570]" text="Voltar"/></Group>
-  <Group id="sourceWelcome" translation="[250,160]" visible="false"><Label id="welcomeHeadline" width="970" height="65" text="Bem-vindo ao LangaTV!" horizAlign="center" color="#edeff2" font="font:LargeBoldSystemFont"/><Label translation="[80,90]" width="810" height="110" text="Para começar, informe a URL da sua lista de canais e rádios ou do catálogo de filmes e séries." wrap="true" maxLines="3" horizAlign="center" color="#c5cbd3"/><Button id="welcomeAdd" translation="[230,230]" text="Adicionar lista"/><Button id="welcomeUrl" translation="[550,230]" text="URL"/><Label translation="[60,310]" width="850" height="220" text="O LangaTV é exclusivamente um reprodutor multimídia. Não fornece, comercializa ou distribui listas IPTV, canais de televisão, filmes, séries ou outros conteúdos audiovisuais.&#10;&#10;Os usuários devem adicionar suas próprias fontes de conteúdo e possuir as autorizações necessárias para sua utilização.&#10;&#10;O LangaTV não autoriza nem incentiva a pirataria ou qualquer violação de direitos autorais." wrap="true" maxLines="12" horizAlign="left" color="#c5cbd3" font="font:SmallSystemFont"/></Group>
+  <Rectangle width="1280" height="720" color="0x09162FFF" />
+
+  <Group id="topBar">
+   <Poster id="brandLogo" translation="[64,38]" width="48" height="48" uri="pkg:/images/brand-mark.png" loadDisplayMode="scaleToFit"/>
+   <Label translation="[120,38]" width="140" height="48" vertAlign="center" text="LangaTV" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="24"/></Label>
+   <Label id="headerCenter" translation="[440,38]" width="400" height="48" horizAlign="center" vertAlign="center" text="Sua biblioteca · 1.5.1" color="0xBCCBE9FF"><Font role="font" uri="font:SystemFontFile" size="17"/></Label>
+   <Label id="profileLabel" translation="[1060,40]" width="156" height="44" horizAlign="right" vertAlign="center" text="Principal" color="0xBCCBE9FF"><Font role="font" uri="font:BoldSystemFontFile" size="18"/></Label>
+  </Group>
+
+  <Rectangle id="sideRail" translation="[270,115]" width="1" height="552" color="0x47618DFF" />
+  <MarkupList itemComponentName="MenuItem" id="menu" translation="[64,115]" itemSize="[174,46]" itemSpacing="[0,0]" numRows="12" vertFocusAnimationStyle="floatingFocus" drawFocusFeedback="false" />
+
+  <Label id="title" translation="[294,112]" width="922" height="52" text="Ao vivo" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="38"/></Label>
+  <Label id="status" translation="[294,166]" width="922" height="30" color="0xBCCBE9FF" text="Preparando sua biblioteca…"><Font role="font" uri="font:SystemFontFile" size="17"/></Label>
+  <MarkupGrid id="grid" translation="[297,214]" itemComponentName="MediaTile" numColumns="5" numRows="2" itemSize="[160,192]" itemSpacing="[16,26]" drawFocusFeedback="false" />
+  <Label id="hint" translation="[294,640]" width="600" height="40" vertAlign="center" color="0xBCCBE9FF" text="OK abre · * opções, categorias e páginas · Voltar menu"><Font role="font" uri="font:SystemFontFile" size="16"/></Label>
+
+  <Group id="homeGroup" visible="false">
+   <Rectangle translation="[294,115]" width="922" height="250" color="0x47618DFF"/>
+   <Rectangle translation="[295,116]" width="920" height="248" color="0x102143FF"/>
+   <Poster id="homeArt" translation="[783,116]" width="432" height="248" uri="pkg:/images/cinema-hero.png" loadDisplayMode="scaleToZoom"/>
+   <Label id="homeKicker" translation="[325,138]" width="440" height="22" text="DA SUA BIBLIOTECA" color="0x7EA1FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="14"/></Label>
+   <Label id="homeHeadline" translation="[325,162]" width="440" height="88" wrap="true" maxLines="2" text="Sua próxima história." color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="36"/></Label>
+   <Label id="homeMeta" translation="[325,252]" width="440" height="24" color="0xBCCBE9FF"><Font role="font" uri="font:SystemFontFile" size="16"/></Label>
+   <ActionButton id="homePlay" translation="[325,290]" text="Assistir" primary="true" minWidth="206"/>
+   <ActionButton id="homeDetails" translation="[543,290]" text="Detalhes" minWidth="120"/>
+   <RowList id="homeRows" translation="[294,385]" itemComponentName="MediaTile" itemSize="[922,250]" rowItemSize="[[160,192]]" rowItemSpacing="[[16,0]]" itemSpacing="[0,24]" numRows="2" showRowLabel="[true]" rowLabelOffset="[[0,8]]" rowLabelColor="0xF4F7FFFF" rowFocusAnimationStyle="fixedFocusWrap" drawFocusFeedback="false"><Font role="rowLabelFont" uri="font:BoldSystemFontFile" size="22"/></RowList>
+  </Group>
+
+  <Group id="detailsGroup" visible="false">
+   <Rectangle translation="[294,115]" width="270" height="364" color="0x47618DFF"/>
+   <Rectangle id="detailsArtBlock" translation="[295,116]" width="268" height="362" color="0x2F4A73FF"/>
+   <Label id="detailsArtTitle" translation="[320,145]" width="220" height="200" wrap="true" maxLines="5" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="30"/></Label>
+   <Poster id="detailsPoster" translation="[295,116]" width="268" height="362" loadDisplayMode="scaleToZoom"/>
+   <Label id="detailsKicker" translation="[592,118]" width="624" height="22" color="0x7EA1FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="14"/></Label>
+   <Label id="detailsTitle" translation="[592,140]" width="624" height="54" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="36"/></Label>
+   <Label id="detailsMeta" translation="[592,196]" width="624" height="24" color="0xBCCBE9FF"><Font role="font" uri="font:SystemFontFile" size="16"/></Label>
+   <Label translation="[592,238]" width="300" height="28" text="Sinopse" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="20"/></Label>
+   <Label id="detailsSynopsis" translation="[592,268]" width="624" height="104" wrap="true" maxLines="4" color="0xF4F7FFFF"><Font role="font" uri="font:SystemFontFile" size="18"/></Label>
+   <ActionButton id="detailsMore" translation="[592,380]" text="Ler mais"/>
+   <ActionButton id="detailsWatch" translation="[592,442]" text="Assistir" primary="true" minWidth="190"/>
+   <ActionButton id="detailsFavorite" translation="[798,442]" text="Favoritar" minWidth="200"/>
+   <Label translation="[592,508]" width="624" height="24" text="OK escolhe · Voltar retorna" color="0xBCCBE9FF"><Font role="font" uri="font:SystemFontFile" size="15"/></Label>
+  </Group>
+
+  <Group id="episodesGroup" visible="false">
+   <Label id="episodesKicker" translation="[294,118]" width="600" height="22" color="0x7EA1FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="14"/></Label>
+   <Label translation="[294,138]" width="600" height="52" text="Episódios" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="38"/></Label>
+   <Label translation="[294,188]" width="600" height="26" text="Escolha um capítulo para assistir." color="0xBCCBE9FF"><Font role="font" uri="font:SystemFontFile" size="17"/></Label>
+   <MarkupGrid id="seasonTabs" translation="[294,230]" itemComponentName="ChipItem" numRows="1" numColumns="6" itemSize="[132,44]" itemSpacing="[10,0]" drawFocusFeedback="false"/>
+   <MarkupList id="episodeList" translation="[297,294]" itemComponentName="EpisodeItem" itemSize="[600,116]" itemSpacing="[0,10]" numRows="3" vertFocusAnimationStyle="floatingFocus" drawFocusFeedback="false"/>
+   <Rectangle translation="[912,290]" width="304" height="370" color="0x47618DFF"/>
+   <Rectangle translation="[913,291]" width="302" height="368" color="0x102143FF"/>
+   <Label id="episodeFocusKicker" translation="[932,314]" width="266" height="20" color="0x7EA1FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="13"/></Label>
+   <Label id="episodeFocusTitle" translation="[932,338]" width="266" height="62" wrap="true" maxLines="2" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="22"/></Label>
+   <Label id="episodeFocusSynopsis" translation="[932,404]" width="266" height="170" wrap="true" maxLines="7" color="0xBCCBE9FF"><Font role="font" uri="font:SystemFontFile" size="16"/></Label>
+   <Label id="episodeFocusMeta" translation="[932,578]" width="266" height="22" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="15"/></Label>
+   <Label translation="[932,610]" width="266" height="40" wrap="true" maxLines="2" text="OK assiste. Voltar retorna à série." color="0xBCCBE9FF"><Font role="font" uri="font:SystemFontFile" size="14"/></Label>
+  </Group>
+
+  <Group id="searchGroup" visible="false">
+   <Label translation="[294,112]" width="600" height="52" text="Busca" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="38"/></Label>
+   <Label id="searchSubtitle" translation="[294,164]" width="600" height="26" text="Encontre algo na sua biblioteca." color="0xBCCBE9FF"><Font role="font" uri="font:SystemFontFile" size="17"/></Label>
+   <Label translation="[294,206]" width="600" height="24" text="Buscar títulos, canais ou rádios" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="15"/></Label>
+   <Rectangle translation="[294,236]" width="602" height="52" color="0x47618DFF"/>
+   <Rectangle translation="[295,237]" width="600" height="50" color="0x182B50FF"/>
+   <Label id="searchField" translation="[312,236]" width="570" height="52" vertAlign="center" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="22"/></Label>
+   <Label translation="[294,562]" width="602" height="24" text="→ na última tecla entra nas capas · Voltar retorna ao teclado" color="0xBCCBE9FF"><Font role="font" uri="font:SystemFontFile" size="15"/></Label>
+   <Label id="resultsTitle" translation="[926,115]" width="290" height="30" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="20"/></Label>
+   <Label id="resultsCount" translation="[926,145]" width="290" height="22" color="0xBCCBE9FF"><Font role="font" uri="font:SystemFontFile" size="14"/></Label>
+   <MarkupGrid id="searchFilters" translation="[926,176]" itemComponentName="ChipItem" numRows="3" numColumns="3" itemSize="[92,32]" itemSpacing="[7,6]" drawFocusFeedback="false"/>
+   <Label id="searchMessage" translation="[926,604]" width="290" height="56" wrap="true" maxLines="2" color="0xBCCBE9FF"><Font role="font" uri="font:SystemFontFile" size="14"/></Label>
+  </Group>
+  <RowList id="searchRows" translation="[928,298]" itemComponentName="MediaTile" itemSize="[290,142]" rowItemSize="[[140,142]]" rowItemSpacing="[[10,0]]" itemSpacing="[0,10]" numRows="2" showRowLabel="[false]" visible="false" rowFocusAnimationStyle="floatingFocus" drawFocusFeedback="false"/>
+  <LetterKeyboard id="searchKeyboard" translation="[294,304]" visible="false"/>
+
+  <Group id="settingsGroup" visible="false">
+   <Label translation="[294,112]" width="600" height="52" text="Configurações" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="38"/></Label>
+   <Label translation="[294,164]" width="900" height="26" text="Escolha uma categoria. Os ajustes aparecem à direita." color="0xBCCBE9FF"><Font role="font" uri="font:SystemFontFile" size="17"/></Label>
+   <MarkupList id="settingsCategories" translation="[294,208]" itemComponentName="SettingRow" itemSize="[330,62]" numRows="6" vertFocusAnimationStyle="floatingFocus" drawFocusFeedback="false"/>
+   <Rectangle translation="[648,208]" width="568" height="420" color="0x47618DFF"/>
+   <Rectangle translation="[649,209]" width="566" height="418" color="0x102143FF"/>
+   <Label id="settingsPanelTitle" translation="[669,222]" width="526" height="40" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="24"/></Label>
+   <MarkupList id="settingsOptions" translation="[669,270]" itemComponentName="SettingRow" itemSize="[526,62]" numRows="4" vertFocusAnimationStyle="floatingFocus" drawFocusFeedback="false"/>
+   <Poster id="settingsQr" translation="[1015,400]" width="180" height="180" uri="pkg:/images/support-pix.png" loadDisplayMode="scaleToFit" visible="false"/>
+   <Label id="settingsNote" translation="[669,530]" width="526" height="84" wrap="true" maxLines="3" color="0xBCCBE9FF"><Font role="font" uri="font:SystemFontFile" size="15"/></Label>
+  </Group>
+
+  <Group id="supportGroup" visible="false">
+   <Label translation="[294,120]" width="480" height="140" text="Ajude o LangaTV a continuar gratuito." wrap="true" maxLines="3" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="36"/></Label>
+   <Label translation="[294,280]" width="460" height="120" text="Seu apoio ajuda a manter o projeto, melhorar a experiência e desenvolver novidades." wrap="true" maxLines="4" color="0xBCCBE9FF"><Font role="font" uri="font:SystemFontFile" size="19"/></Label>
+   <Label translation="[294,420]" width="460" height="60" text="Obrigado por fazer parte dessa história." wrap="true" maxLines="2" color="0x7EA1FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="19"/></Label>
+   <Rectangle translation="[820,115]" width="396" height="500" color="0x47618DFF"/>
+   <Rectangle translation="[821,116]" width="394" height="498" color="0x102143FF"/>
+   <Label translation="[840,132]" width="356" height="56" text="Apoie com o valor que desejar" wrap="true" maxLines="2" horizAlign="center" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="20"/></Label>
+   <Poster translation="[868,196]" width="300" height="300" uri="pkg:/images/support-pix.png" loadDisplayMode="scaleToFit"/>
+   <Label translation="[840,510]" width="356" height="90" text="Escaneie com o aplicativo do seu banco. A contribuição é voluntária." wrap="true" maxLines="3" horizAlign="center" color="0xBCCBE9FF"><Font role="font" uri="font:SystemFontFile" size="16"/></Label>
+   <ActionButton id="supportBack" translation="[294,520]" text="Voltar" minWidth="160"/>
+  </Group>
+
+  <Group id="sourceWelcome" translation="[294,140]" visible="false">
+   <Label id="welcomeHeadline" width="760" height="56" text="Bem-vindo ao LangaTV!" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="38"/></Label>
+   <Label translation="[0,66]" width="640" height="84" text="Para começar, informe a URL da sua lista de canais e rádios ou do catálogo de filmes e séries. Você escolhe as fontes." wrap="true" maxLines="3" color="0xBCCBE9FF"><Font role="font" uri="font:SystemFontFile" size="19"/></Label>
+   <ActionButton id="welcomeAdd" translation="[0,170]" text="Adicionar lista" primary="true" minWidth="220"/>
+   <ActionButton id="welcomeUrl" translation="[236,170]" text="URL" minWidth="120"/>
+   <Label translation="[0,260]" width="900" height="230" text="O LangaTV é exclusivamente um reprodutor multimídia. Não fornece, comercializa ou distribui listas IPTV, canais de televisão, filmes, séries ou outros conteúdos audiovisuais.&#10;&#10;Os usuários devem adicionar suas próprias fontes de conteúdo e possuir as autorizações necessárias para sua utilização.&#10;&#10;O LangaTV não autoriza nem incentiva a pirataria ou qualquer violação de direitos autorais." wrap="true" maxLines="12" color="0xBCCBE9FF"><Font role="font" uri="font:SystemFontFile" size="16"/></Label>
+  </Group>
+
+  <Group id="categoryPanel" translation="[294,115]" visible="false">
+   <Rectangle width="922" height="560" color="0x47618DFF"/>
+   <Rectangle translation="[1,1]" width="920" height="558" color="0x102143FF"/>
+   <Label translation="[30,18]" width="850" height="40" text="Categorias · Voltar para cancelar" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="22"/></Label>
+   <LabelList id="categoryList" translation="[30,76]" itemSize="[860,56]" numRows="8" color="0xBCCBE9FF" focusedColor="0xFFFFFFFF" focusBitmapBlendColor="0x2A64F5FF"/>
+  </Group>
+
+  <Group id="readMorePanel" visible="false">
+   <Rectangle width="1280" height="720" color="0x09162FE6"/>
+   <Rectangle translation="[380,110]" width="750" height="500" color="0xFFFFFFFF"/>
+   <Rectangle translation="[383,113]" width="744" height="494" color="0x182B50FF"/>
+   <Label id="readMoreTitle" translation="[410,130]" width="690" height="40" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="26"/></Label>
+   <ScrollableText id="readMoreText" translation="[410,180]" width="690" height="370" color="0xF4F7FFFF"><Font role="font" uri="font:SystemFontFile" size="19"/></ScrollableText>
+   <Label translation="[410,560]" width="690" height="30" text="↑ ↓ rolam o texto · Voltar fecha" color="0xBCCBE9FF"><Font role="font" uri="font:SystemFontFile" size="15"/></Label>
+  </Group>
+
   <Video enableUI="false" enableTrickPlay="false" id="video" width="1280" height="720" visible="false" />
-  <Group id="playerHud" visible="false"><Rectangle translation="[0,0]" width="1280" height="65" color="#000000aa"/><Label id="playerHudTitle" translation="[32,19]" width="1190" height="38" color="#edeff2"/><Rectangle translation="[0,590]" width="1280" height="130" color="#000000cc"/><Rectangle translation="[32,606]" width="1216" height="4" color="#565e6d"/><Rectangle id="playerHudProgress" translation="[32,606]" width="0" height="4" color="#7ea1ff"/><Label id="playerHudTime" translation="[32,619]" width="1216" height="26" color="#edeff2" font="font:SmallSystemFont"/><Rectangle id="hudAction0" translation="[32,654]" width="226" height="44" color="#09261fcc"/><Label id="hudLabel0" translation="[40,660]" width="210" height="32" text="Pausar / continuar" color="#edeff2" font="font:SmallSystemFont" horizAlign="center"/><Rectangle id="hudAction1" translation="[276,654]" width="226" height="44" color="#09261fcc"/><Label id="hudLabel1" translation="[284,660]" width="210" height="32" text="↶ 10s" color="#edeff2" font="font:SmallSystemFont" horizAlign="center"/><Rectangle id="hudAction2" translation="[520,654]" width="226" height="44" color="#09261fcc"/><Label id="hudLabel2" translation="[528,660]" width="210" height="32" text="↷ 10s" color="#edeff2" font="font:SmallSystemFont" horizAlign="center"/><Rectangle id="hudAction3" translation="[764,654]" width="226" height="44" color="#09261fcc"/><Label id="hudLabel3" translation="[772,660]" width="210" height="32" text="Outra fonte" color="#edeff2" font="font:SmallSystemFont" horizAlign="center"/><Rectangle id="hudAction4" translation="[1008,654]" width="226" height="44" color="#09261fcc"/><Label id="hudLabel4" translation="[1016,660]" width="210" height="32" text="Fechar" color="#edeff2" font="font:SmallSystemFont" horizAlign="center"/></Group><Timer id="playerHudTimer" duration="4" repeat="false"/>
-  <Group id="categoryPanel" translation="[310,80]" visible="false"><Rectangle width="930" height="590" color="#1e2228"/><Label translation="[30,20]" width="850" height="45" text="Categorias · Voltar para cancelar"/><LabelList id="categoryList" translation="[30,85]" itemSize="[850,52]" numRows="8" color="#edeff2" focusBitmapBlendColor="#7ea1ff"/></Group>
-  <Button id="supportIsland" translation="[488,666]" minWidth="304" maxWidth="304" height="42" text="Apoie o LangaTV · PIX" textFont="font:SmallBoldSystemFont" focusedTextFont="font:SmallBoldSystemFont" textColor="#f5f8ff" focusedTextColor="#ffffff" iconUri="pkg:/images/menu-heart.png" focusedIconUri="pkg:/images/menu-heart.png" showFocusFootprint="true" focusBitmapUri="pkg:/images/support-island-focus.png" focusFootprintBitmapUri="pkg:/images/support-island.png"/>
-  <Timer id="searchDebounce" duration="0.4" repeat="false"/><Timer id="refreshTimer" duration="1800" repeat="true" />
+  <Group id="playerHud" visible="false">
+   <Rectangle width="1280" height="140" color="0x050B18B4"/>
+   <Rectangle translation="[0,470]" width="1280" height="250" color="0x050B18C8"/>
+   <Label id="playerHudTitle" translation="[70,38]" width="900" height="40" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="28"/></Label>
+   <Label id="playerHudSubtitle" translation="[70,80]" width="900" height="24" color="0xBCCBE9FF"><Font role="font" uri="font:SystemFontFile" size="16"/></Label>
+   <Poster id="hudTop0" translation="[1078,44]" width="56" height="56" uri="pkg:/images/player-star-outline-normal.png"/>
+   <Poster id="hudTop1" translation="[1152,44]" width="56" height="56" uri="pkg:/images/player-close-normal.png"/>
+   <Label id="playerHudElapsed" translation="[70,504]" width="72" height="28" vertAlign="center" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="16"/></Label>
+   <Rectangle id="playerHudTrack" translation="[146,515]" width="988" height="6" color="0x47618DFF"/>
+   <Rectangle id="playerHudProgress" translation="[146,515]" width="0" height="6" color="0x2A64F5FF"/>
+   <Rectangle id="playerHudKnob" translation="[139,511]" width="14" height="14" color="0xF4F7FFFF"/>
+   <Label id="playerHudTime" translation="[1138,504]" width="72" height="28" horizAlign="right" vertAlign="center" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="16"/></Label>
+   <Poster id="hudAction0" translation="[394,574]" width="56" height="56" uri="pkg:/images/player-back-10-normal.png"/>
+   <Poster id="hudAction1" translation="[478,566]" width="72" height="72" uri="pkg:/images/player-pause-normal.png"/>
+   <Poster id="hudAction2" translation="[578,574]" width="56" height="56" uri="pkg:/images/player-forward-10-normal.png"/>
+   <Poster id="hudAction3" translation="[662,574]" width="56" height="56" uri="pkg:/images/player-source-normal.png"/>
+   <Poster id="hudAction4" translation="[746,574]" width="56" height="56" uri="pkg:/images/player-next-source-normal.png"/>
+   <Poster id="hudAction5" translation="[830,574]" width="56" height="56" uri="pkg:/images/player-captions-normal.png"/>
+   <Rectangle id="hudTipBox" translation="[440,646]" width="160" height="30" color="0x7EA1FFFF"/>
+   <Rectangle id="hudTipFill" translation="[441,647]" width="158" height="28" color="0x102143FF"/>
+   <Label id="hudTip" translation="[441,647]" width="158" height="28" horizAlign="center" vertAlign="center" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="15"/></Label>
+  </Group>
+  <Group id="sourcePanel" visible="false">
+   <Rectangle translation="[745,130]" width="465" height="470" color="0x47618DFF"/>
+   <Rectangle translation="[746,131]" width="463" height="468" color="0x102143FF"/>
+   <Label id="sourcePanelTitle" translation="[765,146]" width="425" height="36" text="Escolha uma fonte" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="24"/></Label>
+   <LabelList id="sourceList" translation="[765,192]" itemSize="[425,62]" numRows="5" color="0xBCCBE9FF" focusedColor="0xFFFFFFFF" focusBitmapBlendColor="0x2A64F5FF"/>
+   <Label translation="[765,562]" width="425" height="26" text="OK escolhe · Voltar fecha" color="0xBCCBE9FF"><Font role="font" uri="font:SystemFontFile" size="15"/></Label>
+  </Group>
+  <Timer id="playerHudTimer" duration="4" repeat="false"/>
+
+  <Button id="supportIsland" translation="[912,640]" minWidth="304" maxWidth="304" height="42" text="Apoie o LangaTV · PIX" textFont="font:SmallBoldSystemFont" focusedTextFont="font:SmallBoldSystemFont" textColor="0xF4F7FFFF" focusedTextColor="0xFFFFFFFF" iconUri="pkg:/images/menu-heart.png" focusedIconUri="pkg:/images/menu-heart.png" showFocusFootprint="true" focusBitmapUri="pkg:/images/support-island-focus.png" focusFootprintBitmapUri="pkg:/images/support-island.png"/>
+  <Timer id="searchDebounce" duration="0.3" repeat="false"/><Timer id="refreshTimer" duration="1800" repeat="true" />
   <Animation id="pageTransition" duration="0.25" easeFunction="outQuad"><FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="grid.opacity" /></Animation>
-  <Animation id="homeIntro" duration="0.9" easeFunction="outQuad"><FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="homeHeadline.opacity"/><Vector2DFieldInterpolator key="[0,1]" keyValue="[[238,107],[238,95]]" fieldToInterp="homeHeadline.translation"/></Animation>
+  <Animation id="homeIntro" duration="0.9" easeFunction="outQuad"><FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="homeHeadline.opacity"/><Vector2DFieldInterpolator key="[0,1]" keyValue="[[325,174],[325,162]]" fieldToInterp="homeHeadline.translation"/></Animation>
   <Animation id="welcomeIntro" duration="0.9" easeFunction="outQuad"><FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="welcomeHeadline.opacity"/><Vector2DFieldInterpolator key="[0,1]" keyValue="[[0,12],[0,0]]" fieldToInterp="welcomeHeadline.translation"/></Animation>
  </children>
 </component>

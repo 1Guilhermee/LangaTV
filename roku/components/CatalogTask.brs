@@ -455,8 +455,18 @@ sub loadCatalog()
                         item = {id: series.id + ":" + key, name: "T" + cols[0] + " · E" + cols[1], type: "movie", season: Val(cols[0]), episode: Val(cols[1]), group: "Temporada " + cols[0], sources: []}
                         if series.logo <> invalid then item.logo = series.logo
                         if series.group <> invalid then item.genre = series.group
-                        if cols.Count() > 4 and cols[4] <> "" then item.name = item.name + " · " + cols[4]
-                        if cols.Count() > 5 and Left(cols[5], 4) = "http" then item.logo = cols[5]
+                        if series.logo <> invalid then item.seriesImage = series.logo
+                        item.seriesName = series.name
+                        item.episodeTitle = ""
+                        if cols.Count() > 4 and cols[4] <> ""
+                            item.name = item.name + " · " + cols[4]
+                            item.episodeTitle = cols[4]
+                        end if
+                        if cols.Count() > 5 and Left(cols[5], 4) = "http"
+                            item.logo = cols[5]
+                            item.episodeImage = cols[5]
+                        end if
+                        if cols.Count() > 6 and cols[6] <> "" then item.description = cols[6]
                         episodes[key] = item
                         result.items.Push(item)
                     end if

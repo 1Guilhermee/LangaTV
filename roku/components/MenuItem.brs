@@ -1,24 +1,31 @@
+' Text-only side rail item: blue fill for the active section, white ring for focus.
 sub renderItem()
     item = m.top.itemContent
     if item = invalid then return
-    label = m.top.findNode("label")
-    label.text = item.title
-    icon = m.top.findNode("icon")
-    icon.uri = item.hdPosterUrl
-    icon.visible = item.hdPosterUrl <> ""
-    label.translation = [10,0]
-    label.width = 152
-    if icon.visible
-        label.translation = [36,0]
-        label.width = 126
-    end if
+    m.top.findNode("label").text = item.title
+    item.ObserveFieldScoped("active", "focusItem")
+    focusItem()
 end sub
+
 sub focusItem()
-    focused = m.top.focusPercent > 0.4
-    m.top.findNode("background").color = "#0f1013"
-    m.top.findNode("label").color = "#dbdfe4"
-    if focused
-        m.top.findNode("background").color = "#313641"
-        m.top.findNode("label").color = "#ffffff"
+    t = theme151()
+    item = m.top.itemContent
+    active = false
+    if item <> invalid
+        if item.active = true then active = true
     end if
+    focused = m.top.focusPercent > 0.5 and m.top.listHasFocus
+    background = t.bg
+    label = t.text2
+    if active
+        background = t.accent
+        label = t.text
+    end if
+    if focused
+        background = t.accent
+        label = t.text
+    end if
+    m.top.findNode("background").color = background
+    m.top.findNode("label").color = label
+    m.top.findNode("ring").visible = focused
 end sub
