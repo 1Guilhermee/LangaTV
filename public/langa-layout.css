@@ -87,7 +87,7 @@ body.shell-desktop,body.shell-web,body.shell-tv{background:var(--lt-bg);color:va
 /* ---------- TV: trilho de 112 px com blocos de 80 px; expande com foco ---------- */
 .shell-tv #tv-sidebar{width:var(--ly-rail);padding:48px 16px 24px;background:var(--lt-s1);border-right:0;transition:width 200ms var(--ly-ease)}
 .shell-tv #tv-sidebar .brand{font-size:0;margin:0 0 24px;padding:0;justify-content:center}
-.shell-tv #tv-sidebar .brand img{display:block;flex:none;margin-right:8px}
+.shell-tv #tv-sidebar .brand img{display:block;width:46px;height:46px;flex:none;margin-right:8px}
 .shell-tv #tv-sidebar .brand span{display:none}
 .shell-tv #tv-sidebar #nav button,.shell-tv #tv-settings{min-height:80px;padding:0 22px;margin:0 0 10px;border-radius:20px;color:var(--lt-tx2);font:500 20px/1 var(--ly-f-ui);overflow:hidden;white-space:nowrap}
 .shell-tv #tv-sidebar #nav svg,.shell-tv #tv-settings svg{width:36px;height:36px;margin-right:22px;stroke-width:2}
