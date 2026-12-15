@@ -16,5 +16,9 @@ test('Layout 1.5.0: CSS compatível com TVs antigas e JS em ES5',()=>{
  const css=read('public/langa-layout.css'),js=read('public/langa-layout.js');
  assert.equal(/:has\(/.test(css),false);assert.equal(/\binset:/.test(css),false);
  assert.equal(/=>|\blet\b|\bconst\b|`/.test(js),false);
- for(const tab of ['Início','Ao vivo','Busca','Favoritos','Mais'])assert.ok(js.includes(`'${tab}'`),tab);
+ for(const tab of ['Início','Filmes','Busca','Ao vivo','Favoritos','Mais'])assert.ok(js.includes(`'${tab}'`),tab);
+ const tabsLine=js.match(/var tabs=\[([^\n]+)\];/);assert.ok(tabsLine);
+ assert.deepEqual([...tabsLine[1].matchAll(/\['([^']+)','([^']+)'\]/g)].map(m=>m[1]),['home','movie','search','live','favorites','more']);
+ const moreLine=js.match(/var MORE_ITEMS=\[([^\n]+)\],/);assert.ok(moreLine);
+ assert.equal(moreLine[1].includes("'movie'"),false,'Filmes não deve duplicar em Mais');
 });

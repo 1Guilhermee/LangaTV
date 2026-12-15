@@ -9,11 +9,11 @@
  var SEARCH='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
      MORE='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';
 
- // ---- Web / iPhone: barra inferior (Início, Busca, Ao vivo, Favoritos, Mais) e atalhos de início ----
+ // ---- Web / iPhone: barra inferior (Início, Filmes, Busca, Ao vivo, Favoritos, Mais) e atalhos de início ----
  function setupWeb(){
   if($('ly-tabbar')||!navButton('home'))return false;
   var bar=document.createElement('nav');bar.id='ly-tabbar';bar.className='ly-tabbar';bar.setAttribute('aria-label','Navegação inferior');
-  var tabs=[['home','Início'],['search','Busca'],['live','Ao vivo'],['favorites','Favoritos'],['more','Mais']];
+  var tabs=[['home','Início'],['movie','Filmes'],['search','Busca'],['live','Ao vivo'],['favorites','Favoritos'],['more','Mais']];
   tabs.forEach(function(t){var b=document.createElement('button');b.type='button';b.setAttribute('data-tab',t[0]);
    b.innerHTML=(t[0]==='search'?SEARCH:t[0]==='more'?MORE:iconOf(t[0]))+'<span>'+t[1]+'</span>';
    b.onclick=function(){
@@ -42,7 +42,7 @@
   return true;
  }
  // ---- Celular: tela "Mais" (M-Mais). Linhas na ordem do guia; seção ausente não aparece. ----
- var MORE_ITEMS=[['movie','Filmes'],['series','Séries'],['anime','Animes'],['dorama','Doramas'],['radio','Rádios'],['downloads','Downloads'],['continue','Histórico'],['lists','Minhas listas'],['settings','Configurações'],['support','Apoiar']],
+ var MORE_ITEMS=[['series','Séries'],['anime','Animes'],['dorama','Doramas'],['radio','Rádios'],['downloads','Downloads'],['continue','Histórico'],['lists','Minhas listas'],['settings','Configurações'],['support','Apoiar']],
      CHEV='<svg class="ly-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
  function closeMore(){var p=$('ly-more');if(p)p.hidden=true;body.classList.remove('ly-more-open');var m=document.querySelector('#ly-tabbar [data-tab=more]');if(m)m.setAttribute('aria-expanded','false');sync();}
  function toggleMore(trigger){var p=$('ly-more');if(p&&!p.hidden){closeMore();return;}
