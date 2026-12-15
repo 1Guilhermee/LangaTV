@@ -493,3 +493,7 @@ body.shell-tv #source-panel .source-box button,body.shell-tv #source-panel .sour
 body.shell-tv #source-panel .source-keyboard{grid-row-gap:7px;grid-column-gap:8px;margin:12px 0}
 body.shell-tv #source-panel .source-keyboard-value{padding:10px;min-height:42px;max-height:68px;overflow:auto}
 body.shell-tv #source-panel .source-actions>button{margin:0 8px 4px 0}
+
+.shell-desktop #navigation .nav-link:focus,.shell-desktop #mobileNav button:focus{
+ outline:3px solid #fff!important;outline-offset:-5px!important;box-shadow:none!important
+}

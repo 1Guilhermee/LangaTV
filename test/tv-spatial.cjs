@@ -96,6 +96,7 @@ async function suite(browser,width){
  await check('home');
  for(const type of ['live','movie','series']){
   await page.evaluate(async t=>{await navigate(t);window.scrollTo(0,0);tvRemote.focus(document.querySelector('#grid button'))},type);
+  assert.deepEqual(await page.evaluate(()=>Array.from(document.querySelectorAll('#nav [aria-current=page]'),b=>b.dataset.section)),[type]);
   if(type==='series')await shot('series');
   await check(type);
  }
@@ -103,6 +104,8 @@ async function suite(browser,width){
  await shot('detalhes-serie');
  await check('details','#content-details');
  await page.evaluate(s=>showSeriesEpisodes(s,s.episodes),shows[0]);
+ await shot('episodios');
+ assert.match(await page.locator('#status').innerText(),/^[0-9]+ episódios?$/);
  await check('episodes');
  await page.evaluate(()=>{query='';showSearch();langaTVSearchType('S');langaTVSearchType('É');langaTVSearchType('R')});
  await page.waitForTimeout(700);

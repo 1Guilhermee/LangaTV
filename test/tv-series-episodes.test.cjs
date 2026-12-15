@@ -73,7 +73,7 @@ test('TV: lista adicionada pela tela URL abre episódios pelo controle (letra # 
   const shown=await episodesShown(page);assert.equal(shown.count,2,name);assert.match(shown.text,new RegExp(first));
   await page.evaluate(()=>navigate('series'));}
  }finally{await context.close();}});
-// Mensagens por etapa, sem endereço: E1 índice, E2 arquivo da série, E3 leitura, E4 acesso bloqueado (E5 tempo esgotado fica no source-store).
+// Mensagens por etapa, sem endereço: E1 índice, E2 arquivo da série, E3 leitura, E4 falha de conexão (E5 tempo esgotado fica no source-store).
 function worker(handler){let result;const ctx={URL,console,TextDecoder,postMessage:v=>result=v,fetch:async url=>handler(String(url))};ctx.self=ctx;ctx.globalThis=ctx;vm.createContext(ctx);ctx.importScripts=(...n)=>n.forEach(f=>vm.runInContext(fs.readFileSync(path.join(root,'samsung',f),'utf8'),ctx));vm.runInContext(fs.readFileSync(path.join(root,'public/source-worker.js'),'utf8'),ctx);return async data=>{result=null;await ctx.onmessage({data});return result;};}
 const okFile=p=>({ok:true,status:200,text:async()=>VOD[p]}),missing={ok:false,status:404,text:async()=>''};
 const item={id:'s',sourceId:'v',type:'series',name:'Série Exemplo',year:'2020',saimo:{letter:'S',chunk:0,count:3}},source={id:'v',type:'saimo-vod',url:'https://example.com/vod/'};
@@ -104,6 +104,7 @@ test('TV: arquivo de episódios com 403 mostra código, HTTP, tamanho, tempo, ca
  await page.evaluate(()=>Array.from(document.querySelectorAll('[data-item-id]')).find(t=>t.textContent.indexOf('Proibida')>=0).focus());await page.keyboard.press('Enter');
  await page.waitForFunction(()=>document.activeElement&&document.activeElement.id==='details-watch');await page.keyboard.press('Enter');
  await page.waitForFunction(()=>/\(E2\)/.test(document.getElementById('details-status').innerText));
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'details-watch');
  const shown=await page.evaluate(()=>document.getElementById('details-status').innerText);
  assert.match(shown,/\(E2\)\nE2 · HTTP 403 · 0,0 MB · \d+ s · \[D\] · v\d+\.\d+\.\d+$/);
  assert.doesNotMatch(shown,/example\.com|https?:/);
