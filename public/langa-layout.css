@@ -531,3 +531,8 @@ body.shell-tv #source-panel .source-actions>button{margin:0 8px 4px 0}
 .shell-desktop #navigation .nav-link:focus,.shell-desktop #mobileNav button:focus{
  outline:3px solid #fff!important;outline-offset:-5px!important;box-shadow:none!important
 }
+.mobile-only-more{display:none}
+@media (max-width:719px), (max-width:959px) and (max-height:480px){
+ .shell-desktop.cinema-menu-open #sidebar .mobile-only-more,.shell-desktop #sidebar.nav-open .mobile-only-more{display:flex!important}
+}
+.shell-desktop .episode-card:focus{outline:3px solid var(--lt-ac-hi)!important;outline-offset:-3px!important;background:var(--lt-s3)!important;border-color:var(--lt-ac-hi)!important}
