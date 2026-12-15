@@ -35,6 +35,13 @@ const path = require('path');
   await narrow.screenshot({ path:path.join(capture,'celular-busca-320-qa.png'), animations:'disabled' });
   const searchState=await narrow.evaluate(() => ({scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,viewport:innerWidth,visibleCards:document.querySelectorAll('.result-card').length}));
   report.push({file:'celular-busca-320-qa.png',width:320,height:740,...searchState,errors:[]});
+  for (const stem of ['celular-player','celular-episodios','celular-detalhes-filme']) {
+    await narrow.goto('file:///' + path.join(base,stem+'.html').replace(/\\/g,'/'));
+    await narrow.evaluate(() => document.fonts.ready);
+    await narrow.screenshot({ path:path.join(capture,stem+'-320-qa.png'), animations:'disabled' });
+    const state=await narrow.evaluate(() => ({scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,viewport:innerWidth}));
+    report.push({file:stem+'-320-qa.png',width:320,height:740,...state,errors:[]});
+  }
   await narrow.close();
   await browser.close();
   fs.writeFileSync(path.join(base,'render-report.json'),JSON.stringify(report,null,2));

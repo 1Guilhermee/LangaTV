@@ -27,7 +27,7 @@ contrast=[{'fg':a,'bg':b,'ratio':ratio(a,b)} for a,b in pairs]
 report=json.loads((root/'render-report.json').read_text(encoding='utf-8'))
 problems=[]
 if len(ids)!=123 or ids!=mapped:problems.append('Inventário e cobertura divergentes')
-if len(html)!=47 or len(png)!=49:problems.append('Contagem de telas/capturas divergente')
+if len(html)!=59 or len(png)!=64:problems.append('Contagem de telas/capturas divergente')
 if any(not (root/'capturas'/(p.stem+'.png')).exists() for p in html):problems.append('HTML sem captura correspondente')
 screen_checks={
  'tv_search_cards':(root/'tv-busca-teclado.html').read_text(encoding='utf-8').count('class="result-card')>=4,
@@ -37,11 +37,17 @@ screen_checks={
  'tv_source_dialog':'Escolha uma fonte' in (root/'tv-player-fontes.html').read_text(encoding='utf-8'),
  'single_source_visible':'1 fonte' in (root/'tv-player-uma-fonte.html').read_text(encoding='utf-8'),
  'error_actions':all(t in (root/'tv-player-erro.html').read_text(encoding='utf-8') for t in ('Tentar outra fonte','Escolher fonte')),
- 'player_initial_pause':'play-control focus' in (root/'tv-player.html').read_text(encoding='utf-8'),
+ 'player_initial_pause':'player-action focus large" role="button" aria-label="Pausar"' in (root/'tv-player.html').read_text(encoding='utf-8'),
  'player_three_lines':all(t in (root/'tv-player.html').read_text(encoding='utf-8') for t in ('line-top','line-time','line-buttons')),
  'timeline_focus':all(t in (root/'tv-player-barra.html').read_text(encoding='utf-8') for t in ('player-timeline focus','time-bubble')),
- 'contextual_hint':'mudar de botão' in (root/'tv-player.html').read_text(encoding='utf-8') and 'saltar 10 segundos' in (root/'tv-player-barra.html').read_text(encoding='utf-8'),
+ 'focused_label':'<span class="player-label">Pausar</span>' in (root/'tv-player.html').read_text(encoding='utf-8') and 'time-bubble' in (root/'tv-player-barra.html').read_text(encoding='utf-8'),
  'source_switch_notice':'Trocando para Fonte 2…' in (root/'tv-player-trocando.html').read_text(encoding='utf-8'),
+ 'player_icons':(root/'tv-player.html').read_text(encoding='utf-8').count('class="player-action')>=8 and (root/'tv-player.html').read_text(encoding='utf-8').count('aria-label=')>=8,
+ 'player_play_state':'aria-label="Tocar"' in (root/'tv-player-pausado.html').read_text(encoding='utf-8'),
+ 'episode_thumbnail':all(t in (root/'tv-episodios.html').read_text(encoding='utf-8') for t in ('episode-image own','episode-image fallback','episode-progress','episode-focus-panel')),
+ 'episode_devices':all((root/(d+'-episodios.html')).exists() for d in ('tv','computador','celular')),
+ 'film_synopsis':all(t in (root/'tv-detalhes-filme.html').read_text(encoding='utf-8') for t in ('Sinopse','Ler mais','Grupo: Filmes')),
+ 'synopsis_fallback':'Sinopse não informada pela lista.' in (root/'tv-detalhes-sem-sinopse.html').read_text(encoding='utf-8'),
 }
 if not all(screen_checks.values()):problems.append('Busca ou player sem componente obrigatório')
 if any(forbidden.values()):problems.append('CSS usa recurso proibido')

@@ -1,8 +1,8 @@
 {
   "inventory": 123,
   "mapped": 123,
-  "html": 47,
-  "png": 49,
+  "html": 59,
+  "png": 64,
   "screen_checks": {
     "tv_search_cards": true,
     "desktop_search_cards": true,
@@ -14,8 +14,14 @@
     "player_initial_pause": true,
     "player_three_lines": true,
     "timeline_focus": true,
-    "contextual_hint": true,
-    "source_switch_notice": true
+    "focused_label": true,
+    "source_switch_notice": true,
+    "player_icons": true,
+    "player_play_state": true,
+    "episode_thumbnail": true,
+    "episode_devices": true,
+    "film_synopsis": true,
+    "synopsis_fallback": true
   },
   "forbidden_css": {
     ":has": false,

@@ -22,6 +22,39 @@
     "errors": []
   },
   {
+    "file": "celular-detalhes-filme.html",
+    "width": 390,
+    "height": 844,
+    "scrollWidth": 390,
+    "scrollHeight": 844,
+    "hasLogo": true,
+    "focusCount": 1,
+    "heading": "A Última Estação",
+    "errors": []
+  },
+  {
+    "file": "celular-detalhes-serie.html",
+    "width": 390,
+    "height": 844,
+    "scrollWidth": 390,
+    "scrollHeight": 844,
+    "hasLogo": true,
+    "focusCount": 1,
+    "heading": "Cais Norte",
+    "errors": []
+  },
+  {
+    "file": "celular-episodios.html",
+    "width": 390,
+    "height": 844,
+    "scrollWidth": 390,
+    "scrollHeight": 844,
+    "hasLogo": true,
+    "focusCount": 1,
+    "heading": "Episódios",
+    "errors": []
+  },
+  {
     "file": "celular-inicio.html",
     "width": 390,
     "height": 844,
@@ -107,6 +140,28 @@
     "errors": []
   },
   {
+    "file": "computador-detalhes-filme.html",
+    "width": 1440,
+    "height": 900,
+    "scrollWidth": 1440,
+    "scrollHeight": 900,
+    "hasLogo": true,
+    "focusCount": 1,
+    "heading": "A Última Estação",
+    "errors": []
+  },
+  {
+    "file": "computador-detalhes-serie.html",
+    "width": 1440,
+    "height": 900,
+    "scrollWidth": 1440,
+    "scrollHeight": 900,
+    "hasLogo": true,
+    "focusCount": 1,
+    "heading": "Cais Norte",
+    "errors": []
+  },
+  {
     "file": "computador-downloads.html",
     "width": 1440,
     "height": 900,
@@ -115,6 +170,17 @@
     "hasLogo": true,
     "focusCount": 0,
     "heading": "Downloads",
+    "errors": []
+  },
+  {
+    "file": "computador-episodios.html",
+    "width": 1440,
+    "height": 900,
+    "scrollWidth": 1440,
+    "scrollHeight": 900,
+    "hasLogo": true,
+    "focusCount": 1,
+    "heading": "Episódios",
     "errors": []
   },
   {
@@ -346,6 +412,61 @@
     "errors": []
   },
   {
+    "file": "tv-detalhes-filme-ler-mais.html",
+    "width": 1280,
+    "height": 720,
+    "scrollWidth": 1280,
+    "scrollHeight": 720,
+    "hasLogo": true,
+    "focusCount": 1,
+    "heading": "A Última Estação",
+    "errors": []
+  },
+  {
+    "file": "tv-detalhes-filme.html",
+    "width": 1280,
+    "height": 720,
+    "scrollWidth": 1280,
+    "scrollHeight": 720,
+    "hasLogo": true,
+    "focusCount": 1,
+    "heading": "A Última Estação",
+    "errors": []
+  },
+  {
+    "file": "tv-detalhes-sem-sinopse.html",
+    "width": 1280,
+    "height": 720,
+    "scrollWidth": 1280,
+    "scrollHeight": 720,
+    "hasLogo": true,
+    "focusCount": 1,
+    "heading": "A Última Estação",
+    "errors": []
+  },
+  {
+    "file": "tv-detalhes-serie.html",
+    "width": 1280,
+    "height": 720,
+    "scrollWidth": 1280,
+    "scrollHeight": 720,
+    "hasLogo": true,
+    "focusCount": 1,
+    "heading": "Cais Norte",
+    "errors": []
+  },
+  {
+    "file": "tv-episodios.html",
+    "width": 1280,
+    "height": 720,
+    "scrollWidth": 1280,
+    "scrollHeight": 720,
+    "hasLogo": true,
+    "focusCount": 1,
+    "heading": "Episódios",
+    "errors": []
+  },
+  {
     "file": "tv-favoritos.html",
     "width": 1280,
     "height": 720,
@@ -453,6 +574,16 @@
     "errors": []
   },
   {
+    "file": "tv-player-pausado.html",
+    "width": 1280,
+    "height": 720,
+    "scrollWidth": 1280,
+    "scrollHeight": 720,
+    "hasLogo": false,
+    "focusCount": 0,
+    "errors": []
+  },
+  {
     "file": "tv-player-trocando.html",
     "width": 1280,
     "height": 720,
@@ -522,6 +653,33 @@
     "scrollHeight": 740,
     "viewport": 320,
     "visibleCards": 6,
+    "errors": []
+  },
+  {
+    "file": "celular-player-320-qa.png",
+    "width": 320,
+    "height": 740,
+    "scrollWidth": 320,
+    "scrollHeight": 740,
+    "viewport": 320,
+    "errors": []
+  },
+  {
+    "file": "celular-episodios-320-qa.png",
+    "width": 320,
+    "height": 740,
+    "scrollWidth": 320,
+    "scrollHeight": 740,
+    "viewport": 320,
+    "errors": []
+  },
+  {
+    "file": "celular-detalhes-filme-320-qa.png",
+    "width": 320,
+    "height": 740,
+    "scrollWidth": 320,
+    "scrollHeight": 740,
+    "viewport": 320,
     "errors": []
   }
 ]

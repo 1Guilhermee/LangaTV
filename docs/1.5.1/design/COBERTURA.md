@@ -65,11 +65,11 @@
 | 7.4 | Grade virtualizada (dezenas de milhares de itens) | tv-filmes; tv-series; tv-radios; tv-detalhe-episodios |
 | 7.5 | "Mostrar mais" (+36) | tv-filmes; tv-series; tv-radios; tv-detalhe-episodios |
 | 7.6 | Paginação / escolher pela letra | Catálogo Roku > escolher letra / próxima página |
-| 7.7 | Tela de detalhes (capa, ano, grupo, sinopse, Assistir/Ver episódios, Favoritar, Voltar) | tv-filmes; tv-series; tv-radios; tv-detalhe-episodios |
+| 7.7 | Tela de detalhes (capa, ano, grupo, sinopse, Assistir/Ver episódios, Favoritar, Voltar) | tv-detalhes-filme; tv-detalhes-serie; computador-detalhes-filme/serie; celular-detalhes-filme/serie; tv-detalhes-filme-ler-mais e tv-detalhes-sem-sinopse; Roku SceneGraph § Detalhe |
 | 7.8 | Assistir / Continuar / Desde o início | tv-filmes; tv-series; tv-radios; tv-detalhe-episodios |
-| 7.9 | Episódios separados por temporada ("Especiais" = temporada 0) | tv-filmes; tv-series; tv-radios; tv-detalhe-episodios |
-| 7.10 | Cartão de episódio com imagem real ou capa da série | tv-filmes; tv-series; tv-radios; tv-detalhe-episodios |
-| 7.11 | Voltar dos episódios para a série de origem | tv-filmes; tv-series; tv-radios; tv-detalhe-episodios |
+| 7.9 | Episódios separados por temporada ("Especiais" = temporada 0) | tv-episodios; computador-episodios; celular-episodios; Roku SceneGraph § Episódios |
+| 7.10 | Cartão de episódio com imagem real ou capa da série | tv-episodios; computador-episodios; celular-episodios; Roku SceneGraph § Episódios (meta nova para Roku: Poster real ou capa de reserva com E3); sinopse curta e painel integral do foco |
+| 7.11 | Voltar dos episódios para a série de origem | tv-episodios; computador-episodios; celular-episodios; Roku SceneGraph § Episódios |
 | 7.12 | Fileiras horizontais com setas ← → | tv-filmes; tv-series; tv-radios; tv-detalhe-episodios |
 | 8.1 | Favoritar / desfavoritar (detalhes, player) | tv-favoritos; tv-detalhe-episodios; tv-player; tv-inicio |
 | 8.2 | Favoritar pelo controle (tecla amarela/405) e clique direito | tv-favoritos; tv-detalhe-episodios; tv-player; tv-inicio |
@@ -87,8 +87,8 @@
 | 10.1 | Tocar HLS/MP4 (hls.js; AVPlay no Samsung; Video node no Roku) | tv-player; tv-detalhe-episodios |
 | 10.2 | Escolher fonte quando há várias ("Escolha uma fonte") | tv-player-fontes; computador-player-fontes; celular-player-fontes; Roku SceneGraph § Player; foco preso no painel, Voltar ao botão Fonte |
 | 10.3 | "Outra fonte" (próxima) e troca automática se falhar | tv-player-trocando; tv-player; Roku SceneGraph § Fontes; troca sem fechar player ou perder foco |
-| 10.4 | Voltar / avançar 10 s (botões e ← →) | tv-player-barra: ←/→ saltam 10 s só com barra focada; tv-player: ←/→ mudam botão; DESIGN.md § Player |
-| 10.5 | Pausar / continuar (OK, Espaço, teclas de mídia) | tv-player; tv-detalhe-episodios |
+| 10.4 | Voltar / avançar 10 s (botões e ← →) | tv-player-barra: ←/→ saltam 10 s só com barra focada; tv-player: ícones circulares com “10”, ←/→ mudam botão; DESIGN.md § Player |
+| 10.5 | Pausar / continuar (OK, Espaço, teclas de mídia) | tv-player com Pausar redondo central e foco inicial; tv-player-pausado com ícone Tocar; computador-player; celular-player |
 | 10.6 | Barra de posição, tempo decorrido/duração, "AO VIVO" | tv-player; tv-detalhe-episodios |
 | 10.7 | Controles somem após 4 s; 1ª seta/OK só revela | tv-player; DESIGN.md § Player: foco preservado, primeira tecla revela com último botão; abertura inicia em Pausar |
 | 10.8 | Tela cheia (com fallback WebKit e aviso) | Player > Tela cheia (somente web/Windows/celular) |

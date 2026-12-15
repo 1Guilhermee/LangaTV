@@ -85,19 +85,66 @@ def catalog(kind):
 def detail():
     return '<div style="display:grid;grid-template-columns:270px 1fr;grid-column-gap:28px"><div class="tile" style="width:270px;height:365px">'+tile(1).split('<div class="art')[1].split('</div><div class="meta">')[0].join([]) if False else '<div style="display:grid;grid-template-columns:270px 1fr;grid-column-gap:28px"><div style="width:270px;height:360px;background:#5b456b;padding:28px;font-size:34px;font-weight:700;line-height:1.05">CAIS<br>NORTE</div><div><span class="caps">Série da sua biblioteca</span><h1 style="margin:12px 0">Cais Norte</h1><p class="lead">2024 · Drama · 2 temporadas</p><p style="margin:22px 0;max-width:530px">Histórias que se cruzam em uma cidade à beira-mar. Sinopse ilustrativa para avaliação do layout.</p>'+button('Continuar',True,True)+button('Desde o início')+button('Favoritar')+'<div class="seg"><span class="on">Temporada 1</span><span>Temporada 2</span><span>Especiais</span></div>'+row('Episódio 1 · Chegada','42 min')+row('Episódio 2 · A travessia','39 min')+'</div></div>'
 
+def detail_new(kind='filme',state='normal'):
+    movie=kind=='filme'
+    title='A Última Estação' if movie else 'Cais Norte'
+    synopsis=('Uma viagem interrompida reúne passageiros que jamais pensaram dividir a mesma história. Ao longo de uma noite, pequenas escolhas mudam o destino de todos. Quando a última estação fecha, três desconhecidos descobrem que carregam pedaços de uma mesma lembrança. Para seguir viagem, terão de decidir o que vale a pena revelar e o que deve permanecer no passado.' if movie else 'Histórias de uma cidade à beira-mar se cruzam quando o antigo cais volta a funcionar. Uma família tenta reconstruir seus laços enquanto a cidade descobre o que ficou para trás. A reabertura traz visitantes, notícias esquecidas e uma promessa feita muitos anos antes. Cada episódio acompanha uma pessoa que encontra no cais um novo começo.')
+    if state=='missing':synopsis='Sinopse não informada pela lista.'
+    meta=('2025 · Drama · 1h 48min · Grupo: Filmes' if movie else '2024 · Drama · 2 temporadas · Grupo: Séries')
+    actions=button('Assistir',True,True)+button('Favoritar') if movie else button('Continuar',True,True)+button('Ver episódios')+button('Favoritar')
+    expanded='<div class="detail-expanded"><div class="detail-expanded-head"><h2>Sinopse completa</h2><span>Fechar</span></div><p>'+synopsis+'</p><p>O texto completo rola pelas setas. Voltar fecha este painel e devolve o foco a Ler mais.</p></div>' if state=='expanded' else ''
+    return '<div class="detail-new"><div class="detail-art '+('movie' if movie else 'series')+'"><span>'+title.upper().replace(' ','<br>',1)+'</span><small>Arte ilustrativa temporária</small></div><div class="detail-content"><span class="caps">'+('Filme' if movie else 'Série')+' · da sua lista</span><h1>'+title+'</h1><p class="detail-meta">'+meta+'</p><h2>Sinopse</h2><p class="detail-synopsis'+(' missing' if state=='missing' else '')+'">'+synopsis+'</p>'+('' if state=='missing' else '<span class="detail-more" role="button">Ler mais</span>')+'<div class="detail-actions">'+actions+'</div><p class="small">Os dados desta maquete são fictícios. Em uso, o texto vem da lista.</p></div>'+expanded+'</div>'
+
+EPISODE_SCENE = '<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="90" fill="#546a81"/><rect y="59" width="160" height="31" fill="#314f65"/><circle cx="118" cy="29" r="11" fill="#d7c99f"/><path d="M0 65 39 49 72 61 105 46 160 62V90H0Z" fill="#415966"/><path d="M8 57h98v4H8zM34 39h5v18h-5zm44-8h4v26h-4z" fill="#b8c6bf"/><path d="M15 72h135M25 78h84" stroke="#718995" stroke-width="2"/></svg>'
+EPISODES = [
+    ('E1','Chegada','42 min','Uma chegada muda a rotina do cais.',True,68),
+    ('E2','A travessia','39 min','Uma viagem curta revela uma pista.',False,0),
+    ('E3','Porto aberto','44 min','Velhas histórias voltam à superfície quando o cais reabre e uma antiga promessa precisa ser cumprida.',True,0),
+    ('E4','Noite de vento','41 min','O cais precisa tomar uma decisão.',True,0),
+]
+
+def episode_card(data,focus=False):
+    number,title,duration,summary,own,progress=data
+    picture=EPISODE_SCENE if own else '<span class="episode-cover-name">CAIS<br>NORTE</span><span class="episode-cover-number">'+number+'</span>'
+    image='<div class="episode-image '+('own' if own else 'fallback')+'" role="img" aria-label="'+('Ilustração provisória do episódio' if own else 'Capa da série usada como reserva')+'">'+picture+('<div class="episode-progress"><i style="width:'+str(progress)+'%"></i></div>' if progress else '')+'</div>'
+    return '<div class="episode-card'+(' focus' if focus else '')+'" role="button" aria-label="'+number+' '+title+', '+duration+'">'+image+'<div class="episode-copy"><div class="episode-title"><span>'+number+'</span><strong>'+title+'</strong></div><p>'+summary+'</p><span class="episode-duration">'+duration+(' · Continuar' if progress else '')+'</span></div><span class="episode-play" aria-hidden="true">▶</span></div>'
+
+def episodes():
+    seasons='<div class="episode-seasons" aria-label="Temporadas"><span class="on">Temporada 1</span><span>Temporada 2</span><span>Especiais</span></div>'
+    panel='<aside class="episode-focus-panel"><span class="caps">Em foco · Temporada 1</span><h2>E3 · Porto aberto</h2><p>Velhas histórias voltam à superfície quando o cais reabre. Uma conversa ao amanhecer muda o rumo da família e leva o grupo a revisitar uma promessa antiga.</p><span>44 min</span><p class="small">OK assiste. Voltar retorna à série.</p></aside>'
+    cards=''.join(episode_card(item,i==2)+(panel.replace('episode-focus-panel','episode-focus-panel mobile-only') if i==2 else '') for i,item in enumerate(EPISODES))
+    return '<div class="episodes-page"><div class="episodes-heading"><span class="caps">Cais Norte · Série da sua biblioteca</span><h1>Episódios</h1><p class="lead">Escolha um capítulo para assistir.</p></div>'+seasons+'<div class="episode-layout"><div class="episode-list">'+cards+'</div>'+panel+'</div><p class="small episodes-note">Títulos, sinopses e imagens ilustrativos; a fonte informa os dados reais quando disponíveis.</p></div>'
+
+PLAYER_ICONS = {
+ 'close':'<path d="M18 6 6 18M6 6l12 12"/>',
+ 'star':'<path d="m12 2 3.1 6.3 7 1-5 4.9 1.2 7-6.3-3.3-6.3 3.3 1.2-7-5-4.9 7-1z"/>',
+ 'pause':'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
+ 'play':'<path d="m8 5 11 7-11 7z" fill="currentColor" stroke="none"/>',
+ 'back10':'<path d="M6 8H2V4M2 8a10 10 0 1 1-.3 8"/><text x="12" y="16" text-anchor="middle" stroke="none" fill="currentColor" font-size="9" font-weight="700">10</text>',
+ 'forward10':'<path d="M18 8h4V4M22 8a10 10 0 1 0 .3 8"/><text x="12" y="16" text-anchor="middle" stroke="none" fill="currentColor" font-size="9" font-weight="700">10</text>',
+ 'source':'<path d="M4 7h12v10H4zM8 4h12v10M12 1h10v10"/>',
+ 'nextsource':'<path d="m4 5 8 7-8 7zM13 5l8 7-8 7z"/>',
+ 'captions':'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 11h5M6 15h7M15 11h3M16 15h2"/>',
+}
+
+def player_action(icon,label,focus=False,disabled=False,large=False):
+    cls='player-action'+(' focus' if focus else '')+(' disabled' if disabled else '')+(' large' if large else '')
+    attr=' aria-disabled="true"' if disabled else ''
+    svg=f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{PLAYER_ICONS[icon]}</svg>'
+    return f'<span class="{cls}" role="button" aria-label="{label}"{attr}>{svg}<span class="player-label">{label}</span></span>'
+
 def player(mode='normal', device='tv'):
     one = mode=='one'
     focus_play = ' focus' if mode in ('normal','one') else ''
     focus_source = ' focus' if mode=='switching' else ''
-    controls = '<div class="player-controls line-buttons"><span>Voltar 10 segundos</span><span class="play-control'+focus_play+'">Pausar</span><span>Avançar 10 segundos</span><span class="source-control'+(' disabled' if one else focus_source)+'">'+('1 fonte' if one else 'Fonte · 1 de 3')+'</span><span'+(' class="disabled"' if one else '')+'>Outra fonte</span><span>Legendas</span></div>'
+    controls = '<div class="player-controls line-buttons">'+player_action('back10','Voltar 10 segundos')+player_action('play' if mode=='paused' else 'pause','Tocar' if mode=='paused' else 'Pausar',bool(focus_play),large=True)+player_action('forward10','Avançar 10 segundos')+player_action('source','1 fonte disponível' if one else 'Fonte 1 de 3',bool(focus_source),one)+player_action('nextsource','Outra fonte',disabled=one)+player_action('captions','Legendas')+'</div>'
     instruction = {'tv':'Selecione com OK. Voltar fecha a lista.','computador':'Clique ou pressione Enter para escolher.','celular':'Toque na fonte para escolher.'}[device]
     sources = '<div class="source-dialog"><div class="source-dialog-head"><span>Trocar fonte</span><span class="source-close">Fechar</span><h2>Escolha uma fonte</h2><p>'+instruction+'</p></div><div class="source-row selected"><strong>Fonte 1 · Lista Principal</strong><span>Atual · em reprodução</span></div><div class="source-row focus"><strong>Fonte 2 · Catálogo extra</strong><span>Disponível</span></div><div class="source-row"><strong>Fonte 3</strong><span>Disponível</span></div></div>'
     error = '<div class="player-error"><span class="caps">Reprodução interrompida</span><h2>Nenhuma fonte compatível respondeu.</h2><p>Você pode tentar a próxima ou escolher uma fonte da lista.</p><div class="error-actions"><span class="focus">Tentar outra fonte</span><span>Escolher fonte</span></div></div>'
-    hint = '←/→: saltar 10 segundos · ↑: topo · ↓: botões · OK: pausar' if mode=='timeline' else '←/→: mudar de botão · ↑: barra de tempo · OK: acionar'
-    top = '<div class="player-topline line-top"><span class="player-close">← Fechar</span><div class="player-now"><strong>Cais Norte · Episódio 3</strong><span>Fonte 1 · Lista Principal</span></div><span class="player-fav">☆ Favoritar</span></div>'
+    top = '<div class="player-topline line-top"><div class="player-now"><strong>Cais Norte · Episódio 3</strong><span>Série · Temporada 1</span></div><div class="player-topactions">'+player_action('star','Favoritar')+player_action('close','Fechar player')+'</div></div>'
     timeline = '<div class="player-time-row line-time"><span>18:22</span><div class="player-timeline'+(' focus' if mode=='timeline' else '')+'"><div class="player-progress"><i></i></div><span class="time-thumb"></span>'+('<span class="time-bubble">18:22</span>' if mode=='timeline' else '')+'</div><span>42:00</span></div>'
     toast = '<div class="player-toast">Trocando para Fonte 2…</div>' if mode=='switching' else ''
-    return '<div class="player-stage">'+top+'<div class="player-mark">▷</div><div class="player-hud">'+timeline+controls+'<div class="player-hud-foot">'+hint+'</div></div>'+toast+ (sources if mode=='sources' else error if mode=='error' else '')+'</div>'
+    return '<div class="player-stage">'+top+'<div class="player-hud">'+timeline+controls+'</div>'+toast+ (sources if mode=='sources' else error if mode=='error' else '')+'</div>'
 
 SEARCH_TYPES = ['Todos','Canais','Filmes','Séries','Animes','Doramas','Rádios']
 SEARCH_RESULTS = [
@@ -168,10 +215,16 @@ SCREENS={
  'tv-ao-vivo':('Ao vivo',live(),'Ao vivo'),'tv-guia':('Guia de TV',live(True),'Ao vivo'),
  'tv-filmes':('Filmes',catalog('filmes'),'Filmes'),'tv-series':('Séries',catalog('series'),'Séries'),
  'tv-radios':('Rádios',catalog('radios'),'Rádios'),'tv-favoritos':('Favoritos',catalog('favoritos'),'Favoritos'),
- 'tv-detalhe-episodios':('Detalhe e episódios',detail(),'Séries'),'tv-player':('Player',player(),None),
+ 'tv-detalhe-episodios':('Detalhe e episódios',detail_new('serie'),'Séries'),'tv-player':('Player',player(),None),
+ 'tv-episodios':('Episódios',episodes(),'Séries'),
+ 'tv-detalhes-filme':('Detalhes do filme',detail_new('filme'),'Filmes'),
+ 'tv-detalhes-serie':('Detalhes da série',detail_new('serie'),'Séries'),
+ 'tv-detalhes-filme-ler-mais':('Sinopse completa',detail_new('filme','expanded'),'Filmes'),
+ 'tv-detalhes-sem-sinopse':('Sem sinopse',detail_new('filme','missing'),'Filmes'),
  'tv-player-fontes':('Escolha uma fonte',player('sources'),None),
  'tv-player-barra':('Barra de tempo com foco',player('timeline'),None),
  'tv-player-trocando':('Troca de fonte',player('switching'),None),
+ 'tv-player-pausado':('Player pausado',player('paused'),None),
  'tv-player-erro':('Erro de reprodução',player('error'),None),
  'tv-player-uma-fonte':('Uma fonte disponível',player('one'),None),
  'tv-busca-teclado':('Busca e teclado',search(),'Busca'),'tv-minhas-listas':('Minhas listas',lists(),'Minhas listas'),
@@ -191,6 +244,9 @@ SCREENS={
  'computador-listas':('Minhas listas',lists(),'Minhas listas'),
  'computador-downloads':('Downloads',downloads(),'Downloads'),
  'computador-perfis':('Perfis',profile(),None),
+ 'computador-episodios':('Episódios',episodes(),'Séries'),
+ 'computador-detalhes-filme':('Detalhes do filme',detail_new('filme'),'Filmes'),
+ 'computador-detalhes-serie':('Detalhes da série',detail_new('serie'),'Séries'),
  'computador-player':('Player',player(device='computador'),None),
  'computador-player-fontes':('Escolha uma fonte',player('sources','computador'),None),
  'computador-player-erro':('Erro de reprodução',player('error','computador'),None),
@@ -200,6 +256,9 @@ SCREENS={
  'celular-busca':('Busca',search_mobile(),'Busca'),
  'tablet-busca':('Busca',search('tablet'),'Busca'),
  'celular-perfis':('Perfis',profile(),None),
+ 'celular-episodios':('Episódios',episodes(),'Séries'),
+ 'celular-detalhes-filme':('Detalhes do filme',detail_new('filme'),'Filmes'),
+ 'celular-detalhes-serie':('Detalhes da série',detail_new('serie'),'Séries'),
  'celular-player':('Player',player(device='celular'),None),
  'celular-player-fontes':('Escolha uma fonte',player('sources','celular'),None),
  'celular-player-erro':('Erro de reprodução',player('error','celular'),None),
