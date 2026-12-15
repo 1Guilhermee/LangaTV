@@ -118,3 +118,56 @@ test('APK: falha em /api/parental mantém o filtro infantil, avisa com código e
  await page.waitForFunction(()=>window.langaSafetyError()==='',null,{timeout:10000});assert.ok(calls>=2);
  assert.equal(await page.evaluate(()=>window.langaSafetyAllow({type:'series',name:'Livre',group:'Drama'})),true,'liberado depois da resposta');
  }finally{await context.close();}});
+// 1.5.2: séries salvas sem letra, parte, extra e número da lista (formato 1.5.0 e 1.5.1) se corrigem sozinhas.
+Object.assign(VOD,{'/v4/indice.txt':VOD['/v2/indice.txt'],'/v4/series-#.txt':VOD['/v2/series-#.txt'],'/v4/series-#-0.txt':VOD['/v2/series-#-0.txt'],'/v4/series-S.txt':VOD['/vod/series-S.txt'],'/v4/series-S-0.txt':VOD['/vod/series-S-0.txt'],'/v4/redeflix/links-animes.txt':'@Anime Teste\t2019\t5\n1\t1\tleg\t0:an1\tAbertura\n1\t2\tleg\t0:an2\tSegunda\n'});
+const OLD={'1.5.0':i=>{delete i.saimo;delete i.sourceId;},'1.5.1':i=>{i.saimo={count:i.saimo&&i.saimo.count||0};delete i.sourceId;},'parte-velha':i=>{i.saimo=Object.assign({},i.saimo,{chunk:9});}};
+// Regrava a lista salva no aparelho como uma versão antiga deixaria e devolve as séries salvas.
+async function oldFormat(page,mode){return page.evaluate(async([mode,code])=>{const strip=eval(code),all=await LangaSources.sources(),out=[];const db=await new Promise((ok,no)=>{const r=indexedDB.open('LangaTV-sources',1);r.onsuccess=()=>ok(r.result);r.onerror=no;});
+ for(const s of all){for(const i of s.items||[])if(i.type==='series'){strip(i);out.push(JSON.parse(JSON.stringify(i)));}await new Promise((ok,no)=>{const tx=db.transaction('sources','readwrite');tx.objectStore('sources').put(s);tx.oncomplete=ok;tx.onerror=no;});}db.close();return out;},[mode,String(OLD[mode])]);}
+const complete=page=>page.evaluate(async()=>(await LangaSources.sources()).every(s=>(s.items||[]).filter(i=>i.type==='series').every(i=>i.sourceId===s.id&&i.saimo&&(i.saimo.extra||i.saimo.letter&&/^\d+$/.test(String(i.saimo.chunk))))));
+
+for(const mode of ['1.5.0','1.5.1'])test('1.5.2: séries salvas no formato '+mode+' sem letra, parte, extra e lista abrem episódios (série, #, anime)',async()=>{const {context,page}=await tv();try{
+ await page.evaluate(()=>LangaSources.connect({type:'saimo-vod',url:'https://example.com/v4/',name:'Lista'}));const saved=await oldFormat(page,mode);assert.equal(saved.length,3);
+ for(const [name,first,count] of [['Série Exemplo','Piloto',2],['24 Horas','Um',2],['Anime Teste','Abertura',2]]){const item=saved.find(i=>i.name===name);
+  const said=await page.evaluate(i=>{const out=[],orig=text;text=function(m){out.push(m);return orig.apply(this,arguments);};startItem(i);return new Promise(r=>setTimeout(()=>{text=orig;r(out);},50));},item);
+  assert.ok(said.includes('Carregando episódios…'),'mostra Carregando episódios…');
+  const shown=await episodesShown(page);assert.equal(shown.count,count,name);assert.match(shown.text,new RegExp(first));assert.doesNotMatch(shown.text,/\(E\d\)/);
+  if(name==='Série Exemplo'&&mode==='1.5.0'&&process.env.LANGA_SHOT_OLD)await page.waitForTimeout(4000),await page.screenshot({path:process.env.LANGA_SHOT_OLD});
+  await page.evaluate(()=>navigate('series'));}
+ assert.equal(await complete(page),true,'item salvo atualizado com letra, parte, extra e lista');
+ }finally{await context.close();}});
+for(const status of [404,500])test('1.5.2: arquivo de episódios falha ('+status+') na primeira busca e a segunda tentativa recupera',async()=>{const {context,page}=await tv();try{
+ await page.evaluate(()=>LangaSources.connect({type:'saimo-vod',url:'https://example.com/v4/',name:'Lista'}));
+ let saved;if(status===404)saved=(await oldFormat(page,'parte-velha')).find(i=>i.name==='Série Exemplo');
+ else{saved=await page.evaluate(async()=>(await LangaSources.sources())[0].items.find(i=>i.name==='Série Exemplo'));let n=0;await context.route('https://example.com/v4/series-S-0.txt',route=>++n===1?route.fulfill({status:500,headers:{'access-control-allow-origin':'*'},body:''}):route.fallback());}
+ await page.evaluate(i=>startItem(i),saved);const shown=await episodesShown(page);assert.equal(shown.count,2);assert.match(shown.text,/Piloto/);
+ }finally{await context.close();}});
+test('1.5.2: se a segunda tentativa também falha, mostra o código E1–E5 com a linha de diagnóstico',async()=>{const {context,page}=await tv();try{
+ await page.evaluate(()=>LangaSources.connect({type:'saimo-vod',url:'https://example.com/v4/',name:'Lista'}));const saved=(await oldFormat(page,'1.5.0')).find(i=>i.name==='Série Exemplo');
+ await context.route('https://example.com/v4/series-S-0.txt',route=>route.fulfill({status:500,headers:{'access-control-allow-origin':'*'},body:''}));
+ const msg=await page.evaluate(async i=>{const said=[],orig=text;text=function(m){said.push(m);return orig.apply(this,arguments);};await startItem(i);text=orig;return said[said.length-1];},saved);
+ assert.match(msg,/\(E2\)\nE2 · HTTP 500 · .* · \[D\] · v\d+\.\d+\.\d+$/);
+ }finally{await context.close();}});
+test('1.5.2: migração na primeira abertura corrige em segundo plano, roda uma vez e preserva favoritos, progresso e perfis',async()=>{const {context,page}=await tv();try{
+ await page.evaluate(()=>LangaSources.connect({type:'saimo-vod',url:'https://example.com/v4/',name:'Lista'}));await oldFormat(page,'1.5.0');
+ const keep=await page.evaluate(()=>{const v={'langa-tv-favorites':JSON.stringify(['a','b']),'langa-tv-saved':JSON.stringify({a:{time:42}}),'langa-profiles-v1':JSON.stringify({active:'p',profiles:[{id:'p',name:'Ana'}]})};for(const k in v)localStorage.setItem(k,v[k]);localStorage.removeItem('langa-b-saimo-fields-1');return v;});
+ // Primeira abertura com o índice fora do ar: não marca, não apaga nada e tenta de novo na próxima.
+ let fail=true;await context.route('https://example.com/v4/indice.txt',route=>fail?route.fulfill({status:500,headers:{'access-control-allow-origin':'*'},body:''}):route.fallback());
+ assert.equal(await page.evaluate(()=>LangaSources.migrate()),false);assert.equal(await page.evaluate(()=>localStorage.getItem('langa-b-saimo-fields-1')),null);
+ assert.equal(await page.evaluate(async()=>(await LangaSources.sources())[0].items.length),3,'nada apagado');
+ fail=false;await page.reload();await page.waitForFunction(()=>localStorage.getItem('langa-b-saimo-fields-1')==='ok',null,{timeout:20000});
+ assert.equal(await complete(page),true);
+ const after=await page.evaluate(k=>Object.fromEntries(k.map(x=>[x,localStorage.getItem(x)])),Object.keys(keep));assert.equal(after['langa-tv-favorites'],keep['langa-tv-favorites']);assert.equal(after['langa-tv-saved'],keep['langa-tv-saved']);const prof=JSON.parse(after['langa-profiles-v1']);assert.equal(prof.active,'p');assert.ok(prof.profiles.some(p=>p.id==='p'&&p.name==='Ana'),'perfil mantido');
+ assert.equal(await page.evaluate(async()=>(await LangaSources.sources())[0].items.length),3);
+ assert.equal(await page.evaluate(()=>LangaSources.migrate()),false,'não roda de novo');
+ }finally{await context.close();}});
+test('APK: autocorreção usa /api/source-fetch e grava a lista corrigida no servidor do aparelho',async()=>{const {context,page}=await tv();try{
+ let mem=[],proxied=0;await context.route('**/api/user-sources**',route=>{const r=route.request(),u=new URL(r.url());if(r.method()==='POST'){const id=u.searchParams.get('id');mem=mem.filter(s=>s.id!==id);if(u.searchParams.get('remove')!=='1')mem.push(JSON.parse(r.postData()));return route.fulfill({status:200,contentType:'application/json',body:'{"ok":true}'});}return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(mem)});});
+ await context.route('**/api/source-fetch**',route=>{proxied++;const body=reply(new URL(route.request().url()).searchParams.get('url'));return body===null?route.fulfill({status:502,contentType:'application/json',body:'{"error":"HTTP 404","kind":"IOException","upstream":404}'}):route.fulfill({status:200,contentType:'text/plain; charset=utf-8',body});});
+ await context.route('**/api/parental',route=>route.fulfill({status:200,contentType:'application/json',body:'{"configured":false,"unlocked":false,"kids":false}'}));
+ await page.addInitScript(()=>{window.LANGA_ANDROID_TV=true;});await page.reload();await page.waitForFunction(()=>window.LangaSources&&typeof startItem==='function');
+ await page.evaluate(()=>LangaSources.connect({type:'saimo-vod',url:'https://example.com/v4/',name:'Lista'}));
+ for(const s of mem)for(const i of s.items)if(i.type==='series')OLD['1.5.0'](i);const saved=mem[0].items.find(i=>i.name==='24 Horas');
+ await page.evaluate(i=>startItem(i),saved);const shown=await episodesShown(page);assert.equal(shown.count,2);assert.ok(proxied>0);
+ assert.equal(mem[0].items.find(i=>i.name==='24 Horas').saimo.letter,'#','lista do aparelho atualizada');
+ }finally{await context.close();}});
