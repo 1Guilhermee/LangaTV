@@ -27,3 +27,8 @@ samsung/data/*
 webos/data/*
 !webos/data/manifest.json
 
+
+# Assinatura Samsung local (gerada ao assinar, nunca versionar)
+samsung/author-signature.xml
+samsung/signature1.xml
+samsung/.manifest.tmp
