@@ -15,7 +15,7 @@ const XT={
  get_series_categories:[{category_id:'1',category_name:'Drama'}],
  get_series:[{series_id:7,name:'Série Xtream',category_id:'1',cover:'https://example.com/img/x.jpg',year:'2021'}],
  get_series_info:{episodes:{'1':[{id:'71',episode_num:1,season:1,title:'Começo',container_extension:'mp4',info:{movie_image:'https://example.com/img/x1.jpg',plot:'Sinopse fictícia do primeiro episódio.'}}]}}};
-function reply(url){const u=new URL(url);if(u.hostname!=='example.com')return null;if(u.pathname==='/xt/player_api.php'){const a=u.searchParams.get('action');return a in XT?JSON.stringify(XT[a]):null;}return Object.hasOwn(VOD,u.pathname)?VOD[u.pathname]:null;}
+function reply(url){const u=new URL(url);if(u.hostname!=='example.com')return null;if(u.pathname==='/xt/player_api.php'){const a=u.searchParams.get('action');return a in XT?JSON.stringify(XT[a]):null;}const p=decodeURIComponent(u.pathname);return Object.hasOwn(VOD,p)?VOD[p]:null;}
 let server,base,browser;
 before(async()=>{server=http.createServer((q,r)=>{const p=decodeURIComponent(new URL(q.url,'http://x').pathname),f=path.join(root,p);if(!f.startsWith(path.join(root,'samsung'))||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':{'.html':'text/html','.js':'text/javascript','.css':'text/css'}[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r);});await new Promise(ok=>server.listen(0,'127.0.0.1',ok));base='http://127.0.0.1:'+server.address().port;browser=await chromium.launch();});
 after(async()=>{if(browser)await browser.close();if(server)server.close();});
@@ -55,6 +55,23 @@ test('TV: série Xtream salva com número antigo mostra episódios com sinopse; 
  const r=await page.evaluate(async()=>{const x=await LangaSources.connect({type:'xtream',name:'X',server:'https://example.com/xt',username:'demo',password:'demo'});const saved=JSON.parse(JSON.stringify(x.items.find(i=>i.type==='series')));await LangaSources.remove(x.id);await LangaSources.connect({type:'xtream',name:'X2',server:'https://example.com/xt',username:'demo',password:'demo'});
   const m=await LangaSources.connect({type:'m3u',name:'M',url:'https://example.com/m3u/lista.m3u'});const movie=Object.assign({},m.items[0],{id:'velho',sourceId:'user-velho'});const found=await LangaSources.resolve(movie);await startItem(saved);return{m3u:!!found&&found.item.name==='Filme Exemplo'&&found.source.id===m.id};});
  assert.equal(r.m3u,true);const shown=await episodesShown(page);assert.equal(shown.count,1);assert.match(shown.text,/Começo/);assert.match(shown.html,/example\.com\/img\/x1\.jpg/);assert.match(shown.text,/Sinopse fictícia do primeiro episódio\./);
+ }finally{await context.close();}});
+// Caminho do usuário: Minhas listas > URL com o teclado da tela, os dois endereços, Séries > título > Ver episódios com OK do controle.
+Object.assign(VOD,{'/v2/indice.txt':'base: 0 https://example.com/midia/\n#\t0\t1\nS\t0\t1\n','/v2/series-#.txt':'24 Horas\t2001\t0\t2\n','/v2/series-#-0.txt':'@24 Horas\t2001\n1\t1\tdub\t0:a1\tUm\n1\t2\tdub\t0:a2\tDois\n','/v2/series-S.txt':VOD['/vod/series-S.txt'],'/v2/series-S-0.txt':VOD['/vod/series-S-0.txt'],'/canais/catalogo.txt':'canal: Canal Um\nfonte: https://example.com/midia/c1.m3u8\n'});
+test('TV: lista adicionada pela tela URL abre episódios pelo controle (letra # e letra comum)',async()=>{const {context,page}=await tv();try{
+ await page.waitForTimeout(3000);await page.evaluate(()=>window.langaOpenSources('url'));await page.waitForTimeout(300);
+ for(const [label,value] of [['Canais','https://example.com/canais/'],['Filmes','https://example.com/v2/']]){
+  await page.locator('#source-panel label',{hasText:label}).locator('button').click();
+  await page.evaluate(value=>{const keys=()=>Array.from(document.querySelectorAll('#source-panel .source-keyboard button')),press=t=>Array.from(document.querySelectorAll('#source-panel button')).find(b=>b.textContent===t).click();for(const ch of value){let k=keys().find(b=>b.textContent===ch);if(!k){press('Maiúsculas / minúsculas');k=keys().find(b=>b.textContent===ch);}k.click();}press('Concluir');},value);}
+ await page.locator('#source-panel button[type=submit]').click();
+ await page.waitForFunction(()=>document.querySelectorAll('#source-panel .source-row').length===2,null,{timeout:15000}).catch(async e=>{throw Error(await page.evaluate(()=>document.querySelector('#source-panel').innerText.replace(/\s+/g,' ')));});
+ await page.evaluate(()=>{window.langaSourcesClose();navigate('series');});
+ for(const [name,first] of [['24 Horas','Um'],['Série Exemplo','Piloto']]){
+  await page.waitForFunction(n=>Array.from(document.querySelectorAll('[data-item-id]')).some(t=>t.textContent.indexOf(n)>=0),name);
+  await page.evaluate(n=>Array.from(document.querySelectorAll('[data-item-id]')).find(t=>t.textContent.indexOf(n)>=0).focus(),name);await page.keyboard.press('Enter');
+  await page.waitForFunction(()=>document.activeElement&&document.activeElement.id==='details-watch');await page.keyboard.press('Enter');
+  const shown=await episodesShown(page);assert.equal(shown.count,2,name);assert.match(shown.text,new RegExp(first));
+  await page.evaluate(()=>navigate('series'));}
  }finally{await context.close();}});
 // Mensagens por etapa, sem endereço: E1 índice, E2 arquivo da série, E3 leitura, E4 acesso bloqueado (E5 tempo esgotado fica no source-store).
 function worker(handler){let result;const ctx={URL,console,TextDecoder,postMessage:v=>result=v,fetch:async url=>handler(String(url))};ctx.self=ctx;ctx.globalThis=ctx;vm.createContext(ctx);ctx.importScripts=(...n)=>n.forEach(f=>vm.runInContext(fs.readFileSync(path.join(root,'samsung',f),'utf8'),ctx));vm.runInContext(fs.readFileSync(path.join(root,'public/source-worker.js'),'utf8'),ctx);return async data=>{result=null;await ctx.onmessage({data});return result;};}
