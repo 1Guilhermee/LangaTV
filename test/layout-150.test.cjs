@@ -26,4 +26,6 @@ test('Layout 1.5.0: CSS compatível com TVs antigas e JS em ES5',()=>{
  assert.deepEqual([...appTabs[1].matchAll(/\['([^']+)','([^']+)'\]/g)].map(m=>m[1]),['home','movie','search','live','favorites','more']);
  assert.ok(/activeMobile=query\?'search':\['home','movie','live','favorites'\]\.includes\(page\)\?page:'more'/.test(appJs),'activeMobile deve reconhecer movie');
  assert.ok(css.includes('.shell-web .shell,.shell-desktop .shell{margin-left:0!important'),'shell sem margem lateral no celular deitado');
+ assert.ok(css.includes('.shell-desktop.cinema-menu-open #sidebar'),'menu do app deve abrir no celular deitado');
+ assert.ok(css.includes('@media (min-width:720px) and (min-height:481px){.ly-more{display:none!important}}'),'folha Mais não pode ficar escondida no celular deitado');
 });

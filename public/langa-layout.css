@@ -63,6 +63,12 @@ body.shell-desktop,body.shell-web,body.shell-tv{background:var(--lt-bg);color:va
  .shell-web #sidebar{display:none}
  .shell-web .shell,.shell-desktop .shell{margin-left:0!important;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
  .shell-desktop #sidebar{display:none}
+ .shell-desktop.cinema-menu-open #sidebar,.shell-desktop #sidebar.nav-open{display:flex!important;flex-direction:column;position:fixed;top:56px;bottom:calc(64px + env(safe-area-inset-bottom));left:0;max-height:none;width:250px;padding:14px;overflow:auto;background:var(--lt-s1);box-shadow:20px 0 60px rgba(0,0,0,.55);z-index:50}
+ .shell-desktop.cinema-menu-open #sidebar .brand,.shell-desktop #sidebar.nav-open .brand{display:none}
+ .shell-desktop.cinema-menu-open #sidebar .sidebar-bottom,.shell-desktop #sidebar.nav-open .sidebar-bottom{display:block!important}
+ .shell-desktop.cinema-menu-open #sidebar .nav-link,.shell-desktop #sidebar.nav-open .nav-link,.shell-desktop.cinema-menu-open #sidebar .sidebar-bottom button,.shell-desktop #sidebar.nav-open .sidebar-bottom button{display:flex!important;justify-content:flex-start!important;align-items:center;width:100%;padding:10px 14px!important;font-size:15px!important;line-height:1.2;white-space:nowrap}
+ .shell-desktop.cinema-menu-open #sidebar .nav-link .icon,.shell-desktop #sidebar.nav-open .nav-link .icon{margin-right:12px!important}
+ .shell-desktop.cinema-menu-open #sidebar #navigation,.shell-desktop #sidebar.nav-open #navigation{display:flex;flex-direction:column;overflow:visible!important}
  .shell-desktop #mobileNav{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--lt-s1);border-top:1px solid var(--lt-line);padding:6px calc(4px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left))}
  .shell-desktop #mobileNav button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:52px;padding:4px 1px;background:transparent;border:0;color:var(--lt-tx3);font:500 11px/1.1 var(--ly-f-ui);white-space:nowrap;cursor:pointer}
  .shell-desktop #mobileNav .icon{display:block;line-height:0;margin-bottom:4px}
@@ -96,6 +102,8 @@ body.shell-desktop,body.shell-web,body.shell-tv{background:var(--lt-bg);color:va
  .shell-web .shell{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
  .ly-tabbar button,.shell-desktop #mobileNav button{min-height:46px}
  .shell-desktop .shell{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+ .shell-desktop.cinema-menu-open #sidebar,.shell-desktop #sidebar.nav-open{bottom:calc(58px + env(safe-area-inset-bottom))}
+ .ly-more{bottom:calc(58px + env(safe-area-inset-bottom))}
 }
 /* trilho de ícones entre 720 e 959 px */
 @media (min-width:720px) and (max-width:959px) and (min-height:481px){
@@ -239,7 +247,7 @@ body.shell-tv #tv-top #tv-profile:focus{outline:none!important;box-shadow:0 0 0 
 .ly-more-list span{flex:1}
 .ly-more-list .ly-chev{width:18px;height:18px;fill:none;stroke:var(--lt-tx3);stroke-width:2}
 .ly-more-note{font:400 13px/1.4 var(--ly-f-ui);color:var(--lt-tx3);margin-top:16px}
-@media (min-width:720px){.ly-more{display:none!important}}
+@media (min-width:720px) and (min-height:481px){.ly-more{display:none!important}}
 /* TV: menu com ícone + nome sempre visível (o trilho só de ícones confundia no controle remoto) */
 .shell-tv{--ly-rail:280px}
 .shell-tv #tv-sidebar #nav button,.shell-tv #tv-settings{width:100%;min-height:64px;padding:0 20px;justify-content:flex-start;font-size:22px}

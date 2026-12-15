@@ -1,7 +1,7 @@
 'use strict';
 const $ = selector => document.querySelector(selector);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const paths = {support:"M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z",more:'M4 12h.1 M12 12h.1 M20 12h.1',
+const paths = {support:"M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z",more:'M3.5 12a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0 M10.5 12a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0 M17.5 12a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0',
  home:'m3 10 9-7 9 7v11h-6v-7H9v7H3z', live:'M3 6h18v14H3z M8 2l4 4 4-4 M8 10h8 M8 14h5', movie:'M3 4h18v16H3z M3 9h18 M7 4v5 M12 4v5 M17 4v5 M10 13l5 2-5 3z', series:'M6 3h15v14H6z M3 7v14h14 M11 7l5 3-5 3z', radio:'M3 8h18v13H3z M5 8l13-5 M7 14a2 2 0 1 0 0 .1 M14 12h4 M14 16h4', favorites:'m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z', guide:'M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18 M7 14h3 M14 14h3 M7 17h3', lists:'M4 5h12 M4 10h12 M4 15h7 M17 13v8 M13 17h8', settings:'M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1z M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8', search:'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14 M15 15l6 6', play:'m8 4 12 8-12 8z', clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 7v5l3 2', devices:'M2 4h16v12H2z M7 20h6 M10 16v4 M19 9h4v12h-4z'
 };
 const icon = name => `<span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${paths[name] || paths.movie}"/></svg></span>`;
