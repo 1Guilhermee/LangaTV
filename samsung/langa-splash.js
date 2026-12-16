@@ -13,8 +13,10 @@
       try { list[i](); } catch (e) {}
     }
   }
+  var layer = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-11 0 740 256" focusable="false" aria-hidden="true" class="';
   var artwork =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-11 0 740 256" focusable="false" aria-hidden="true">' +
+    '<div class="langa-logo">' +
+    layer + 'langa-mark-layer">' +
     '<g class="langa-mark">' +
       '<rect class="langa-tile" width="256" height="256" rx="56" fill="#15181d"/>' +
       '<path class="langa-fill" d="M56 48h48v112h96v48H56z" fill="#7ea1ff"/>' +
@@ -22,8 +24,11 @@
       '<path class="langa-play-fill" d="M152 40l64 36-64 36z" fill="#7ea1ff"/>' +
       '<path class="langa-play-outline" d="M152 40l64 36-64 36z" fill="none" stroke="#a5beff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
     '</g>' +
+    '</svg>' +
+    layer + 'langa-word-layer">' +
     '<g class="langa-word"><text x="288" y="168" textLength="430" lengthAdjust="spacingAndGlyphs" font-family="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif" font-size="112" font-weight="700" letter-spacing="-2.5" fill="#edeff2">Langa<tspan font-weight="350" fill="#7ea1ff">TV</tspan></text></g>' +
-    '</svg>';
+    '</svg>' +
+    '</div>';
 
   function mount(options) {
     if (started) return false;

@@ -137,10 +137,11 @@ test('Palavra LangaTV cabe inteira no viewBox e fica centralizada em celular ret
     try {
       await page.goto(app.url, { waitUntil: 'domcontentloaded' });
       await page.locator(overlay).waitFor();
-      const metrics = await page.locator(overlay + ' svg').evaluate(svg => {
+      const metrics = await page.locator(overlay + ' .langa-logo').evaluate(logo => {
+        const svg = logo.querySelector('svg');
         const vb = svg.viewBox.baseVal;
-        const word = svg.querySelector('.langa-word').getBBox();
-        const rect = svg.getBoundingClientRect();
+        const word = logo.querySelector('.langa-word').getBBox();
+        const rect = logo.getBoundingClientRect();
         return {
           vbWidth: vb.width,
           vbHeight: vb.height,
@@ -174,10 +175,10 @@ test('Logo completa (ladrilho + palavra) fica no centro óptico do viewBox', asy
   try {
     await page.goto(app.url, { waitUntil: 'domcontentloaded' });
     await page.locator(overlay).waitFor();
-    const m = await page.locator(overlay + ' svg').evaluate(svg => {
-      const vb = svg.viewBox.baseVal;
-      const tile = svg.querySelector('.langa-tile').getBBox();
-      const word = svg.querySelector('.langa-word text').getBBox();
+    const m = await page.locator(overlay + ' .langa-logo').evaluate(logo => {
+      const vb = logo.querySelector('svg').viewBox.baseVal;
+      const tile = logo.querySelector('.langa-tile').getBBox();
+      const word = logo.querySelector('.langa-word text').getBBox();
       const left = Math.min(tile.x, word.x);
       const right = Math.max(tile.x + tile.width, word.x + word.width);
       return { left, right, vbLeft: vb.x, vbRight: vb.x + vb.width, center: (left + right) / 2, vbCenter: vb.x + vb.width / 2 };
@@ -195,16 +196,56 @@ test('Palavra LangaTV mantém largura fixa e não corta com fonte larga ou estre
     await page.goto(app.url, { waitUntil: 'domcontentloaded' });
     await page.locator(overlay).waitFor();
     for (const family of ['Verdana, sans-serif', '"Arial Narrow", "Roboto Condensed", sans-serif']) {
-      const box = await page.locator(overlay + ' svg').evaluate((svg, font) => {
-        const text = svg.querySelector('.langa-word text');
+      const box = await page.locator(overlay + ' .langa-logo').evaluate((logo, font) => {
+        const text = logo.querySelector('.langa-word text');
         text.setAttribute('font-family', font);
-        const vb = svg.viewBox.baseVal;
+        const vb = logo.querySelector('.langa-word-layer').viewBox.baseVal;
         const b = text.getBBox();
         return { x: b.x, width: b.width, right: b.x + b.width, vbWidth: vb.width };
       }, family);
       assert.ok(box.right <= box.vbWidth, `${family}: ${box.right} <= ${box.vbWidth}`);
       assert.ok(box.width >= 420 && box.width <= 436, `${family}: largura fixa esperada (~430), veio ${box.width}`);
     }
+  } finally {
+    await page.close();
+  }
+});
+
+test('Deslize da logo e do nome acontece em camadas próprias, sem camada dentro do SVG', async () => {
+  const page = await browser.newPage({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 2 });
+  try {
+    await page.goto(app.url, { waitUntil: 'domcontentloaded' });
+    await page.locator(overlay + '.langa-splash--running').waitFor();
+    const m = await page.locator(overlay + ' .langa-logo').evaluate(logo => {
+      const mark = logo.querySelector('.langa-mark-layer');
+      const word = logo.querySelector('.langa-word-layer');
+      const inner = Array.from(logo.querySelectorAll('svg *')).map(node => getComputedStyle(node).willChange);
+      const box = el => { const r = el.getBoundingClientRect(); return [r.width, r.height].map(Math.round); };
+      for (const a of document.getAnimations()) { a.pause(); a.currentTime = 1180; }
+      const start = mark.getBoundingClientRect().left - logo.getBoundingClientRect().left;
+      const unit = logo.getBoundingClientRect().width / mark.viewBox.baseVal.width;
+      for (const a of document.getAnimations()) a.currentTime = 1700;
+      return {
+        markAnim: getComputedStyle(mark).animationName,
+        wordAnim: getComputedStyle(word).animationName,
+        markWill: getComputedStyle(mark).willChange,
+        inner: inner.filter(v => v !== 'auto'),
+        sameBox: JSON.stringify(box(mark)) === JSON.stringify(box(word)) && JSON.stringify(box(mark)) === JSON.stringify(box(logo)),
+        sameViewBox: mark.getAttribute('viewBox') === word.getAttribute('viewBox'),
+        startUnits: start / unit,
+        endMark: getComputedStyle(mark).transform,
+        endWord: getComputedStyle(word).transform,
+      };
+    });
+    assert.equal(m.markAnim, 'langa-align');
+    assert.equal(m.wordAnim, 'langa-word');
+    assert.match(m.markWill, /transform/);
+    assert.deepEqual(m.inner, []);
+    assert.equal(m.sameBox, true);
+    assert.equal(m.sameViewBox, true);
+    assert.ok(Math.abs(m.startUnits - 231) < 0.5, 'logo começa 231 unidades à direita, veio ' + m.startUnits);
+    assert.ok(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(m.endMark), m.endMark);
+    assert.ok(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(m.endWord), m.endWord);
   } finally {
     await page.close();
   }

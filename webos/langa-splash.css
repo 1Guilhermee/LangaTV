@@ -21,14 +21,27 @@
   display: none;
 }
 
-.langa-splash svg {
-  display: block;
+.langa-logo {
+  position: relative;
   width: 68%;
   max-width: 520px;
+}
+
+.langa-splash svg {
+  display: block;
+  width: 100%;
   max-height: 36vh;
   height: auto;
-  overflow: hidden;
+  overflow: visible;
   opacity: 0;
+}
+
+.langa-splash .langa-word-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  max-height: none;
 }
 
 .langa-splash--running svg,
@@ -40,15 +53,17 @@
   .langa-splash {
     padding: 0 20px;
   }
-  .langa-splash svg {
+  .langa-logo {
     width: 78%;
     max-width: 280px;
+  }
+  .langa-splash svg {
     max-height: 28vh;
   }
 }
 
 @media (max-width: 360px) {
-  .langa-splash svg {
+  .langa-logo {
     width: 76%;
     max-width: 256px;
   }
@@ -58,9 +73,11 @@
   .langa-splash {
     padding: 0 24px;
   }
-  .langa-splash svg {
+  .langa-logo {
     width: 50%;
     max-width: 300px;
+  }
+  .langa-splash svg {
     max-height: 42vh;
   }
 }
@@ -69,13 +86,12 @@
   animation: langa-exit 2300ms linear both;
 }
 
-.langa-splash--running .langa-mark {
+.langa-splash--running .langa-mark-layer {
   will-change: transform;
   animation: langa-align 460ms cubic-bezier(.2,.8,.25,1) 1180ms both;
 }
 
 .langa-splash--running .langa-tile {
-  will-change: opacity;
   animation: langa-show 260ms ease-out 100ms both;
 }
 
@@ -86,7 +102,6 @@
 }
 
 .langa-splash--running .langa-fill {
-  will-change: opacity;
   animation: langa-show 160ms ease-out 650ms both;
 }
 
@@ -98,11 +113,10 @@
 
 .langa-splash--running .langa-play-fill {
   transform-origin: 174px 76px;
-  will-change: transform, opacity;
   animation: langa-play-fill 260ms cubic-bezier(.2,.75,.3,1) 1010ms both;
 }
 
-.langa-splash--running .langa-word {
+.langa-splash--running .langa-word-layer {
   will-change: transform, opacity;
   animation: langa-word 370ms cubic-bezier(.2,.8,.25,1) 1270ms both;
 }
@@ -138,11 +152,11 @@
   100% { opacity: 1; transform: scale(1); }
 }
 @keyframes langa-align {
-  from { transform: translateX(231px); }
+  from { transform: translateX(31.2162%); }
   to { transform: translateX(0); }
 }
 @keyframes langa-word {
-  from { opacity: 0; transform: translateX(12px); }
+  from { opacity: 0; transform: translateX(1.6216%); }
   to { opacity: 1; transform: translateX(0); }
 }
 @keyframes langa-exit {
