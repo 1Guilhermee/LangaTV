@@ -15,7 +15,7 @@ public class MainActivity extends Activity {
    @Override public void onShowCustomView(View view,CustomViewCallback callback){if(fullscreen!=null){callback.onCustomViewHidden();return;}fullscreen=view;fullCallback=callback;root.addView(view,new FrameLayout.LayoutParams(-1,-1));web.setVisibility(View.GONE);applyPlayerImmersive(true);}
    @Override public void onHideCustomView(){if(fullscreen==null)return;root.removeView(fullscreen);fullscreen=null;web.setVisibility(View.VISIBLE);applyPlayerImmersive(television);if(fullCallback!=null){fullCallback.onCustomViewHidden();fullCallback=null;}}
   });
-  new Thread(()->{try{updater=new UpdateManager(this);server=new LibraryServer(this);server.setUpdater(updater);server.configurePhoneStartup();server.enableAutoSync();runOnUiThread(()->web.loadUrl(server.origin()+"/"));}catch(Throwable e){android.util.Log.e("LangaTV","Startup failed",e);runOnUiThread(()->startupError("Não foi possível preparar a biblioteca. "+(e instanceof OutOfMemoryError?"Memória insuficiente no aparelho.":String.valueOf(e.getMessage()))));}},"LangaStartup").start();
+  new Thread(()->{try{updater=new UpdateManager(this);server=new LibraryServer(this);server.setUpdater(updater);server.configurePhoneStartup();server.enableAutoSync();runOnUiThread(()->web.loadUrl(server.origin()+"/?lx="+server.exportKey()));}catch(Throwable e){android.util.Log.e("LangaTV","Startup failed",e);runOnUiThread(()->startupError("Não foi possível preparar a biblioteca. "+(e instanceof OutOfMemoryError?"Memória insuficiente no aparelho.":String.valueOf(e.getMessage()))));}},"LangaStartup").start();
  }
  private void applyPlayerImmersive(boolean enabled){
   View decor=getWindow().getDecorView();

@@ -165,7 +165,7 @@ test('remote: código errado e expirado têm a mesma resposta, com limite por IP
   assert.equal(missing.status, 404);
   assert.deepEqual(expired.json, missing.json);
   assert.equal((await t.call('GET', `/api/remote/poll?id=${tv.id}`, { token: tv.token })).status, 404, 'sessão sem par expira com 404');
-  for (let i = 0; i < 8; i++) await t.call('POST', '/api/remote/pair', { body: { code: String(100000 + i) }, ip: '203.0.113.5' });
+  for (let i = 0; i < t.mod.LIMITS.failPerIp; i++) await t.call('POST', '/api/remote/pair', { body: { code: String(100000 + i) }, ip: '203.0.113.5' });
   const blocked = await t.call('POST', '/api/remote/pair', { body: { code: '999999' }, ip: '203.0.113.5' });
   assert.equal(blocked.status, 429);
   assert.equal((await t.call('POST', '/api/remote/pair', { body: { code: '12a' } })).status, 400);
@@ -337,4 +337,24 @@ test('remote: lote de teclas gasta uma ficha por tecla', async () => {
   const keys = polled.json.events.filter((e) => e.t === 'key').length;
   assert.ok(keys <= 41, `no máximo o balde cheio (40) mais um respingo; veio ${keys}`);
   assert.ok(accepted >= 1);
+});
+
+test('remote: polls 404 com token errado não bloqueiam o pareamento; códigos errados bloqueiam', async () => {
+  const t = await setup();
+  const ip = '203.0.113.130';
+  const tv = (await t.call('POST', '/api/remote/session', { ip: '192.0.2.130' })).json;
+  for (let i = 0; i < t.mod.LIMITS.failPerIp + 10; i++) {
+    assert.equal((await t.call('GET', `/api/remote/poll?id=${tv.id}`, { token: 'errado', ip })).status, 404);
+    assert.equal((await t.call('GET', '/api/sync/poll?id=abcdefghijkm', { token: 'errado', ip })).status, 404);
+  }
+  const ok = await t.call('POST', '/api/remote/pair', { body: { code: tv.code }, ip });
+  assert.equal(ok.status, 200, 'código certo do mesmo IP pareia');
+  const tv2 = (await t.call('POST', '/api/remote/session', { ip: '192.0.2.131' })).json;
+  for (let i = 0; i < t.mod.LIMITS.failPerIp; i++) {
+    const code = String((Number(tv2.code) + 1 + i) % 1000000).padStart(6, '0');
+    assert.equal((await t.call('POST', '/api/remote/pair', { body: { code }, ip })).status, 404);
+  }
+  const blocked = await t.call('POST', '/api/remote/pair', { body: { code: tv2.code }, ip });
+  assert.equal(blocked.status, 429, 'códigos errados ainda bloqueiam');
+  assert.ok(Number(blocked.res.headers.get('Retry-After')) > 0);
 });

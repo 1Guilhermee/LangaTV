@@ -34,7 +34,52 @@ root.installLangaPlayerSkin=function(options){
   }
   var full=doc.createElement('button');full.type='button';full.id='player-fullscreen';full.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg>';full.setAttribute('aria-label','Tela cheia');full.setAttribute('aria-pressed','false');fullscreen=fullscreenControl(doc,surface,video,full);full.onclick=fullscreen.toggle;extra.appendChild(full);actions.appendChild(extra);root.langaPlayerFullscreen=fullscreen;
  }
- var subtitles=doc.createElement('button');subtitles.type='button';subtitles.className='player-subtitle-button';subtitles.textContent='Legendas';subtitles.setAttribute('aria-label','Selecionar legendas');subtitles.disabled=true;actions.appendChild(subtitles);var tracksPanel=doc.createElement('section');tracksPanel.className='player-tracks-panel';tracksPanel.hidden=true;tracksPanel.setAttribute('role','dialog');tracksPanel.setAttribute('aria-label','Legendas');surface.appendChild(tracksPanel);
+ var subtitles=doc.createElement('button');subtitles.type='button';subtitles.className='player-subtitle-button';subtitles.textContent='Legendas';subtitles.setAttribute('aria-label','Selecionar legendas');subtitles.disabled=true;actions.appendChild(subtitles);
+ var quality=doc.createElement('button');quality.type='button';quality.id='player-quality';quality.className='player-quality-button';quality.setAttribute('aria-label','Qualidade');quality.title='Qualidade';quality.hidden=true;actions.appendChild(quality);
+ var tracksPanel=doc.createElement('section');tracksPanel.className='player-tracks-panel';tracksPanel.hidden=true;tracksPanel.setAttribute('role','dialog');tracksPanel.setAttribute('aria-label','Legendas');surface.appendChild(tracksPanel);
+ var resolutions=root.langaSourceResolutions=root.langaSourceResolutions||{};
+ var activeHls=null,activeUrl='';
+ function fmtRes(w,h){w=Number(w||0);h=Number(h||0);return w>0&&h>0?w+'x'+h:'';}
+ function levelLabel(lvl){
+  var w=Number(lvl&&lvl.width||0),h=Number(lvl&&lvl.height||0);
+  if(h>0&&w>0)return h+'p ('+w+'x'+h+')';
+  if(h>0)return h+'p';
+  if(lvl&&lvl.bitrate)return Math.round(lvl.bitrate/1000)+' kbps';
+  return 'Padrão';
+ }
+ function currentRes(){
+  if(activeHls&&Array.isArray(activeHls.levels)&&activeHls.currentLevel>=0){
+   var lv=activeHls.levels[activeHls.currentLevel];
+   var r=fmtRes(lv&&lv.width,lv&&lv.height);
+   if(r)return r;
+  }
+  return fmtRes(video&&video.videoWidth,video&&video.videoHeight);
+ }
+ function updateResInfo(){
+  var r=currentRes();
+  if(r&&activeUrl)resolutions[activeUrl]=r;
+  var cap=doc.getElementById('player-source-label');
+  if(cap&&r){
+   var base=String(cap.textContent||'').replace(/\s*·\s*\d+x\d+$/,'').trim();
+   cap.textContent=base?base+' · '+r:r;
+  }
+ }
+ function refreshQuality(){
+  var levels=activeHls&&Array.isArray(activeHls.levels)?activeHls.levels:[];
+  quality.hidden=levels.length<2;
+  updateResInfo();
+ }
+ root.langaSetPlayerHls=function(hlsInstance,url){
+  activeHls=hlsInstance||null;
+  activeUrl=String(url||'');
+  refreshQuality();
+  if(activeHls&&typeof activeHls.on==='function'&&root.Hls&&root.Hls.Events){
+   activeHls.on(root.Hls.Events.MANIFEST_PARSED,refreshQuality);
+   activeHls.on(root.Hls.Events.LEVEL_SWITCHED,updateResInfo);
+  }
+ };
+ video.addEventListener('loadedmetadata',updateResInfo);
+ video.addEventListener('resize',updateResInfo);
  function tracks(){try{return options.getTextTracks?options.getTextTracks():Array.from(video.textTracks||[]).map(function(track,index){return{index:index,label:track.label||track.language||'Legenda '+(index+1),track:track};});}catch(e){return[];}}
  var picker=doc.createElement('button'),owner=subtitles;
  picker.id='source-picker';picker.type='button';picker.setAttribute('aria-label','Fonte');
@@ -43,6 +88,7 @@ root.installLangaPlayerSkin=function(options){
  icon(close,'M20 12H4m7-7-7 7 7 7');
  source.setAttribute('aria-label','Outra fonte');icon(source,'M3 5l9 7-9 7zM12 5l9 7-9 7z');
  icon(subtitles,'M2 5h20v14H2zM5 11h5m3 0h6M5 15h9m2 0h3');
+ icon(quality,'M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M11 16v4');
  actions.insertBefore(picker,source);
  if(options.favoriteButton)options.favoriteButton.setAttribute('aria-label','Favoritar');
  function closeTracks(){if(tracksPanel.hidden)return false;tracksPanel.hidden=true;if(options.ui)options.ui.ready();owner.focus();return true;}root.langaClosePlayerTracks=closeTracks;
@@ -61,6 +107,31 @@ root.installLangaPlayerSkin=function(options){
  root.langaClosePlayerTracks=closeTracks;
  root.langaRefreshTracks=refreshTracks;
  root.langaPlayerPanel=function(){return tracksPanel.hidden?null:tracksPanel;};
+ quality.onclick=function(){
+  var levels=activeHls&&Array.isArray(activeHls.levels)?activeHls.levels:[];
+  if(levels.length<2)return;
+  owner=quality;
+  tracksPanel.textContent='';
+  var heading=doc.createElement('h3');heading.textContent='Qualidade';tracksPanel.appendChild(heading);
+  tracksPanel.setAttribute('aria-label','Qualidade');
+  var manual=typeof activeHls.manualLevel==="number"?activeHls.manualLevel:activeHls.currentLevel;var isAuto=typeof activeHls.autoLevelEnabled==="boolean"?activeHls.autoLevelEnabled:manual===-1;
+  var autoBtn=doc.createElement('button');autoBtn.type='button';autoBtn.textContent='Automática';
+  autoBtn.setAttribute('aria-pressed',String(isAuto));
+  autoBtn.onclick=function(){activeHls.currentLevel=-1;closeTracks();updateResInfo();};
+  tracksPanel.appendChild(autoBtn);
+  var sorted=levels.map(function(lv,idx){return {lv:lv,idx:idx};}).sort(function(a,b){return (b.lv.height||0)-(a.lv.height||0)||(b.lv.bitrate||0)-(a.lv.bitrate||0);});
+  sorted.forEach(function(item){
+   var b=doc.createElement('button');b.type='button';
+   b.textContent=levelLabel(item.lv);
+   var selected=!isAuto&&manual===item.idx;
+   b.setAttribute('aria-pressed',String(selected));
+   b.onclick=function(){activeHls.currentLevel=item.idx;closeTracks();updateResInfo();};
+   tracksPanel.appendChild(b);
+  });
+  var done=doc.createElement('button');done.type='button';done.textContent='Fechar';done.onclick=closeTracks;tracksPanel.appendChild(done);
+  tracksPanel.hidden=false;if(options.ui)options.ui.waiting();
+  (tracksPanel.querySelector('[aria-pressed="true"]')||autoBtn).focus();
+ };
  picker.onclick=function(){
   var data=options.sources(),heading=doc.createElement('h3');owner=picker;
   tracksPanel.textContent='';heading.textContent='Escolha uma fonte';tracksPanel.appendChild(heading);
@@ -69,7 +140,8 @@ root.installLangaPlayerSkin=function(options){
    var b=doc.createElement('button');b.type='button';b.disabled=!!item.unsupported;
    var itemName=item.name&&String(item.name).trim();
    var cleanName=itemName?itemName.replace(new RegExp('^Fonte\\s*'+(i+1)+'\\s*(?:[·\\-]\\s*)?','i'),''):'';
-   b.textContent='Fonte '+(i+1)+(cleanName?' · '+cleanName:'')+(i===data.index?' · Atual':'')+(b.disabled?' · Indisponível':'');
+   var res=i===data.index?(currentRes()||resolutions[item.url]||item.resolution||''):(resolutions[item.url]||item.resolution||'');
+   b.textContent='Fonte '+(i+1)+(cleanName?' · '+cleanName:'')+(res?' · '+res:'')+(i===data.index?' · Atual':'')+(b.disabled?' · Indisponível':'');
    b.setAttribute('aria-pressed',String(i===data.index));b.onclick=function(){closeTracks();if(i!==data.index)options.selectSource(i);};tracksPanel.appendChild(b);
   });
   var done=doc.createElement('button');done.textContent='Fechar';done.onclick=closeTracks;tracksPanel.appendChild(done);

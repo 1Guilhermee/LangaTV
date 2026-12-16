@@ -242,7 +242,7 @@ test('sync: IPv6 do mesmo bloco /64 divide o mesmo limite de tentativas', async 
   const created = (await t.call('POST', '/api/sync/session', { body: {} })).json;
   const wrong = created.code === '000000' ? '000001' : '000000';
   let blocked = 0;
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < t.mod.LIMITS.failPerIp + 10; i++) {
     const r = await t.call('POST', '/api/sync/send', { body: { code: wrong, lists: LISTS }, ip: `2001:db8:1:2:${(0x1000 + i).toString(16)}::1` });
     if (r.status === 429) blocked += 1;
   }
@@ -328,7 +328,55 @@ test('sync: info do QR mostra só código e validade', async () => {
   assert.equal((await t.call('GET', `/api/sync/info?id=${s.id}`)).status, 404, 'some depois do envio');
   for (let i = 0; i < t.mod.LIMITS.failPerIp; i++) await t.call('GET', '/api/sync/info?id=abcdefghijkm', { ip: '203.0.113.91' });
   const s2 = (await t.call('POST', '/api/sync/session')).json;
-  assert.equal((await t.call('GET', `/api/sync/info?id=${s2.id}`, { ip: '203.0.113.91' })).status, 429, 'mesmo limite por IP');
+  assert.equal((await t.call('GET', `/api/sync/info?id=${s2.id}`, { ip: '203.0.113.91' })).status, 200, 'id do QR não entra no limite de falhas por IP');
   t.clock.t += 600000;
   assert.equal((await t.call('GET', `/api/sync/info?id=${s2.id}`)).status, 404, 'expirada');
+});
+
+test('sync: polls 404 da casa não bloqueiam o envio por código; códigos errados bloqueiam', async () => {
+  const t = await setup();
+  const ip = '203.0.113.120';
+  const old = (await t.call('POST', '/api/sync/session', { ip })).json;
+  await t.call('DELETE', `/api/sync/session?id=${old.id}`, { token: old.token, ip });
+  for (let i = 0; i < t.mod.LIMITS.failPerIp + 10; i++) {
+    t.clock.t += 2000;
+    assert.equal((await t.call('GET', `/api/sync/poll?id=${old.id}`, { token: old.token, ip })).status, 404);
+    assert.equal((await t.call('GET', `/api/sync/result?id=${old.id}`, { token: 'errado', ip })).status, 404);
+    assert.equal((await t.call('GET', '/api/sync/info?id=abcdefghijkm', { ip })).status, 404);
+  }
+  const s = (await t.call('POST', '/api/sync/session', { ip })).json;
+  const sent = await t.call('POST', '/api/sync/send', { body: { code: s.code, lists: LISTS }, ip });
+  assert.equal(sent.status, 200, 'envio por código válido do mesmo IP passa');
+  const s2 = (await t.call('POST', '/api/sync/session', { ip })).json;
+  for (let i = 0; i < t.mod.LIMITS.failPerIp; i++) {
+    const code = String((Number(s2.code) + 1 + i) % 1000000).padStart(6, '0');
+    assert.equal((await t.call('POST', '/api/sync/send', { body: { code, lists: LISTS }, ip })).status, 404);
+  }
+  const blocked = await t.call('POST', '/api/sync/send', { body: { code: s2.code, lists: LISTS }, ip });
+  assert.equal(blocked.status, 429, 'códigos errados ainda bloqueiam');
+  assert.equal(blocked.json.error, 'rate_limited');
+  assert.ok(Number(blocked.res.headers.get('Retry-After')) > 0);
+});
+
+test('sync: listas por URL (saimo-channels e saimo-vod) chegam na TV com o tipo original', async () => {
+  const t = await setup();
+  const s = (await t.call('POST', '/api/sync/session')).json;
+  const lists = [
+    { type: 'saimo-channels', name: 'Minha lista', url: 'https://example.com/canais/' },
+    { type: 'saimo-vod', name: 'Minha lista', url: 'https://example.com/vod/' },
+  ];
+  const sent = await t.call('POST', '/api/sync/send', { body: { code: s.code, lists } });
+  assert.equal(sent.status, 200);
+  t.clock.t += 3000;
+  const review = await t.call('GET', `/api/sync/poll?id=${s.id}`, { token: s.token });
+  assert.deepEqual(review.json.lists, [
+    { type: 'saimo-channels', name: 'Minha lista', host: 'example.com' },
+    { type: 'saimo-vod', name: 'Minha lista', host: 'example.com' },
+  ]);
+  const got = await t.call('POST', `/api/sync/decide?id=${s.id}&accept=1`, { token: s.token });
+  assert.deepEqual(got.json.lists, lists);
+  const s2 = (await t.call('POST', '/api/sync/session')).json;
+  assert.equal((await t.call('POST', '/api/sync/send', { body: { code: s2.code, lists: [{ type: 'addon', url: 'https://example.com/x' }] } })).status, 400, 'tipo desconhecido');
+  assert.equal((await t.call('POST', '/api/sync/send', { body: { code: s2.code, lists: [{ type: 'saimo-vod', url: 'ftp://example.com/x' }] } })).status, 400, 'URL sem http(s)');
+  assert.equal((await t.call('POST', '/api/sync/send', { body: { code: s2.code, lists } })).status, 200, 'erros do cliente não derrubam a sessão logo');
 });

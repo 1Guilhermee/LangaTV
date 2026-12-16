@@ -34,7 +34,8 @@ async function createServer({ dataDir = path.join(__dirname, '.data'), port = 0,
       state.lastSync=Date.now();if(changed)state.libraryRevision=(state.libraryRevision||0)+1;await persist();return{changed};
     })().finally(()=>{syncPromise=null;});return syncPromise;
   };
-  let secret = crypto.randomBytes(32); const session = crypto.randomBytes(32).toString('hex');
+  let secret = crypto.randomBytes(32); const session = crypto.randomBytes(32).toString('hex'); const exportKey = crypto.randomBytes(32).toString('hex');
+  const exportAllowed = req => {const given=Buffer.from(String(req.headers['x-langa-export']||''));const expected=Buffer.from(exportKey);return given.length===expected.length&&crypto.timingSafeEqual(given,expected);};
   const sign = (url,headers) => {const h=headers?Buffer.from(JSON.stringify(headers)).toString('base64url'):'';return '/media?u=' + encodeURIComponent(url) +(h?'&h='+h:'')+ '&s=' + crypto.createHmac('sha256', secret).update(url+h).digest('hex');};
   const previousItemCount=state.items.length;state.settings.demo=false;state.items=state.items.filter(i=>!i.demo&&i.sourceId!=='demo');
   if(state.items.length!==previousItemCount)await persist();
@@ -46,6 +47,7 @@ async function createServer({ dataDir = path.join(__dirname, '.data'), port = 0,
   const visibleItems=()=>allItems().filter(item=>canView(item.parentId?Object.assign({},item,{parentSeries:allItems().find(p=>p.id===item.parentId)}):item));
   const publicSettings=()=>{const {parentalSecret,...settings}=state.settings;return{...settings,parentalConfigured:!!parentalSecret,parentalUnlocked:parentalUnlocked&&!profile().kids};};
   const clientState = () => {const items=visibleItems(),ids=new Set(items.map(i=>i.id));return{...state,settings:publicSettings(),sources:sourceInfo(),addons:state.addons.map(({id,name,description,catalogs})=>({id,name,description,catalogs})),profiles:state.profiles.map(p=>({...p,favorites:p.favorites.filter(id=>ids.has(id)),progress:Object.fromEntries(Object.entries(p.progress).filter(([id])=>ids.has(id)))})),items:items.map(({url,sources,...item})=>({...item,...(sources?{sourceCount:sources.length}:{})})),epg:state.epg};};
+  const exportSources = () => state.sources.flatMap(s=>{const name=String(s.name||'');if(['m3u','saimo-channels','saimo-vod'].includes(s.type)&&/^https?:\/\//i.test(s.url||''))return[{name,type:s.type,url:s.url}];if(s.type==='xtream'&&s.config?.server)return[{name,type:'xtream',server:s.config.server,username:s.config.username||'',password:s.config.password||''}];return[];});
   const send = (res, status, data) => {const payload=Buffer.from(JSON.stringify(data));const finish=(bytes,encoding)=>{if(res.destroyed)return;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Vary':'Accept-Encoding',...(encoding?{'Content-Encoding':encoding}:{})});res.end(bytes);};if(payload.length>131072&&res.req?.headers['accept-encoding']?.includes('gzip'))zlib.gzip(payload,{level:1},(error,compressed)=>finish(error?payload:compressed,error?undefined:'gzip'));else finish(payload);};
   const body = async req => { let size=0; const chunks=[]; for await (const chunk of req) { size+=chunk.length; if (size>40*1048576) throw new Error('Arquivo muito grande (máximo 40 MB).'); chunks.push(chunk); } return JSON.parse(Buffer.concat(chunks).toString() || '{}'); };
   const server = http.createServer(async (req,res) => {
@@ -60,6 +62,7 @@ async function createServer({ dataDir = path.join(__dirname, '.data'), port = 0,
       if(url.pathname.startsWith('/api/update/')&&req.method==='POST'){if(!updater)throw Error('Atualização disponível somente no aplicativo.');const command=url.pathname.slice('/api/update/'.length);if(!['check','download','install','cancel','skip'].includes(command))throw Error('Comando inválido');return send(res,200,await updater[command]());}
       if(url.pathname==='/api/parental')return send(res,200,{configured:!!state.settings.parentalSecret,unlocked:parentalUnlocked&&!profile().kids,kids:!!profile().kids});
       if (url.pathname === '/api/state' && req.method === 'GET') return send(res,200,clientState());
+      if (url.pathname === '/api/sources/export' && req.method === 'GET') {if(!exportAllowed(req))return send(res,403,{error:'Acesso não autorizado.'});if(profile().kids||(state.settings.parentalSecret&&!parentalUnlocked))return send(res,403,{error:'Indisponível com o controle parental ativo.'});return send(res,200,{sources:exportSources()});}
       if (url.pathname === '/api/sync-status' && req.method === 'GET') return send(res,200,{revision:state.libraryRevision||0,lastSync:state.lastSync||0,syncing:!!syncPromise,sources:sourceInfo()});
       if (url.pathname === '/api/action' && req.method === 'POST') {
         const b = await body(req);
@@ -160,7 +163,7 @@ async function createServer({ dataDir = path.join(__dirname, '.data'), port = 0,
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',resolve);});
   const startupSync=setTimeout(()=>{if(state.settings.autoSync)refreshSaimo().catch(()=>{});},startupDelayMs);startupSync.unref();
   const periodicSync=setInterval(()=>{if(state.settings.autoSync)refreshSaimo().catch(()=>{});},syncIntervalMs);periodicSync.unref();
-  return {server,url:`http://127.0.0.1:${server.address().port}`,close:async()=>{clearTimeout(startupSync);clearInterval(periodicSync);await syncPromise;await queue;server.closeAllConnections();await new Promise(r=>server.close(r));}};
+  return {server,url:`http://127.0.0.1:${server.address().port}`,exportKey,close:async()=>{clearTimeout(startupSync);clearInterval(periodicSync);await syncPromise;await queue;server.closeAllConnections();await new Promise(r=>server.close(r));}};
 }
 if(require.main===module) createServer({port:Number(process.env.PORT)||4780}).then(({url})=>console.log('LangaTV: '+url)).catch(e=>{console.error(e.message);process.exit(1);});
 module.exports={createServer};

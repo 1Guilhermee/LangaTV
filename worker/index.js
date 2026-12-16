@@ -11,9 +11,9 @@ export const LIMITS = {
   windowMs: 600000,
   createPerIp: 20,
   qrPerIp: 120,
-  sendPerIp: 30,
-  failPerIp: 8,
-  failPerSession: 5,
+  sendPerIp: 60,
+  failPerIp: 20,
+  failPerSession: 10,
   failGlobal: 300,
 };
 const ALLOWED_ORIGINS = new Set([SITE, 'https://langatv.vercel.app', 'null', 'file://', 'https://localhost']);
@@ -180,6 +180,7 @@ export default {
 // Validação do envio
 const text = (v, max) => (typeof v === 'string' ? v.trim() : '').slice(0, max + 1);
 
+const URL_TYPES = new Set(['m3u', 'saimo-channels', 'saimo-vod']);
 export function normalizeLists(input) {
   if (!Array.isArray(input) || input.length === 0) return { error: 'bad_request' };
   if (input.length > LIMITS.maxLists) return { error: 'too_large' };
@@ -188,10 +189,10 @@ export function normalizeLists(input) {
     if (!raw || typeof raw !== 'object') return { error: 'bad_request' };
     const name = text(raw.name, 80);
     if (name.length > 80) return { error: 'bad_request' };
-    if (raw.type === 'm3u') {
+    if (URL_TYPES.has(raw.type)) {
       const url = text(raw.url, 2048);
       if (url.length > 2048 || !/^https?:\/\/\S+$/i.test(url)) return { error: 'bad_request' };
-      out.push({ type: 'm3u', name, url });
+      out.push({ type: raw.type, name, url });
     } else if (raw.type === 'xtream') {
       const server = text(raw.server, 512);
       const username = text(raw.username, 256);
@@ -217,7 +218,7 @@ function listHost(value) {
 
 // Resumo para a TV confirmar: nome, tipo e host, sem usuário nem senha.
 export function listSummary(lists) {
-  return lists.map((l) => ({ type: l.type, name: l.name, host: listHost(l.type === 'm3u' ? l.url : l.server) }));
+  return lists.map((l) => ({ type: l.type, name: l.name, host: listHost(l.type === 'xtream' ? l.server : l.url) }));
 }
 
 // Aleatoriedade e hash
@@ -367,21 +368,25 @@ export class SyncStore extends DurableObject {
     this.purge();
     const failKey = await this.ipKey('f:', ip);
     const sendKey = await this.ipKey('s:', ip);
-    const wait = this.blocked(failKey, LIMITS.failPerIp) || this.blocked(sendKey, LIMITS.sendPerIp);
-    if (wait) return { status: 429, error: 'rate_limited', retryAfter: wait };
+    const sendWait = this.blocked(sendKey, LIMITS.sendPerIp);
+    if (sendWait) return { status: 429, error: 'rate_limited', retryAfter: sendWait };
     this.count(sendKey);
     const code = body && typeof body.code === 'string' ? body.code.trim() : '';
     const id = body && typeof body.id === 'string' ? body.id.trim().toLowerCase() : '';
     if (!CODE_RE.test(code) && !ID_RE.test(id)) return { status: 400, error: 'bad_request' };
     const byCode = CODE_RE.test(code);
     if (byCode) {
+      const wait = this.blocked(failKey, LIMITS.failPerIp);
+      if (wait) return { status: 429, error: 'rate_limited', retryAfter: wait };
       const locked = this.codesLocked();
       if (locked) return { status: 429, error: 'rate_limited', retryAfter: locked };
     }
     const session = byCode ? this.row('SELECT id, payload, fails, decision FROM sessions WHERE code = ?', code) : this.row('SELECT id, payload, fails, decision FROM sessions WHERE id = ?', id);
     if (!session || session.payload !== null || session.decision !== null) {
-      this.count(failKey);
-      if (byCode) this.count('g:code');
+      if (byCode) {
+        this.count(failKey);
+        this.count('g:code');
+      }
       return { status: 404, error: 'not_found' };
     }
     const result = normalizeLists(body.lists);
@@ -404,14 +409,8 @@ export class SyncStore extends DurableObject {
 
   async poll(ip, id, token) {
     this.purge();
-    const failKey = await this.ipKey('f:', ip);
-    const wait = this.blocked(failKey, LIMITS.failPerIp);
-    if (wait) return { status: 429, error: 'rate_limited', retryAfter: wait };
     const session = await this.owned(id, token);
-    if (!session) {
-      this.count(failKey);
-      return { status: 404, error: 'not_found' };
-    }
+    if (!session) return { status: 404, error: 'not_found' };
     const now = this.now();
     if (session.polled && now - session.polled < LIMITS.minPollMs) return { status: 429, error: 'rate_limited', retryAfter: 2 };
     this.sql.exec('UPDATE sessions SET polled = ? WHERE id = ?', now, id);
@@ -423,12 +422,8 @@ export class SyncStore extends DurableObject {
   // A TV aceita ou recusa o envio; as listas completas só saem depois do aceite.
   async decide(ip, id, token, accept) {
     this.purge();
-    const failKey = await this.ipKey('f:', ip);
-    const wait = this.blocked(failKey, LIMITS.failPerIp);
-    if (wait) return { status: 429, error: 'rate_limited', retryAfter: wait };
     const session = await this.owned(id, token);
     if (!session || session.payload === null) {
-      if (!session) this.count(failKey);
       return { status: 404, error: 'not_found' };
     }
     const decision = accept ? 'accepted' : 'declined';
@@ -441,12 +436,8 @@ export class SyncStore extends DurableObject {
   // O celular que abriu o QR mostra o código para o usuário conferir com o da TV.
   async info(ip, id) {
     this.purge();
-    const failKey = await this.ipKey('f:', ip);
-    const wait = this.blocked(failKey, LIMITS.failPerIp);
-    if (wait) return { status: 429, error: 'rate_limited', retryAfter: wait };
     const row = ID_RE.test(id) ? this.row('SELECT code, expires, payload, decision FROM sessions WHERE id = ?', id) : null;
     if (!row || row.payload || row.decision) {
-      this.count(failKey);
       return { status: 404, error: 'not_found' };
     }
     return { status: 200, body: { code: row.code, expiresAt: row.expires } };
@@ -454,12 +445,8 @@ export class SyncStore extends DurableObject {
 
   async result(ip, id, ticket) {
     this.purge();
-    const failKey = await this.ipKey('f:', ip);
-    const wait = this.blocked(failKey, LIMITS.failPerIp);
-    if (wait) return { status: 429, error: 'rate_limited', retryAfter: wait };
     const row = ID_RE.test(id) && ticket ? this.row('SELECT ticket, decision FROM sessions WHERE id = ?', id) : null;
     if (!row || !row.ticket || !sameText(row.ticket, await sha256(ticket))) {
-      this.count(failKey);
       return { status: 404, error: 'not_found' };
     }
     return { status: 200, body: { status: row.decision || 'pending' } };

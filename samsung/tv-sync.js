@@ -2,13 +2,18 @@
 var DEFAULT_API=root.LANGA_SYNC_API||'https://langatv.guilhermelanga11.workers.dev';
 var SITE_URL=root.LANGA_SITE_URL||'https://langatv.guilhermelanga11.workers.dev/';
 var POLL_MS=3000;
+var EXPORT_KEY='langa.exportKey';
+function captureExportKey(){try{var loc=root.location;if(!loc||!loc.search)return;var params=new URLSearchParams(loc.search);var key=params.get('lx');if(!key)return;if(/^[a-f0-9]{64}$/.test(key))root.sessionStorage.setItem(EXPORT_KEY,key);params.delete('lx');var rest=params.toString();root.history.replaceState(root.history.state,'',loc.pathname+(rest?'?'+rest:'')+loc.hash);}catch(e){}}
+function exportKey(){try{return root.sessionStorage.getItem(EXPORT_KEY)||'';}catch(e){return '';}}
+captureExportKey();
 
 function apiBase(){return String(root.LANGA_SYNC_API||DEFAULT_API).replace(/\/$/,'');}
 function formatCode(code){var c=String(code||'').replace(/\D/g,'').slice(0,6);return c.length===6?c.slice(0,3)+' '+c.slice(3):c;}
 function extractTarget(raw){var s=String(raw||'').trim();var sid=/[?&#]s=([a-z2-7]{12})(?:[&#]|$)/i.exec(s);if(sid)return {id:sid[1].toLowerCase(),code:''};var sc=/[?&#]sync=(\d{6})(?:[&#]|$)/.exec(s);if(sc)return {id:'',code:sc[1]};var digits=s.replace(/\s+/g,'');if(/^\d{6}$/.test(digits))return {id:'',code:digits};return {id:'',code:''};}
 function extractCode(raw){return extractTarget(raw).code;}
 function extractHost(raw){try{var u=new URL(String(raw||''));return u.hostname||u.host||'';}catch(e){return '';}}
-function hasCredentials(s){if(!s)return false;if(s.username||s.password)return true;if(s.url){try{var u=new URL(s.url);return !!(u.username||u.password);}catch(e){}}return false;}
+var CREDENTIAL_PARAMS=/^(user(name)?|pass(word|wd)?|pwd|token|access_?token|auth|key|api_?key|apikey|secret|login|senha|usuario)$/i;
+function hasCredentials(s){if(!s)return false;if(s.username||s.password)return true;if(s.url){try{var u=new URL(s.url);if(u.username||u.password)return true;var found=false;u.searchParams.forEach(function(v,k){if(v&&CREDENTIAL_PARAMS.test(k))found=true;});return found;}catch(e){}}return false;}
 function cleanUrlParams(names){try{if(!root.history||typeof root.history.replaceState!=='function'||!root.location)return;var u=new URL(root.location.href);var changed=false;for(var i=0;i<names.length;i++){if(u.searchParams.has(names[i])){u.searchParams.delete(names[i]);changed=true;}}if(changed)root.history.replaceState(null,'',u.pathname+(u.search?u.search:'')+(u.hash||''));}catch(e){}}
 
 function renderQrSvg(url){
@@ -31,6 +36,7 @@ async function createSession(){
 async function pollSession(session){
  var res=await fetch(apiBase()+'/api/sync/poll?id='+encodeURIComponent(session.id),{headers:{'Authorization':'Bearer '+session.token}});
  if(res.status===404||res.status===410)return {status:'expired'};
+ if(res.status===429)return {status:'rate_limit'};
  if(!res.ok)throw Error('Erro ao consultar o servidor.');
  return res.json();
 }
@@ -67,6 +73,7 @@ async function pushSources(target,lists){
   throw Error(m429);
  }
  if(res.status===413)throw Error('Limite excedido (máximo de 20 listas ou 32 KB).');
+ if(res.status===400)throw Error('Uma das listas não pôde ser enviada. Confira o endereço dela em Minhas listas.');
  if(!res.ok){var msg='Não foi possível enviar as listas agora.';try{var err=await res.json();if(err&&err.message)msg=err.message;}catch(e){}throw Error(msg);}
  return res.json();
 }
@@ -132,9 +139,25 @@ function confirmReceiveLists(list){
  });
 }
 
-var sharedSyncSession=null,sharedSyncAt=0,sharedSyncPromise=null;
+var sharedSyncSession=null,sharedSyncAt=0,sharedSyncPromise=null,sessionRefs={};
+function invalidateSession(s){
+ if(!s||(sharedSyncSession&&sharedSyncSession.id===s.id)){sharedSyncSession=null;sharedSyncAt=0;}
+}
+function retainSession(s){
+ if(!s||!s.id)return;
+ sessionRefs[s.id]=(sessionRefs[s.id]||0)+1;
+}
+function releaseSession(s,skipCancel){
+ if(!s||!s.id)return;
+ var n=(sessionRefs[s.id]||1)-1;
+ if(n>0){sessionRefs[s.id]=n;return;}
+ delete sessionRefs[s.id];
+ invalidateSession(s);
+ if(!skipCancel)cancelSession(s);
+}
 function acquireSession(force){
  var now=Date.now();
+ if(force)invalidateSession();
  if(!force){
   if(sharedSyncPromise)return sharedSyncPromise;
   if(sharedSyncSession&&now-sharedSyncAt<15000&&(!sharedSyncSession.expiresAt||sharedSyncSession.expiresAt>now+30000)){
@@ -153,7 +176,7 @@ function createTvController(container,options){
  if(container&&container.__langaSyncCtrl&&container.querySelector&&container.querySelector('.tv-sync-card')){
   return container.__langaSyncCtrl;
  }
- var active=true,timer=null,session=null,importing=false;
+ var active=true,timer=null,session=null,importing=false,failCount=0,backoffUntil=0;
  var box=document.createElement('div');
  box.className='tv-sync-card';
  box.innerHTML='<div class="tv-sync-head"><h2>Sincronizar com o celular</h2><p>Escaneie o QR com a câmera do celular ou digite o código no app.</p></div><div class="tv-sync-body"><div class="tv-sync-info"><div class="tv-sync-code" data-sync-code>--- ---</div><div class="tv-sync-status" role="status" data-sync-status>Gerando código…</div><div class="tv-sync-actions"><button type="button" class="button secondary" data-sync-renew>Novo código</button></div></div><div class="tv-sync-qr" data-sync-qr aria-label="QR code de sincronização"></div></div>';
@@ -170,21 +193,28 @@ function createTvController(container,options){
  container.appendChild(mobBtn);
  var codeEl=box.querySelector('[data-sync-code]'),statusEl=box.querySelector('[data-sync-status]'),qrEl=box.querySelector('[data-sync-qr]'),renewBtn=box.querySelector('[data-sync-renew]');
 
- function stop(keepSession){active=false;if(timer){clearInterval(timer);timer=null;}if(!keepSession&&session){cancelSession(session);session=null;}}
+ function stop(keepSession){active=false;if(timer){clearInterval(timer);timer=null;}if(session){var prev=session;session=null;releaseSession(prev,!!keepSession);}}
  function isVisible(){return active&&box.isConnected&&!box.hidden&&(!box.closest('[hidden]'));}
 
  async function startSession(force){
   if(!active)return;
+  if(session){var old=session;session=null;releaseSession(old,true);}
+  if(force)invalidateSession();
+  failCount=0;backoffUntil=0;
   statusEl.textContent='Gerando código…';
   codeEl.textContent='--- ---';
   qrEl.innerHTML='';
   try{
-   session=await acquireSession(!!force);
-   if(!active)return;
+   var next=await acquireSession(!!force);
+   if(!active){releaseSession(next,false);return;}
+   session=next;
+   retainSession(session);
    codeEl.textContent=formatCode(session.code);
    qrEl.innerHTML=renderQrSvg(session.url);
    statusEl.textContent='Aguardando celular · vale 10 min';
   }catch(e){
+   failCount=Math.min(failCount+1,5);
+   backoffUntil=Date.now()+Math.min(60000,POLL_MS*Math.pow(2,failCount));
    if(active)statusEl.textContent=e.message||'Sem conexão com o servidor de sincronização.';
   }
  }
@@ -218,11 +248,18 @@ function createTvController(container,options){
 
  async function tick(){
   if(importing||!isVisible()||!session)return;
-  if(Date.now()>=session.expiresAt){await startSession();return;}
+  if(backoffUntil&&Date.now()<backoffUntil)return;
+  if(Date.now()>=session.expiresAt){invalidateSession(session);await startSession(true);return;}
   try{
    var res=await pollSession(session);
    if(!active)return;
-   if(res.status==='expired'){await startSession();return;}
+   if(res.status==='rate_limit'){
+    failCount=Math.min(failCount+1,5);
+    backoffUntil=Date.now()+Math.min(60000,POLL_MS*Math.pow(2,failCount));
+    return;
+   }
+   failCount=0;backoffUntil=0;
+   if(res.status==='expired'){invalidateSession(session);await startSession(true);return;}
    if(res.status==='review'&&Array.isArray(res.lists)&&res.lists.length){
     importing=true;
     var okReview=await confirmReceiveLists(res.lists);
@@ -231,17 +268,19 @@ function createTvController(container,options){
      try{await decideSession(session,false);}catch(e){}
      statusEl.textContent='Envio recusado nesta TV.';
      importing=false;
-     session=null;
-     await startSession();
+     invalidateSession(session);
+     await startSession(true);
      return;
     }
     var decided=await decideSession(session,true);
     if(!active){importing=false;return;}
     if(decided&&decided.status==='ready'&&Array.isArray(decided.lists)&&decided.lists.length){
+     invalidateSession(session);
      await importReceived(decided.lists);
     }else{
      importing=false;
-     await startSession();
+     invalidateSession(session);
+     await startSession(true);
     }
     return;
    }
@@ -249,13 +288,17 @@ function createTvController(container,options){
     var ok=await confirmReceiveLists(res.lists);
     if(!ok){
      statusEl.textContent='Envio recusado nesta TV.';
-     cancelSession(session);
-     session=null;
+     var cur=session;session=null;
+     releaseSession(cur,false);
      return;
     }
+    invalidateSession(session);
     await importReceived(res.lists);
    }
-  }catch(e){}
+  }catch(e){
+   failCount=Math.min(failCount+1,5);
+   backoffUntil=Date.now()+Math.min(60000,POLL_MS*Math.pow(2,failCount));
+  }
  }
 
  renewBtn.onclick=function(){startSession(true);};
@@ -296,10 +339,30 @@ function openTvModal(onSynced){
  return {close:close,controller:ctrl};
 }
 
+function sourceTypeLabel(type){
+ var t=String(type||'m3u').toLowerCase();
+ if(t==='saimo-channels')return 'Canais e rádios';
+ if(t==='saimo-vod')return 'Filmes e séries';
+ if(t==='xtream')return 'Xtream';
+ return 'lista M3U';
+}
 async function loadLocalSources(){
  if(root.LangaSources&&typeof root.LangaSources.sources==='function'){
-  try{var s=await root.LangaSources.sources();if(Array.isArray(s)&&s.length)return s;}catch(e){}
+  try{
+   var s=await root.LangaSources.sources();
+   var valid=Array.isArray(s)?s.filter(function(x){return x&&(x.url||x.server);}):[];
+   if(valid.length)return valid;
+  }catch(e){}
  }
+ try{
+  var key=exportKey();
+  var exp=key?await fetch('/api/sources/export',{headers:{'X-Langa-Export':key}}):{ok:false};
+  if(exp.ok){
+   var ed=await exp.json();
+   var expList=ed&&Array.isArray(ed.sources)?ed.sources.filter(function(x){return x&&(x.url||x.server);}):[];
+   if(expList.length)return expList;
+  }
+ }catch(e){}
  try{
   var res=await fetch('/api/state');
   if(res.ok){var st=await res.json();if(st&&Array.isArray(st.sources))return st.sources;}
@@ -381,7 +444,7 @@ function openMobileSend(initialCode){
    return;
   }
   listEl.innerHTML=allSources.map(function(s,idx){
-   var label=(s.name||'Lista '+(idx+1))+' ('+(s.type||'m3u')+')';
+   var label=(s.name||'Lista '+(idx+1))+' ('+sourceTypeLabel(s.type)+')';
    return '<label class="tv-sync-item"><input type="checkbox" checked data-src-idx="'+idx+'"/><span>'+label.replace(/</g,'&lt;')+'</span></label>';
   }).join('')+(allSources.some(hasCredentials)?'<p class="tv-sync-cred-note" data-cred-warn style="font-size:13px;color:var(--accent-hi,#7EA1FF);margin:6px 0 0;">Atenção: usuário e senha das listas selecionadas serão enviados para esta TV.</p>':'');
  });
@@ -430,7 +493,9 @@ function openMobileSend(initialCode){
   }
  };
 
+ var sending=false;
  sendBtn.onclick=async function(){
+  if(sending)return;
   var code=String(codeInput.value||'').replace(/\D/g,'');
   var target=code.length===6?{id:'',code:code}:scannedId?{id:scannedId,code:''}:null;
   if(!target){statusEl.textContent='Digite os 6 dígitos exibidos na TV ou escaneie o QR code.';codeInput.focus();return;}
@@ -456,6 +521,7 @@ function openMobileSend(initialCode){
    }
   }
   stopResultPoll();
+  sending=true;
   sendBtn.disabled=true;
   statusEl.textContent='Enviando para a TV…';
   try{
@@ -480,7 +546,7 @@ function openMobileSend(initialCode){
    }
   }catch(e){
    statusEl.textContent=e.message||'Não foi possível enviar agora.';
-  }finally{sendBtn.disabled=false;}
+  }finally{sending=false;sendBtn.disabled=false;}
  };
  codeInput.focus();
  return {close:close};
@@ -503,6 +569,10 @@ root.LangaSync={
  createTvController:createTvController,
  openTvModal:openTvModal,
  openMobileSend:openMobileSend,
+ openSendModal:openMobileSend,
+ pushSources:pushSources,
+ loadLocalSources:loadLocalSources,
+ sourceTypeLabel:sourceTypeLabel,
  formatCode:formatCode,
  extractCode:extractCode,
  extractHost:extractHost,

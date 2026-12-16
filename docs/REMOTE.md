@@ -31,7 +31,7 @@ TV  -> {t:"focus",text:true,value:"abc"}      ->  Cel (abre o teclado)
 | Mensagens | 20 por segundo por lado, com rajada de 40; acima disso, `{t:"error",error:"rate_limited"}` e a mensagem é descartada |
 | Tamanho | 1024 bytes por mensagem; texto até 256 caracteres |
 | Criar sessão | 20 por IP a cada 10 min |
-| Código errado | 8 por IP a cada 10 min, depois 429 |
+| Código errado | 20 por IP a cada 10 min (somado ao envio de listas por código), depois 429; teto global de 300 por 10 min. Poll, status e WebSocket com token errado só respondem 404, sem contar |
 | Teto global | 300 códigos errados (controle e sync somados) a cada 10 min, de qualquer IP; acima disso todo pareamento por código recebe 429 |
 | Autenticação do WebSocket | primeiro frame em até 5 s; no máximo 8 sockets sem autenticar por sala |
 | Sala | `id` de 28 caracteres `[a-z2-7]`: 12 aleatórios + 16 de HMAC-SHA256 com `SYNC_SECRET`. Id sem assinatura válida recebe 404 sem tocar em nenhuma sala |

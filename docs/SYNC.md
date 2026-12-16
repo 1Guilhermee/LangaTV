@@ -32,10 +32,10 @@ salva e importa
 | Corpo do envio | até 32 KB |
 | Listas por envio | 1 a 20 |
 | Criar sessão | 20 por IP a cada 10 min |
-| Envios | 30 por IP a cada 10 min |
-| Falhas (código ou id errado, token errado) | 8 por IP a cada 10 min; depois, 429 em todos os envios desse IP até a janela acabar |
+| Envios | 60 por IP a cada 10 min (casa com TV, celular e PC no mesmo IP público, ou 4G com CGNAT) |
+| Falhas de código | 20 códigos de 6 dígitos errados por IP a cada 10 min (envio e pareamento do controle somados); depois, 429 nos envios e pareamentos por código desse IP até a janela acabar. Pedidos pelo `id` do QR (60 bits) ou com token/ticket (256 bits) não contam: só respondem 404 |
 | Teto global de códigos errados | 300 falhas de código (sync e controle somados) a cada 10 min, de qualquer IP; acima disso todo envio ou pareamento por código recebe 429. O envio pelo QR (`id`) continua funcionando |
-| Tentativas por sessão | 5 envios recusados derrubam a sessão (a TV recebe `not_found` e cria outra) |
+| Tentativas por sessão | 10 envios recusados (lista inválida) derrubam a sessão (a TV recebe `not_found` e cria outra) |
 
 ## Conteúdo do QR
 
@@ -94,9 +94,9 @@ Corpo, com `code` ou `id` (um dos dois):
 |---|---|
 | `code` | exatamente 6 dígitos |
 | `id` | o `s` do QR, 12 caracteres `[a-z2-7]` |
-| `type` | `m3u` ou `xtream` |
+| `type` | `m3u`, `saimo-channels`, `saimo-vod` (listas por URL, chegam na TV com o mesmo `type`) ou `xtream` |
 | `name` | opcional, até 80 caracteres; a TV dá um nome se vier vazio |
-| `url` (m3u) | `http://` ou `https://`, até 2048 caracteres |
+| `url` (m3u, saimo-channels, saimo-vod) | `http://` ou `https://`, até 2048 caracteres |
 | `server` (xtream) | não vazio, sem espaços, até 512 caracteres |
 | `username`, `password` (xtream) | não vazios, até 256 caracteres |
 
@@ -124,7 +124,7 @@ Header `Authorization: Bearer <token da TV>`. Também aceita o corpo `{ "accept"
 Sem header. O celular que abriu o QR mostra o código para o usuário conferir com o da TV: "Confira o código na sua TV".
 
 - Sessão esperando envio: `200 { "code": "482915", "expiresAt": 1765900000000 }`. Nada de listas, token ou ticket.
-- Id inexistente, inválido, expirado, já enviado ou já decidido: `404 not_found`, igual às outras rotas, e conta como falha no limite de 8 por IP a cada 10 min (depois, `429`).
+- Id inexistente, inválido, expirado, já enviado ou já decidido: `404 not_found`, igual às outras rotas, sem contar no limite de falhas por IP: adivinhar um id de 60 bits não é viável, e um laço de poll de outro aparelho da casa não pode travar o envio do celular.
 
 ### GET /api/sync/result?id=<id> (celular)
 

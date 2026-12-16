@@ -50,6 +50,23 @@
   p.innerHTML='<h1>Mais</h1>';var list=document.createElement('div');list.className='ly-more-list';
   MORE_ITEMS.forEach(function(m){var target=navButton(m[0]);
    if(!target&&m[0]==='settings'){var cands=document.querySelectorAll('.sidebar-bottom button, [data-page=settings]');for(var i=0;i<cands.length&&!target;i++)if(cands[i].getAttribute('data-page')==='settings'||/Ajustes|Configura/.test(cands[i].textContent))target=cands[i];}if(!target)return;var row=document.createElement('button');row.type='button';var svg=target.querySelector('svg');row.innerHTML=(svg?svg.outerHTML:'')+'<span>'+m[1]+'</span>'+CHEV;row.onclick=function(){closeMore();target.click();};list.appendChild(row);});
+  if(body.classList.contains('shell-web')){
+   if(window.LangaRemote&&typeof window.LangaRemote.openPhoneRemote==='function'){
+    var remoteRow=document.createElement('button');remoteRow.type='button';remoteRow.dataset.moreAction='remote';
+    var remoteIcon=typeof window.langaNavIcon==='function'?window.langaNavIcon('remote',true):'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><circle cx="12" cy="8" r="2"/><path d="M10 14h4M10 18h4"/></svg>';
+    remoteRow.innerHTML=remoteIcon+'<span>Controle</span>'+CHEV;
+    remoteRow.onclick=function(){closeMore();window.LangaRemote.openPhoneRemote();};
+    list.appendChild(remoteRow);
+   }
+   var syncApi=window.LangaSync||window.LangaTvSync;
+   if(syncApi&&typeof syncApi.openSendModal==='function'){
+    var syncRow=document.createElement('button');syncRow.type='button';syncRow.dataset.moreAction='sync';
+    var syncIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+    syncRow.innerHTML=syncIcon+'<span>Enviar listas para a TV</span>'+CHEV;
+    syncRow.onclick=function(){closeMore();syncApi.openSendModal();};
+    list.appendChild(syncRow);
+   }
+  }
   p.appendChild(list);var note=document.createElement('p');note.className='ly-more-note';note.textContent='Seções aparecem quando a lista tem esse conteúdo.';p.appendChild(note);
   p.hidden=false;body.classList.add('ly-more-open');trigger.setAttribute('aria-expanded','true');
   Array.prototype.forEach.call($('ly-tabbar').children,function(b){if(b===trigger)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});

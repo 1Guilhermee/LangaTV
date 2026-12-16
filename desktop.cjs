@@ -16,7 +16,7 @@ else {
       mainWindow=new BrowserWindow({width:1440,height:940,minWidth:360,minHeight:540,title:'LangaTV',icon:path.join(__dirname,'public','icon.ico'),backgroundColor:'#0e1013',autoHideMenuBar:true,webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true}});
       mainWindow.webContents.setWindowOpenHandler(()=>({action:'deny'}));
       mainWindow.webContents.on('will-navigate',(event,url)=>{if(new URL(url).origin!==service.url)event.preventDefault();});
-      mainWindow.loadURL(service.url);
+      mainWindow.loadURL(service.url+'/?lx='+service.exportKey);
     };
     open(); app.on('activate',()=>{if(BrowserWindow.getAllWindows().length===0)open();});
   }).catch(e=>{dialog.showErrorBox('LangaTV',e.message);app.quit();});
