@@ -125,6 +125,8 @@ function bindDialogKeys(modal,dialog,onClose){
  if(dialog)dialog.tabIndex=-1;
  function onKey(e){
   if(!modal.isConnected){window.removeEventListener('keydown',onKey,true);return;}
+  var allModals=document.querySelectorAll('.tv-sync-modal');
+  if(allModals.length&&allModals[allModals.length-1]!==modal)return;
   if(e.key==='Tab'){
    var list=Array.prototype.slice.call(modal.querySelectorAll('button:not([disabled]),input:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter(function(el){return !el.hidden&&el.offsetParent!==null;});
    if(!list.length)return;
@@ -426,6 +428,87 @@ function loadJsQr(){
  });
 }
 
+function createQrScanner(opts){
+ var camBox=opts.camBox,video=opts.video,statusEl=opts.statusEl,parse=opts.parse,onMatch=opts.onMatch,onError=opts.onError;
+ var stream=null,scanTimer=null,pending=false,gen=0;
+ function stopTracks(s){
+  if(s&&typeof s.getTracks==='function'){s.getTracks().forEach(function(t){try{t.stop();}catch(e){}});}
+ }
+ function stop(){
+  gen++;
+  pending=false;
+  if(scanTimer){clearInterval(scanTimer);scanTimer=null;}
+  if(stream){stopTracks(stream);stream=null;}
+  if(video){try{video.srcObject=null;}catch(e){}}
+  if(camBox)camBox.hidden=true;
+ }
+ function cameraErrorText(e){
+  var name=e&&e.name?String(e.name):'';
+  if(name==='NotFoundError'||name==='DevicesNotFoundError')return 'Nenhuma câmera encontrada neste aparelho. Digite o código de 6 dígitos.';
+  if(name==='NotReadableError'||name==='TrackStartError')return 'A câmera está em uso por outro app. Feche o outro app ou digite o código de 6 dígitos.';
+  return 'Sem permissão de câmera. Libere a câmera nas configurações ou digite o código de 6 dígitos.';
+ }
+ async function toggle(){
+  if(pending)return;
+  if(stream){stop();return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+   setSyncStatus(statusEl,'Câmera indisponível neste navegador. Digite o código de 6 dígitos.');
+   return;
+  }
+  pending=true;
+  var myGen=++gen;
+  try{
+   setSyncStatus(statusEl,'Abrindo câmera…');
+   var s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+   if(gen!==myGen){stopTracks(s);return;}
+   stream=s;
+   video.srcObject=stream;
+   await video.play();
+   if(gen!==myGen){stop();return;}
+   if(camBox)camBox.hidden=false;
+   setSyncStatus(statusEl,'Aponte a câmera para o QR code na TV.');
+   var detector=typeof root.BarcodeDetector==='function'?new root.BarcodeDetector({formats:['qr_code']}):null;
+   var jsQrFn=detector?null:await loadJsQr();
+   if(gen!==myGen){stop();return;}
+   pending=false;
+   var canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+   scanTimer=setInterval(async function(){
+    if(gen!==myGen||!stream||video.readyState<2)return;
+    try{
+     var raw='';
+     if(detector){
+      var codes=await detector.detect(video);
+      if(gen!==myGen||!stream)return;
+      if(codes&&codes.length)raw=codes[0].rawValue||'';
+     }else if(jsQrFn&&video.videoWidth>0){
+      canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+      ctx.drawImage(video,0,0,canvas.width,canvas.height);
+      var img=ctx.getImageData(0,0,canvas.width,canvas.height);
+      var dec=jsQrFn(img.data,canvas.width,canvas.height);
+      if(dec&&dec.data)raw=dec.data;
+     }
+     if(!raw)return;
+     var found=parse?parse(raw):raw;
+     if(found){
+      stop();
+      try{if(navigator.vibrate)navigator.vibrate(60);}catch(e){}
+      if(onMatch)onMatch(found);
+      try{if(statusEl&&statusEl.scrollIntoView)statusEl.scrollIntoView({block:'nearest'});}catch(e){}
+     }
+    }catch(e){}
+   },350);
+  }catch(e){
+   if(gen!==myGen)return;
+   stop();
+   if(onError)onError(e);
+   else setSyncStatus(statusEl,cameraErrorText(e));
+  }finally{
+   if(gen===myGen)pending=false;
+  }
+ }
+ return {toggle:toggle,stop:stop,isActive:function(){return !!stream||pending;}};
+}
+
 function openMobileSend(initialCode){
  var prevFocus=document.activeElement;
  var modal=document.getElementById('tv-sync-mobile-modal');
@@ -471,11 +554,16 @@ function openMobileSend(initialCode){
   else codeInput.value=String(initialCode).replace(/\D/g,'').slice(0,6);
  }
 
- function stopCamera(){
-  if(scanTimer){clearInterval(scanTimer);scanTimer=null;}
-  if(stream){stream.getTracks().forEach(function(t){t.stop();});stream=null;}
-  camBox.hidden=true;
- }
+ var scanner=createQrScanner({
+  camBox:camBox,video:video,statusEl:statusEl,
+  parse:function(raw){var f=extractTarget(raw);return f&&(f.id||f.code)?f:null;},
+  onMatch:function(found){
+   if(found.id)scannedId=found.id;
+   if(found.code)codeInput.value=found.code;
+   setSyncStatus(statusEl,'QR code lido!',true,'Confira as listas e toque em Enviar para a TV.');
+  }
+ });
+ function stopCamera(){scanner.stop();}
  function stopResultPoll(){if(resultTimer){clearInterval(resultTimer);resultTimer=null;}}
  var unbind=bindDialogKeys(modal,dialog,close);
  function close(){unbind();stopCamera();stopResultPoll();modal.remove();restoreFocus(prevFocus);}
@@ -494,51 +582,7 @@ function openMobileSend(initialCode){
   }).join('')+(allSources.some(hasCredentials)?'<p class="tv-sync-cred-note" data-cred-warn style="font-size:13px;color:var(--accent-hi,#7EA1FF);margin:6px 0 0;">Atenção: usuário e senha das listas selecionadas serão enviados para esta TV.</p>':'');
  });
 
- scanBtn.onclick=async function(){
-  if(stream){stopCamera();return;}
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-   setSyncStatus(statusEl,'Câmera indisponível neste navegador. Digite o código de 6 dígitos.');
-   return;
-  }
-  try{
-   setSyncStatus(statusEl,'Abrindo câmera…');
-   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
-   video.srcObject=stream;
-   await video.play();
-   camBox.hidden=false;
-   setSyncStatus(statusEl,'Aponte a câmera para o QR code na TV.');
-   var detector=typeof root.BarcodeDetector==='function'?new root.BarcodeDetector({formats:['qr_code']}):null;
-   var jsQrFn=detector?null:await loadJsQr();
-   var canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
-   scanTimer=setInterval(async function(){
-    if(!stream||video.readyState<2)return;
-    try{
-     var found=null;
-     if(detector){
-      var codes=await detector.detect(video);
-      if(codes&&codes.length)found=extractTarget(codes[0].rawValue);
-     }else if(jsQrFn&&video.videoWidth>0){
-      canvas.width=video.videoWidth;canvas.height=video.videoHeight;
-      ctx.drawImage(video,0,0,canvas.width,canvas.height);
-      var img=ctx.getImageData(0,0,canvas.width,canvas.height);
-      var dec=jsQrFn(img.data,canvas.width,canvas.height);
-      if(dec&&dec.data)found=extractTarget(dec.data);
-     }
-     if(found&&(found.id||found.code)){
-      if(found.id)scannedId=found.id;
-      if(found.code)codeInput.value=found.code;
-      stopCamera();
-      setSyncStatus(statusEl,'QR code lido!',true,'Confira as listas e toque em Enviar para a TV.');
-      try{if(navigator.vibrate)navigator.vibrate(60);}catch(e){}
-      try{if(statusEl.scrollIntoView)statusEl.scrollIntoView({block:'nearest'});}catch(e){}
-     }
-    }catch(e){}
-   },350);
-  }catch(e){
-   stopCamera();
-   setSyncStatus(statusEl,'Sem permissão de câmera. Libere a câmera nas configurações ou digite o código de 6 dígitos.');
-  }
- };
+ scanBtn.onclick=function(){return scanner.toggle();};
 
  var sending=false;
  sendBtn.onclick=async function(){
@@ -625,6 +669,8 @@ root.LangaSync={
  extractHost:extractHost,
  hasCredentials:hasCredentials,
  confirmReceiveLists:confirmReceiveLists,
- renderQrSvg:renderQrSvg
+ renderQrSvg:renderQrSvg,
+ createQrScanner:createQrScanner,
+ setSyncStatus:setSyncStatus
 };
 })(typeof window==='undefined'?this:window);

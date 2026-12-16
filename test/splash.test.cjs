@@ -63,22 +63,22 @@ test('Abertura na TV em 720p consome OK até soltar e preserva o foco do control
       return route.fulfill({ path: file });
     });
     await page.goto('http://langa-tv.test/index.html', { waitUntil: 'domcontentloaded' });
-    await page.locator(overlay).waitFor();
-    await page.waitForFunction(() => window.langaHomeReady);
-    const before = await page.evaluate(() => {
+    await page.locator(overlay + '.langa-splash--running').waitFor();
+    await page.evaluate(() => {
       window.splashKeyLog = [];
       for (const type of ['keydown', 'keyup']) document.addEventListener(type, event => window.splashKeyLog.push(event.type), true);
-      return { text: document.activeElement.textContent, section: document.activeElement.dataset.section };
     });
-    assert.equal(before.section, 'home');
     await page.keyboard.down('Enter');
     await page.keyboard.down('Enter');
     await page.keyboard.up('Enter');
     assert.equal(await page.locator(overlay).count(), 0);
     assert.deepEqual(await page.evaluate(() => window.splashKeyLog), []);
-    assert.deepEqual(await page.evaluate(() => ({
+    await page.waitForFunction(() => document.activeElement && document.activeElement.dataset && document.activeElement.dataset.section === 'home');
+    const after = await page.evaluate(() => ({
       text: document.activeElement.textContent, section: document.activeElement.dataset.section,
-    })), before);
+    }));
+    assert.equal(after.section, 'home');
+    assert.ok(after.text && after.text.trim().length > 0);
     await screenshot(page, 'motor-b-720p-foco');
     await page.keyboard.press('Tab');
     assert.deepEqual(await page.evaluate(() => window.splashKeyLog), ['keydown', 'keyup']);

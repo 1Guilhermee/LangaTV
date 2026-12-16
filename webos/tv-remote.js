@@ -90,6 +90,8 @@ function bindDialogKeys(modal,dialog,onClose){
  if(dialog)dialog.tabIndex=-1;
  function onKey(e){
   if(!modal.isConnected){window.removeEventListener('keydown',onKey,true);return;}
+  var allModals=document.querySelectorAll('.tv-sync-modal');
+  if(allModals.length&&allModals[allModals.length-1]!==modal)return;
   if(e.key==='Tab'){
    var list=Array.prototype.slice.call(modal.querySelectorAll('button:not([disabled]),input:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter(function(el){return !el.hidden&&el.offsetParent!==null;});
    if(!list.length)return;
@@ -291,7 +293,7 @@ function openTvModal(){
  modal.setAttribute('aria-label','Controle pelo celular');
  var dialog=document.createElement('div');
  dialog.className='tv-sync-dialog';
- dialog.innerHTML='<div class="tv-sync-card" style="margin-top:0;"><div class="tv-sync-info"><h2>Controle pelo celular</h2><p>No celular, abra Mais &gt; Controle e digite este código.</p><div class="tv-sync-code" data-remote-code>--- ---</div><div class="tv-sync-status" role="status" data-remote-status></div><div class="tv-sync-actions"><button type="button" class="button secondary" data-remote-renew>Novo código</button><button type="button" class="button secondary" data-remote-stop hidden>Desconectar</button></div></div><div class="tv-sync-qr" data-remote-qr aria-label="QR code do controle"></div></div><div class="tv-sync-actions"><button type="button" class="button" data-remote-close>Fechar</button></div>';
+ dialog.innerHTML='<div class="tv-sync-card" style="margin-top:0;"><div class="tv-sync-info"><h2>Controle pelo celular</h2><p>No celular, abra Mais &gt; Controle e escaneie o QR code ou digite este código.</p><div class="tv-sync-code" data-remote-code>--- ---</div><div class="tv-sync-status" role="status" data-remote-status></div><div class="tv-sync-actions"><button type="button" class="button secondary" data-remote-renew>Novo código</button><button type="button" class="button secondary" data-remote-stop hidden>Desconectar</button></div></div><div class="tv-sync-qr" data-remote-qr aria-label="QR code do controle"></div></div><div class="tv-sync-actions"><button type="button" class="button" data-remote-close>Fechar</button></div>';
  modal.appendChild(dialog);
  document.body.appendChild(modal);
  tvState.codeEl=dialog.querySelector('[data-remote-code]');
@@ -392,7 +394,46 @@ async function tryEcp(lanIp,path){
  }
 }
 
-function openPhoneRemote(initialCode){
+function parseOrigin(url){
+ var s=String(url||'').trim();
+ if(!s)return '';
+ if(typeof URL==='function'){
+  try{return new URL(s).origin;}catch(e){return '';}
+ }
+ var m=/^(https?:\/\/[^\/?#]+)/i.exec(s);
+ return m?m[1].toLowerCase():'';
+}
+
+function allowedRemoteOrigins(){
+ var origins=[];
+ var baseOrig=parseOrigin(apiBase());
+ if(baseOrig)origins.push(baseOrig);
+ if(typeof location!=='undefined'&&location){
+  var locOrig=location.origin;
+  if(!locOrig&&location.href)locOrig=parseOrigin(location.href);
+  if(locOrig&&locOrig!=='null'&&origins.indexOf(locOrig)<0)origins.push(locOrig);
+ }
+ return origins;
+}
+
+function extractRemoteCode(raw){
+ var s=String(raw||'').trim();
+ if(!s)return '';
+ if(/^[\d\s-]+$/.test(s)){
+  var d=s.replace(/\D/g,'');
+  return d.length===6?d:'';
+ }
+ if(/^https?:\/\//i.test(s)){
+  var orig=parseOrigin(s);
+  var origins=allowedRemoteOrigins();
+  if(!orig||(origins.length&&origins.indexOf(orig)<0))return '';
+  var m=/[?&#]remote=(\d{6})(?:[&#]|$)/i.exec(s);
+  return m?m[1]:'';
+ }
+ return '';
+}
+
+function openPhoneRemote(initialCode,autoConnect){
  var prevFocus=document.activeElement;
  var modal=document.getElementById('phone-remote-modal');
  if(modal)modal.remove();
@@ -404,7 +445,7 @@ function openPhoneRemote(initialCode){
  modal.setAttribute('aria-label','Controle da TV');
  var dialog=document.createElement('div');
  dialog.className='tv-sync-dialog';
- dialog.innerHTML='<h2>Controle da TV</h2><div data-pair-view><p>Digite o código de 6 dígitos exibido na TV.</p><input class="tv-sync-input" type="text" inputmode="numeric" maxlength="6" placeholder="000000" data-pair-input/><div class="tv-sync-status" role="status" data-pair-status></div><div class="tv-sync-actions"><button type="button" class="button" data-pair-btn>Conectar</button><button type="button" class="button secondary" data-close-btn>Fechar</button></div></div><div data-pad-view hidden><div class="tv-sync-status" role="status" data-pad-status>Conectado à TV</div><div class="tv-remote-kbd" data-kbd-box hidden><label data-kbd-label>Digitar na TV</label><div class="tv-remote-kbd-row"><input type="text" maxlength="256" placeholder="Digite aqui…" data-kbd-input/><button type="button" class="button" data-kbd-enter>OK</button></div></div><div class="tv-remote-pad"><div class="tv-remote-dpad"><span></span><button type="button" class="tv-remote-btn" data-k="up" aria-label="Cima">▲</button><span></span><button type="button" class="tv-remote-btn" data-k="left" aria-label="Esquerda">◀</button><button type="button" class="tv-remote-btn ok" data-k="ok" aria-label="OK">OK</button><button type="button" class="tv-remote-btn" data-k="right" aria-label="Direita">▶</button><span></span><button type="button" class="tv-remote-btn" data-k="down" aria-label="Baixo">▼</button><span></span></div><div class="tv-remote-row"><button type="button" data-k="back">Voltar</button><button type="button" data-k="home">Início</button><button type="button" data-k="play">Play / Pausa</button></div><div class="tv-remote-row"><button type="button" data-k="rev">« 10s</button><button type="button" data-k="fwd">10s »</button><button type="button" class="secondary" data-disc-btn>Desconectar</button></div></div></div>';
+ dialog.innerHTML='<h2>Controle da TV</h2><div data-pair-view><p>Escaneie o QR code da TV ou digite o código de 6 dígitos.</p><div class="tv-sync-actions"><button type="button" class="button secondary" data-scan-btn>Escanear QR pela câmera</button></div><div class="tv-sync-camera" data-cam-box hidden><video playsinline muted></video></div><input class="tv-sync-input" type="text" inputmode="numeric" maxlength="6" placeholder="000000" data-pair-input/><div class="tv-sync-status" role="status" data-pair-status></div><div class="tv-sync-actions"><button type="button" class="button" data-pair-btn>Conectar</button><button type="button" class="button secondary" data-close-btn>Fechar</button></div></div><div data-pad-view hidden><div class="tv-sync-status" role="status" data-pad-status>Conectado à TV</div><div class="tv-remote-kbd" data-kbd-box hidden><label data-kbd-label>Digitar na TV</label><div class="tv-remote-kbd-row"><input type="text" maxlength="256" placeholder="Digite aqui…" data-kbd-input/><button type="button" class="button" data-kbd-enter>OK</button></div></div><div class="tv-remote-pad"><div class="tv-remote-dpad"><span></span><button type="button" class="tv-remote-btn" data-k="up" aria-label="Cima">▲</button><span></span><button type="button" class="tv-remote-btn" data-k="left" aria-label="Esquerda">◀</button><button type="button" class="tv-remote-btn ok" data-k="ok" aria-label="OK">OK</button><button type="button" class="tv-remote-btn" data-k="right" aria-label="Direita">▶</button><span></span><button type="button" class="tv-remote-btn" data-k="down" aria-label="Baixo">▼</button><span></span></div><div class="tv-remote-row"><button type="button" data-k="back">Voltar</button><button type="button" data-k="home">Início</button><button type="button" data-k="play">Play / Pausa</button></div><div class="tv-remote-row"><button type="button" data-k="rev">« 10s</button><button type="button" data-k="fwd">10s »</button><button type="button" class="secondary" data-disc-btn>Desconectar</button></div></div></div>';
  modal.appendChild(dialog);
  document.body.appendChild(modal);
 
@@ -413,6 +454,9 @@ function openPhoneRemote(initialCode){
  var pairInput=dialog.querySelector('[data-pair-input]');
  var pairStatus=dialog.querySelector('[data-pair-status]');
  var pairBtn=dialog.querySelector('[data-pair-btn]');
+ var scanBtn=dialog.querySelector('[data-scan-btn]');
+ var camBox=dialog.querySelector('[data-cam-box]');
+ var camVideo=camBox?camBox.querySelector('video'):null;
  var padStatus=dialog.querySelector('[data-pad-status]');
  var kbdBox=dialog.querySelector('[data-kbd-box]');
  var kbdLabel=dialog.querySelector('[data-kbd-label]');
@@ -424,9 +468,25 @@ function openPhoneRemote(initialCode){
  if(initialCode)pairInput.value=String(initialCode).replace(/\D/g,'').slice(0,6);
 
  var session=null,ws=null,pingTimer=null,reconTimer=null,reconCount=0,useEcp=false,closed=false;
+ var scanner=root.LangaSync&&typeof root.LangaSync.createQrScanner==='function'?root.LangaSync.createQrScanner({
+  camBox:camBox,video:camVideo,statusEl:pairStatus,
+  parse:function(raw){return extractRemoteCode(raw)||null;},
+  onMatch:function(code){
+   pairInput.value=code;
+   if(root.LangaSync&&typeof root.LangaSync.setSyncStatus==='function')root.LangaSync.setSyncStatus(pairStatus,'QR code lido!',true,'Conectando à TV…');
+   else pairStatus.textContent='QR code lido! Conectando à TV…';
+   if(typeof pairBtn.onclick==='function')pairBtn.onclick();
+  }
+ }):null;
+
+ function stopCamera(){if(scanner)scanner.stop();}
+ function onPageHide(){stopCamera();}
+ window.addEventListener('pagehide',onPageHide);
 
  function cleanup(notify){
   closed=true;
+  stopCamera();
+  window.removeEventListener('pagehide',onPageHide);
   if(pingTimer){clearInterval(pingTimer);pingTimer=null;}
   if(reconTimer){clearTimeout(reconTimer);reconTimer=null;}
   if(ws){try{ws.close();}catch(e){}ws=null;}
@@ -440,6 +500,10 @@ function openPhoneRemote(initialCode){
  function close(){unbind();cleanup(true);modal.remove();restoreFocus(prevFocus);}
  closeBtn.onclick=close;
  discBtn.onclick=close;
+ if(scanBtn)scanBtn.onclick=function(){
+  if(scanner)return scanner.toggle();
+  pairStatus.textContent='Câmera indisponível neste navegador. Digite o código de 6 dígitos.';
+ };
 
  async function sendKey(k){
   vibrate();
@@ -538,6 +602,7 @@ function openPhoneRemote(initialCode){
  }
 
  pairBtn.onclick=async function(){
+  stopCamera();
   var code=String(pairInput.value||'').replace(/\D/g,'');
   if(code.length!==6){pairStatus.textContent='Digite os 6 dígitos exibidos na TV.';pairInput.focus();return;}
   pairBtn.disabled=true;
@@ -567,6 +632,7 @@ function openPhoneRemote(initialCode){
  };
  kbdEnter.onclick=function(){sendKey('enter');};
  pairInput.focus();
+ if(autoConnect&&pairInput.value.length===6&&typeof pairBtn.onclick==='function')pairBtn.onclick();
  return {close:close};
 }
 
@@ -593,7 +659,7 @@ function checkUrlRemote(){
     u.searchParams.delete('remote');
     root.history.replaceState(null,'',u.pathname+(u.search?u.search:'')+(u.hash||''));
    }
-   setTimeout(function(){openPhoneRemote(m[1]);},400);
+   setTimeout(function(){openPhoneRemote(m[1],true);},400);
   }
  }catch(e){}
 }
@@ -614,6 +680,7 @@ root.LangaRemote={
  isPrivateIpv4:isPrivateIpv4,
  sameSlash24:sameSlash24,
  verifyRokuEcp:verifyRokuEcp,
- mountTvNavButton:mountTvNavButton
+ mountTvNavButton:mountTvNavButton,
+ extractRemoteCode:extractRemoteCode
 };
 })(typeof window==='undefined'?this:window);

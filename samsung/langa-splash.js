@@ -147,7 +147,13 @@
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", function () {
         if (reduced) startAnimation();
-        else window.setTimeout(startAnimation, 0);
+        else if (window.requestAnimationFrame) {
+          window.requestAnimationFrame(function () {
+            window.requestAnimationFrame(startAnimation);
+          });
+        } else {
+          window.setTimeout(startAnimation, 32);
+        }
       }, { once: true });
       watchdog = window.setTimeout(function () { finish(false); }, reduced ? 2000 : 4000);
     } else {

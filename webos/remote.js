@@ -12,7 +12,7 @@
    if(el.closest&&el.closest('[hidden],[aria-hidden="true"]'))return false;
    return true;
   }
-  function candidates(){return Array.prototype.slice.call(options.scope().querySelectorAll('button,input,a,select')).filter(visible);}
+  function candidates(){return Array.prototype.slice.call(options.scope().querySelectorAll('button,input,a,select,[data-cw-remove]')).filter(visible);}
   function focus(el,noScroll){
    if(!visible(el))return;
    if(noScroll){
@@ -59,7 +59,7 @@
    if(code===13){
     if(editing)return false;
     e.preventDefault();if(e.repeat)return true;ensure();var active=doc.activeElement;
-    if(active&&active.dataset&&active.dataset.cwHold==='1')return false;
+    if(active&&active.dataset&&active.dataset.cwHold==='1'&&!e._synthetic)return false;
     if(active&&visible(active)&&typeof active.click==='function')active.click();ensure();return true;
    }
    if(code<37||code>40)return false;
@@ -67,6 +67,10 @@
    if(editing&&(code===37||code===39))return false;
    e.preventDefault();
    var activeEl=doc.activeElement;
+   if((code===37||code===39)&&activeEl){
+    if(code===39&&activeEl.querySelector){var cwRm=activeEl.querySelector('[data-cw-remove]');if(cwRm&&visible(cwRm)){focus(cwRm);return true;}}
+    if(code===37&&activeEl.getAttribute&&activeEl.getAttribute('data-cw-remove')!==null&&activeEl.parentNode&&visible(activeEl.parentNode)){focus(activeEl.parentNode);return true;}
+   }
    var activeGrid=activeEl&&typeof activeEl.closest==='function'&&activeEl.closest('[data-grid-index]'),grid=activeGrid&&activeGrid.parentNode;
    if(grid&&grid.langaGrid&&grid.langaGrid.move(Number(activeGrid.dataset.gridIndex),code))return true;
    if((code===37||code===39)&&activeEl&&typeof activeEl.closest==='function'){
@@ -86,26 +90,42 @@
    var nodes=ensure();
    var active=doc.activeElement;
    if(!active)return true;
-   if(!nodes)nodes=Array.prototype.slice.call(options.scope().querySelectorAll('button,input,a,select'));
+   if(!nodes)nodes=Array.prototype.slice.call(options.scope().querySelectorAll('button,input,a,select,[data-cw-remove]'));
    var r=active.getBoundingClientRect(),horizontal=code===37||code===39,forward=code===39||code===40,best=null,score=Infinity;
    var inMenu=active.closest&&active.closest('#nav');
+   var vCands=[];
    for(var i=0;i<nodes.length;i++){
     var el=nodes[i];
     if(el===active||!fastVisible(el))continue;
     var menu=el.closest&&el.closest('#nav');
     if(!horizontal&&!!menu!==!!inMenu)continue;
+    if(!horizontal&&!inMenu&&el.getAttribute&&el.getAttribute('data-cw-remove')!==null)continue;
     var t=el.getBoundingClientRect();
     if(!t.width&&!t.height)continue;
+    if(doc.defaultView&&doc.defaultView.getComputedStyle&&doc.defaultView.getComputedStyle(el).visibility==='hidden')continue;
     var dx=t.left+t.width/2-r.left-r.width/2,dy=t.top+t.height/2-r.top-r.height/2;
     var primary=(horizontal?dx:dy)*(forward?1:-1);
     if(primary<=2)continue;
-    // Prefer a neighbour sharing the current row/column, including wide controls.
     var side=Math.abs(horizontal?dy:dx);
     var cross=side-(horizontal?t.height+r.height:t.width+r.width)/2;
     var distance=primary-(horizontal?t.width+r.width:t.height+r.height)/2;
     if(distance < -4 && cross>=0)continue;
+    if(!horizontal&&!inMenu){
+     vCands.push({el:el,dist:Math.max(0,distance),top:t.top,height:t.height,side:side});
+     continue;
+    }
     var value=Math.max(0,distance)+side*0.35+Math.max(0,cross)*4;
-    if(value<score&&(!doc.defaultView||!doc.defaultView.getComputedStyle||doc.defaultView.getComputedStyle(el).visibility!=='hidden')){score=value;best=el;}
+    if(value<score){score=value;best=el;}
+   }
+   if(!horizontal&&!inMenu&&vCands.length){
+    vCands.sort(function(a,b){return a.dist-b.dist||a.side-b.side;});
+    var nearest=vCands[0];
+    var bandTol=Math.max(36,nearest.height*0.6);
+    var bestRow=nearest;
+    for(var j=1;j<vCands.length;j++){
+     if(Math.abs(vCands[j].top-nearest.top)<=bandTol&&vCands[j].side<bestRow.side)bestRow=vCands[j];
+    }
+    best=bestRow.el;
    }
    focus(best);return true;
   }

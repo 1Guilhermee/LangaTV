@@ -14,7 +14,6 @@
   contain: strict;
   touch-action: none;
   user-select: none;
-  will-change: opacity;
 }
 
 .langa-splash[hidden] {
@@ -25,6 +24,7 @@
   position: relative;
   width: 68%;
   max-width: 520px;
+  contain: layout style;
 }
 
 .langa-splash svg {
@@ -88,6 +88,7 @@
 
 .langa-splash--running .langa-mark-layer {
   will-change: transform;
+  backface-visibility: hidden;
   animation: langa-align 460ms cubic-bezier(.2,.8,.25,1) 1180ms both;
 }
 
@@ -118,6 +119,7 @@
 
 .langa-splash--running .langa-word-layer {
   will-change: transform, opacity;
+  backface-visibility: hidden;
   animation: langa-word 370ms cubic-bezier(.2,.8,.25,1) 1270ms both;
 }
 
