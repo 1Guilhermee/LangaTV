@@ -8,7 +8,7 @@
     "fonts/**/*",
     "data/**/*"
   ],
-  "outFile": "../dist/LangaTV-1.5.7-Roku.zip",
+  "outFile": "../dist/LangaTV-1.5.8-Roku.zip",
   "createPackage": true,
   "copyToStaging": true,
   "stagingDir": "../.roku-stage",

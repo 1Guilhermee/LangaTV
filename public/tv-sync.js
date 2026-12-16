@@ -176,6 +176,10 @@ function createTvController(container,options){
  if(container&&container.__langaSyncCtrl&&container.querySelector&&container.querySelector('.tv-sync-card')){
   return container.__langaSyncCtrl;
  }
+ if(container&&container.querySelectorAll&&typeof container.removeChild==='function'){
+  var stale=container.querySelectorAll('.tv-sync-card,.tv-sync-mobile-btn');
+  for(var si=0;si<stale.length;si++){if(stale[si].parentNode===container)container.removeChild(stale[si]);}
+ }
  var active=true,timer=null,session=null,importing=false,failCount=0,backoffUntil=0;
  var box=document.createElement('div');
  box.className='tv-sync-card';
@@ -236,8 +240,9 @@ function createTvController(container,options){
     done++;
    }
    statusEl.textContent=done===1?'Lista sincronizada com sucesso!':done+' listas sincronizadas com sucesso!';
-   if(typeof root.langaUpdateWelcome==='function')root.langaUpdateWelcome();
    if(typeof options.onSynced==='function')options.onSynced(done);
+   else if(typeof root.langaSourcesChanged==='function'){try{await root.langaSourcesChanged();}catch(e){}}
+   else if(typeof root.langaUpdateWelcome==='function')root.langaUpdateWelcome();
    if(document.getElementById('tv-home')&&root.LangaRemote&&typeof root.LangaRemote.askAfterSync==='function'){
     setTimeout(function(){root.LangaRemote.askAfterSync();},450);
    }

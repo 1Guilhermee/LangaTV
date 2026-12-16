@@ -243,6 +243,8 @@ test('E2E Playwright contra worker/index.js: sync QR, código, recusar, controle
       window.LANGA_SITE_URL = base + '/phone.html';
       window.__imported = [];
       window.__keys = [];
+      window.__changed = 0;
+      window.langaSourcesChanged = async () => { window.__changed++; };
       window.LangaSources = {
         connect: async (src) => { window.__imported.push(src); },
       };
@@ -278,6 +280,11 @@ test('E2E Playwright contra worker/index.js: sync QR, código, recusar, controle
     await tv.click('[data-confirm-accept]');
     step = '1-tv-imported';
     await tv.waitForFunction(() => window.__imported.length === 1, null, { timeout: 8000 });
+    step = '1-tv-refresh';
+    await tv.waitForFunction(() => window.__changed === 1, null, { timeout: 5000 });
+    step = '1-tv-no-duplicate';
+    const cards = await tv.evaluate(() => { window.__ctrl.stop(); window.LangaSync.createTvController(document.getElementById('tv-sync-host')); return document.getElementById('tv-sync-host').querySelectorAll('.tv-sync-card').length; });
+    assert.equal(cards, 1, 'recriar o cartão no mesmo lugar não pode deixar dois QR Codes');
 
     // 2. Sync por QR (recusar na TV -> celular recebe declined via ticket)
     step = '2-tv-qr';
