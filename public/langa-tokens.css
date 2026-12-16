@@ -19,6 +19,8 @@
 
 
 --lt-ac-soft:rgba(42,100,245,.18);
+--lt-ok-soft:rgba(185,230,211,.16);--ok-soft:var(--lt-ok-soft);
+--lt-ok-line:rgba(185,230,211,.6);--ok-line:var(--lt-ok-line);
 
 --lt-r-s:4px;--lt-r-m:5px;--lt-r-l:5px;
 --lt-ease:cubic-bezier(.2,.8,.2,1);--lt-dur:200ms;

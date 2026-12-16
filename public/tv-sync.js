@@ -9,6 +9,39 @@ captureExportKey();
 
 function apiBase(){return String(root.LANGA_SYNC_API||DEFAULT_API).replace(/\/$/,'');}
 function formatCode(code){var c=String(code||'').replace(/\D/g,'').slice(0,6);return c.length===6?c.slice(0,3)+' '+c.slice(3):c;}
+function setSyncStatus(el,msg,ok,detail){
+ if(!el)return;
+ var text=String(msg==null?'':msg);
+ var state=ok==='busy'?'is-busy':ok?'is-ok':'';
+ var rich=state&&typeof document!=='undefined'&&typeof el.appendChild==='function';
+ if(rich&&state==='is-busy'&&el.classList&&el.classList.contains('is-busy')&&el.querySelector){
+  var curTitle=el.querySelector('.tv-sync-ok-text strong'),curSub=el.querySelector('.tv-sync-ok-text span');
+  if(curTitle&&curTitle.textContent===text&&curSub){curSub.textContent=detail||'';return;}
+ }
+ if(el.classList){el.classList.remove('is-ok');el.classList.remove('is-busy');if(state)el.classList.add(state);}
+ var card=typeof el.closest==='function'?el.closest('.tv-sync-card'):null;
+ if(card&&card.classList){if(state)card.classList.add('has-sync-note');else card.classList.remove('has-sync-note');}
+ if(!rich){el.textContent=detail?text+' '+detail:text;return;}
+ el.textContent='';
+ var mark=document.createElement('span');
+ mark.className=state==='is-busy'?'tv-sync-busy-mark':'tv-sync-ok-mark';
+ mark.setAttribute('aria-hidden','true');
+ if(state==='is-ok')mark.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ if(state==='is-busy'&&!detail)detail=' ';
+ var body=document.createElement('span');
+ body.className='tv-sync-ok-text';
+ var title=document.createElement('strong');
+ title.textContent=text;
+ body.appendChild(title);
+ if(detail){
+  body.appendChild(document.createTextNode(' '));
+  var sub=document.createElement('span');
+  sub.textContent=detail;
+  body.appendChild(sub);
+ }
+ el.appendChild(mark);
+ el.appendChild(body);
+}
 function extractTarget(raw){var s=String(raw||'').trim();var sid=/[?&#]s=([a-z2-7]{12})(?:[&#]|$)/i.exec(s);if(sid)return {id:sid[1].toLowerCase(),code:''};var sc=/[?&#]sync=(\d{6})(?:[&#]|$)/.exec(s);if(sc)return {id:'',code:sc[1]};var digits=s.replace(/\s+/g,'');if(/^\d{6}$/.test(digits))return {id:'',code:digits};return {id:'',code:''};}
 function extractCode(raw){return extractTarget(raw).code;}
 function extractHost(raw){try{var u=new URL(String(raw||''));return u.hostname||u.host||'';}catch(e){return '';}}
@@ -190,8 +223,9 @@ function createTvController(container,options){
  mobBtn.className='button secondary tv-sync-mobile-btn';
  mobBtn.textContent='Enviar listas para a TV';
  mobBtn.addEventListener('click',function(){
-  if(window.LangaTvSync&&typeof window.LangaTvSync.openSendModal==='function'){
-   window.LangaTvSync.openSendModal();
+  var syncApi=window.LangaSync||window.LangaTvSync;
+  if(syncApi&&typeof syncApi.openSendModal==='function'){
+   syncApi.openSendModal();
   }
  });
  container.appendChild(mobBtn);
@@ -205,7 +239,7 @@ function createTvController(container,options){
   if(session){var old=session;session=null;releaseSession(old,true);}
   if(force)invalidateSession();
   failCount=0;backoffUntil=0;
-  statusEl.textContent='Gerando código…';
+  setSyncStatus(statusEl,'Gerando código…');
   codeEl.textContent='--- ---';
   qrEl.innerHTML='';
   try{
@@ -215,11 +249,11 @@ function createTvController(container,options){
    retainSession(session);
    codeEl.textContent=formatCode(session.code);
    qrEl.innerHTML=renderQrSvg(session.url);
-   statusEl.textContent='Aguardando celular · vale 10 min';
+   setSyncStatus(statusEl,'Aguardando celular · vale 10 min');
   }catch(e){
    failCount=Math.min(failCount+1,5);
    backoffUntil=Date.now()+Math.min(60000,POLL_MS*Math.pow(2,failCount));
-   if(active)statusEl.textContent=e.message||'Sem conexão com o servidor de sincronização.';
+   if(active)setSyncStatus(statusEl,e.message||'Sem conexão com o servidor de sincronização.');
   }
  }
 
@@ -231,15 +265,17 @@ function createTvController(container,options){
    for(var i=0;i<list.length;i++){
     var src=Object.assign({},list[i]);
     delete src.items;
-    statusEl.textContent='Importando lista '+(i+1)+' de '+total+'…';
+    var importLabel=total===1?'Importando sua lista…':'Importando lista '+(i+1)+' de '+total+'…';
+    setSyncStatus(statusEl,importLabel,'busy','Mantenha a TV ligada até terminar.');
     if(root.LangaSources&&typeof root.LangaSources.connect==='function'){
      await root.LangaSources.connect(src,function(p){
-      statusEl.textContent=p&&p.message||'Importando… '+(p&&p.count||0)+' itens';
+      var progress=String(p&&p.message||((p&&p.count||0)+' itens')).replace(/^\s*Importando\s*(…|\.\.\.)?\s*/i,'');
+      setSyncStatus(statusEl,importLabel,'busy',progress||'Mantenha a TV ligada até terminar.');
      });
     }
     done++;
    }
-   statusEl.textContent=done===1?'Lista sincronizada com sucesso!':done+' listas sincronizadas com sucesso!';
+   setSyncStatus(statusEl,done===1?'Lista sincronizada com sucesso!':done+' listas sincronizadas com sucesso!',true);
    if(typeof options.onSynced==='function')options.onSynced(done);
    else if(typeof root.langaSourcesChanged==='function'){try{await root.langaSourcesChanged();}catch(e){}}
    else if(typeof root.langaUpdateWelcome==='function')root.langaUpdateWelcome();
@@ -247,7 +283,7 @@ function createTvController(container,options){
     setTimeout(function(){root.LangaRemote.askAfterSync();},450);
    }
   }catch(e){
-   statusEl.textContent='Erro ao importar: '+(e&&e.message||'tente novamente.');
+   setSyncStatus(statusEl,'Erro ao importar: '+(e&&e.message||'tente novamente.'));
   }finally{importing=false;}
  }
 
@@ -271,7 +307,7 @@ function createTvController(container,options){
     if(!active){importing=false;return;}
     if(!okReview){
      try{await decideSession(session,false);}catch(e){}
-     statusEl.textContent='Envio recusado nesta TV.';
+     setSyncStatus(statusEl,'Envio recusado nesta TV.');
      importing=false;
      invalidateSession(session);
      await startSession(true);
@@ -292,7 +328,7 @@ function createTvController(container,options){
    if(res.status==='ready'&&Array.isArray(res.lists)&&res.lists.length){
     var ok=await confirmReceiveLists(res.lists);
     if(!ok){
-     statusEl.textContent='Envio recusado nesta TV.';
+     setSyncStatus(statusEl,'Envio recusado nesta TV.');
      var cur=session;session=null;
      releaseSession(cur,false);
      return;
@@ -306,7 +342,11 @@ function createTvController(container,options){
   }
  }
 
- renewBtn.onclick=function(){startSession(true);};
+ renewBtn.onclick=function(){
+  if(importing)return;
+  if(!active&&box.isConnected){active=true;if(!timer)timer=setInterval(tick,POLL_MS);}
+  startSession(true);
+ };
  startSession();
  timer=setInterval(tick,POLL_MS);
  var api={stop:function(keep){if(container&&container.__langaSyncCtrl===api)delete container.__langaSyncCtrl;stop(keep);},renew:startSession,element:box};
@@ -416,15 +456,15 @@ function openMobileSend(initialCode){
   var initT=typeof initialCode==='object'?initialCode:extractTarget(initialCode);
   if(initT.id){
    scannedId=initT.id;
-   statusEl.textContent='TV identificada pelo QR code. Conferindo código…';
+   setSyncStatus(statusEl,'QR code lido!',true,'Conferindo o código da TV…');
    fetch(apiBase()+'/api/sync/info?id='+encodeURIComponent(scannedId)).then(function(r){return r.ok?r.json():null;}).then(function(info){
     if(info&&info.code){
-     statusEl.textContent='Confira o código na sua TV: '+formatCode(info.code);
+     setSyncStatus(statusEl,'QR code lido!',true,'Confira o código na sua TV: '+formatCode(info.code)+'. Depois toque em Enviar para a TV.');
     }else{
-     statusEl.textContent='TV identificada pelo QR code! Escolha as listas e toque em Enviar.';
+     setSyncStatus(statusEl,'QR code lido!',true,'TV identificada. Escolha as listas e toque em Enviar para a TV.');
     }
    }).catch(function(){
-    statusEl.textContent='TV identificada pelo QR code! Escolha as listas e toque em Enviar.';
+    setSyncStatus(statusEl,'QR code lido!',true,'TV identificada. Escolha as listas e toque em Enviar para a TV.');
    });
   }
   else if(initT.code)codeInput.value=initT.code;
@@ -457,16 +497,16 @@ function openMobileSend(initialCode){
  scanBtn.onclick=async function(){
   if(stream){stopCamera();return;}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-   statusEl.textContent='Câmera indisponível neste navegador. Digite o código de 6 dígitos.';
+   setSyncStatus(statusEl,'Câmera indisponível neste navegador. Digite o código de 6 dígitos.');
    return;
   }
   try{
-   statusEl.textContent='Abrindo câmera…';
+   setSyncStatus(statusEl,'Abrindo câmera…');
    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
    video.srcObject=stream;
    await video.play();
    camBox.hidden=false;
-   statusEl.textContent='Aponte a câmera para o QR code na TV.';
+   setSyncStatus(statusEl,'Aponte a câmera para o QR code na TV.');
    var detector=typeof root.BarcodeDetector==='function'?new root.BarcodeDetector({formats:['qr_code']}):null;
    var jsQrFn=detector?null:await loadJsQr();
    var canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
@@ -488,13 +528,15 @@ function openMobileSend(initialCode){
       if(found.id)scannedId=found.id;
       if(found.code)codeInput.value=found.code;
       stopCamera();
-      statusEl.textContent='QR code lido! Confira as listas e toque em Enviar para a TV.';
+      setSyncStatus(statusEl,'QR code lido!',true,'Confira as listas e toque em Enviar para a TV.');
+      try{if(navigator.vibrate)navigator.vibrate(60);}catch(e){}
+      try{if(statusEl.scrollIntoView)statusEl.scrollIntoView({block:'nearest'});}catch(e){}
      }
     }catch(e){}
    },350);
   }catch(e){
    stopCamera();
-   statusEl.textContent='Sem permissão de câmera. Libere a câmera nas configurações ou digite o código de 6 dígitos.';
+   setSyncStatus(statusEl,'Sem permissão de câmera. Libere a câmera nas configurações ou digite o código de 6 dígitos.');
   }
  };
 
@@ -503,7 +545,7 @@ function openMobileSend(initialCode){
   if(sending)return;
   var code=String(codeInput.value||'').replace(/\D/g,'');
   var target=code.length===6?{id:'',code:code}:scannedId?{id:scannedId,code:''}:null;
-  if(!target){statusEl.textContent='Digite os 6 dígitos exibidos na TV ou escaneie o QR code.';codeInput.focus();return;}
+  if(!target){setSyncStatus(statusEl,'Digite os 6 dígitos exibidos na TV ou escaneie o QR code.');codeInput.focus();return;}
   var picked=[];
   listEl.querySelectorAll('input[type=checkbox]:checked').forEach(function(cb){
    var s=allSources[Number(cb.getAttribute('data-src-idx'))];
@@ -513,9 +555,9 @@ function openMobileSend(initialCode){
    if(s.server){clean.server=s.server;clean.username=s.username||'';clean.password=s.password||'';}
    picked.push(clean);
   });
-  if(!picked.length){statusEl.textContent='Selecione pelo menos uma lista para enviar.';return;}
+  if(!picked.length){setSyncStatus(statusEl,'Selecione pelo menos uma lista para enviar.');return;}
   function showSentSuccess(){
-   statusEl.textContent='Listas enviadas para a TV com sucesso!';
+   setSyncStatus(statusEl,'Listas enviadas para a TV!',true,'A TV vai importar agora.');
    if(root.LangaRemote&&typeof root.LangaRemote.openPhoneRemote==='function'&&!dialog.querySelector('[data-ask-remote]')){
     var ask=document.createElement('div');
     ask.setAttribute('data-ask-remote','1');
@@ -528,12 +570,12 @@ function openMobileSend(initialCode){
   stopResultPoll();
   sending=true;
   sendBtn.disabled=true;
-  statusEl.textContent='Enviando para a TV…';
+  setSyncStatus(statusEl,'Enviando para a TV…');
   try{
    var res=await pushSources(target,picked);
    if(res&&res.status==='review'&&res.ticket){
     var resultId=String(res.id||target.id||'');
-    statusEl.textContent='Aguardando a TV aceitar…';
+    setSyncStatus(statusEl,'Aguardando a TV aceitar…');
     if(resultId){
      resultTimer=setInterval(async function(){
       try{
@@ -541,8 +583,8 @@ function openMobileSend(initialCode){
        if(!r||r.status==='pending')return;
        stopResultPoll();
        if(r.status==='accepted')showSentSuccess();
-       else if(r.status==='declined')statusEl.textContent='A TV recusou o recebimento das listas.';
-       else statusEl.textContent='A sessão expirou. Gere um novo código na TV.';
+       else if(r.status==='declined')setSyncStatus(statusEl,'A TV recusou o recebimento das listas.');
+       else setSyncStatus(statusEl,'A sessão expirou. Gere um novo código na TV.');
       }catch(e){}
      },2000);
     }
@@ -550,7 +592,7 @@ function openMobileSend(initialCode){
     showSentSuccess();
    }
   }catch(e){
-   statusEl.textContent=e.message||'Não foi possível enviar agora.';
+   setSyncStatus(statusEl,e.message||'Não foi possível enviar agora.');
   }finally{sending=false;sendBtn.disabled=false;}
  };
  codeInput.focus();

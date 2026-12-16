@@ -246,7 +246,12 @@ test('E2E Playwright contra worker/index.js: sync QR, código, recusar, controle
       window.__changed = 0;
       window.langaSourcesChanged = async () => { window.__changed++; };
       window.LangaSources = {
-        connect: async (src) => { window.__imported.push(src); },
+        connect: async (src, onProgress) => {
+          if (typeof onProgress === 'function') onProgress({ message: 'Importando… 12 itens' });
+          const el = document.querySelector('[data-sync-status]');
+          if (el && !window.__busy) window.__busy = { cls: el.classList.contains('is-busy'), spin: !!el.querySelector('.tv-sync-busy-mark'), text: el.textContent };
+          window.__imported.push(src);
+        },
       };
       window.addEventListener('keydown', (e) => { window.__keys.push(e.key); });
     }, h.base);
@@ -282,6 +287,19 @@ test('E2E Playwright contra worker/index.js: sync QR, código, recusar, controle
     await tv.waitForFunction(() => window.__imported.length === 1, null, { timeout: 8000 });
     step = '1-tv-refresh';
     await tv.waitForFunction(() => window.__changed === 1, null, { timeout: 5000 });
+    step = '1-tv-visible-status';
+    const tvStatus = await tv.evaluate(() => { const el = document.querySelector('[data-sync-status]'); return { busy: window.__busy, ok: el.classList.contains('is-ok'), mark: !!el.querySelector('.tv-sync-ok-mark svg'), text: el.textContent }; });
+    assert.equal(tvStatus.busy.cls, true, 'importação aparece em destaque na TV');
+    assert.equal(tvStatus.busy.spin, true);
+    assert.match(tvStatus.busy.text, /Importando sua lista/);
+    assert.match(tvStatus.busy.text, /12 itens/);
+    assert.equal(tvStatus.ok, true, 'fim da importação com sinal de confirmado');
+    assert.equal(tvStatus.mark, true);
+    assert.match(tvStatus.text, /Lista sincronizada com sucesso!/);
+    await phone.waitForFunction(() => { const el = document.querySelector('[data-mobile-status]'); return el && el.classList.contains('is-ok') && /Listas enviadas para a TV!/.test(el.textContent); }, null, { timeout: 8000 });
+    step = '1-tv-renew-after-sync';
+    await tv.click('[data-sync-renew]');
+    await tv.waitForFunction(() => { const card = document.querySelector('.tv-sync-card'); const code = document.querySelector('[data-sync-code]'); const qr = document.querySelector('[data-sync-qr] svg'); return card && !card.classList.contains('has-sync-note') && code && /\d/.test(code.textContent) && !!qr && getComputedStyle(qr.parentNode).display !== 'none'; }, null, { timeout: 8000 });
     step = '1-tv-no-duplicate';
     const cards = await tv.evaluate(() => { window.__ctrl.stop(); window.LangaSync.createTvController(document.getElementById('tv-sync-host')); return document.getElementById('tv-sync-host').querySelectorAll('.tv-sync-card').length; });
     assert.equal(cards, 1, 'recriar o cartão no mesmo lugar não pode deixar dois QR Codes');
