@@ -9,10 +9,9 @@
  <script type="text/brightscript" uri="Theme151.brs"/>
  <script type="text/brightscript" uri="MediaTile.brs" />
  <children>
-  <Rectangle id="ring" translation="[-3,-3]" color="0xFFFFFFFF" visible="false"/>
-  <Rectangle id="edge" color="0x47618DFF"/>
-  <Rectangle id="background" translation="[1,1]" color="0x102143FF" />
-  <Rectangle id="artBlock" translation="[1,1]" color="0x243E68FF"/>
+  <Poster id="ring" translation="[-3,-3]" uri="pkg:/images/focus-ring-10.9.png" visible="false"/>
+  <Poster id="background" uri="pkg:/images/card-10.9.png" />
+  <Rectangle id="artBlock" translation="[2,2]" color="0x243E68FF"/>
   <Label id="placeholder" translation="[12,12]" wrap="true" maxLines="3" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="20"/></Label>
   <Poster id="poster" translation="[1,1]" loadDisplayMode="scaleToZoom" />
   <Rectangle id="progressTrack" color="0xBCCBE9FF" height="2" visible="false"/>

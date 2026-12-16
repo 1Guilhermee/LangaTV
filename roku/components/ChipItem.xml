@@ -10,9 +10,8 @@
  <script type="text/brightscript" uri="Theme151.brs"/>
  <script type="text/brightscript" uri="ChipItem.brs"/>
  <children>
-  <Rectangle id="ring" translation="[-3,-3]" color="0xFFFFFFFF" visible="false"/>
-  <Rectangle id="edge" color="0x47618DFF"/>
-  <Rectangle id="fill" translation="[1,1]" color="0x182B50FF"/>
+  <Poster id="ring" translation="[-3,-3]" uri="pkg:/images/focus-ring-8.9.png" visible="false"/>
+  <Poster id="fill" uri="pkg:/images/btn-secondary-8.9.png"/>
   <Label id="label" horizAlign="center" vertAlign="center" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="16"/></Label>
  </children>
 </component>

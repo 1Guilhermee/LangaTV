@@ -1,7 +1,7 @@
 window.langaCloseNativeMenu=function(){var finish=function(){document.body.classList.remove('cinema-menu-open');document.getElementById('cinema-menu').setAttribute('aria-expanded','false');};if(window.LangaMotion)window.LangaMotion.hideDrawer(document.getElementById('sidebar'),finish);else finish();};
 document.getElementById('cinema-menu').onclick=function(){if(document.body.classList.contains('cinema-menu-open'))window.langaCloseNativeMenu();else{document.body.classList.add('cinema-menu-open');this.setAttribute('aria-expanded','true');}};
 var cinemaSidebar=document.querySelector('#sidebar .sidebar-bottom');['helpButton','addTop'].forEach(function(id){var el=document.getElementById(id);if(el)cinemaSidebar.appendChild(el);});var shortcut=document.querySelector('.address-shortcut');if(shortcut)cinemaSidebar.appendChild(shortcut);
-document.addEventListener('click',function(e){var b=e.target.closest('[data-page=more]');if(b){e.preventDefault();e.stopImmediatePropagation();document.body.classList.toggle('cinema-menu-open');}},true);
+document.addEventListener('click',function(e){var b=e.target.closest('[data-page=more]');if(b){e.preventDefault();e.stopImmediatePropagation();if(window.langaToggleMore)window.langaToggleMore(b);else document.body.classList.toggle('cinema-menu-open');}},true);
 var oldProfile=document.getElementById('profileButton'),placeholder=document.querySelector('.cinema-profile');if(oldProfile){if(placeholder)placeholder.remove();oldProfile.classList.add('cinema-profile');oldProfile.setAttribute('aria-label','Trocar perfil');document.querySelector('.top-actions').appendChild(oldProfile);}
 
 if(window.installLangaMenuScroll)window.installLangaMenuScroll(document.getElementById('navigation'));

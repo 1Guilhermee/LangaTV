@@ -11,11 +11,45 @@ function requestText(url as String) as String
     transfer.SetUrl(url)
     transfer.AddHeader("User-Agent", "LangaTV/1.1 Roku")
     if not transfer.AsyncGetToString() then return ""
-    msg = Wait(30000, port)
-    if msg <> invalid and Type(msg) = "roUrlEvent"
+    msg = waitTransfer(port, transfer, 30000)
+    if msg <> invalid
         if msg.GetResponseCode() = 200 then return msg.GetString()
     end if
-    transfer.AsyncCancel()
+    return ""
+end function
+
+' Baixa direto para arquivo; devolve "" ou a mensagem de erro.
+function downloadFile(url as String, path as String) as String
+    failure = "Não foi possível baixar a lista M3U. Os dados anteriores foram mantidos."
+    for each method in ["head", "get"]
+        transfer = CreateObject("roUrlTransfer")
+        port = CreateObject("roMessagePort")
+        transfer.SetMessagePort(port)
+        transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
+        transfer.InitClientCertificates()
+        transfer.SetUrl(url)
+        transfer.AddHeader("User-Agent", "LangaTV/1.1 Roku")
+        if method = "head"
+            ' Servidores sem HEAD seguem para o download; o teto também vale na leitura.
+            if transfer.AsyncHead()
+                msg = waitTransfer(port, transfer, 15000)
+                if msg <> invalid and msg.GetResponseCode() = 200
+                    length = msg.GetResponseHeaders()["content-length"]
+                    if length <> invalid and Val(length) > m3uByteCap() then return m3uTooBig()
+                end if
+            end if
+            if taskCancelled() then return cancelledMessage()
+        else
+            DeleteFile(path)
+            if not transfer.AsyncGetToFile(path) then return failure
+            msg = waitTransfer(port, transfer, 180000)
+            if msg = invalid or msg.GetResponseCode() <> 200
+                DeleteFile(path)
+                if taskCancelled() then return cancelledMessage()
+                return failure
+            end if
+        end if
+    end for
     return ""
 end function
 
@@ -78,110 +112,23 @@ sub loadCatalog()
     if config = invalid then config = {channels: "", movies: ""}
     if req.view = "import"
         if req.config <> invalid then config = req.config
-        result.error = importUserUrls(config)
-        if result.error = ""
+        only = ""
+        if req.only <> invalid then only = req.only
+        report = importSources(config, readSourceLists(registry), only)
+        result.error = report.error
+        result.notice = report.notice
+        if req.config <> invalid and report.urlOk
             registry.Write("sourceUrls", FormatJson(config))
             registry.Flush()
         end if
-        if result.DoesExist("items")
-        visible = []
-        for each item in result.items
-            if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-        end for
-        result.items = visible
-    end if
-    if result.DoesExist("allItems")
-        visible = []
-        for each item in result.allItems
-            if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-        end for
-        result.allItems = visible
-    end if
-    if result.DoesExist("groups")
-        for each group in result.groups
-            visible = []
-            for each item in group.items
-                if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-            end for
-            group.items = visible
-        end for
-    end if
-    m.top.result = result
+        filterResult(result, req)
+        m.top.result = result
         return
     end if
     if req.view = "search" or req.view = "category"
-        groups = []
-        byKind = {}
-        offset = 0
-        if req.page <> invalid then offset = req.page * 20
-        all = []
-        for each key in ["live", "movie", "series", "anime", "dorama", "radio"]
-            title = key
-            if key = "live" then title = "Canais"
-            if key = "movie" then title = "Filmes"
-            if key = "series" then title = "Séries"
-            if key = "anime" then title = "Animes"
-            if key = "dorama" then title = "Doramas"
-            if key = "radio" then title = "Rádios"
-            group = {key: key, title: title, items: [], total: 0}
-            groups.Push(group)
-            byKind[key] = group
-        end for
-        query = ""
-        if req.query <> invalid then query = normalName(req.query)
-        files = ParseJson(ReadAsciiFile("tmp:/user-search-manifest.json"))
-        if files = invalid then files = []
-        for each file in files
-            page = ParseJson(ReadAsciiFile("tmp:/" + file))
-            for each item in page
-                if req.view = "category"
-                    if item.category = req.kind then result.items.Push(item)
-                else
-                    normalized = item.searchName
-                    if normalized = invalid then normalized = normalName(item.name)
-                    if query = "" or Instr(1, normalized, query) > 0
-                        if byKind.DoesExist(item.category) and parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true)
-                            group = byKind[item.category]
-                            if group.total >= offset and group.items.Count() < 20 then group.items.Push(item)
-                            group.total = group.total + 1
-                        end if
-                    end if
-                end if
-            end for
-        end for
-        if req.view = "search"
-            result.groups = []
-            for each group in groups
-                if group.items.Count() > 0
-                    group.title = group.title + " · " + group.total.ToStr()
-                    result.groups.Push(group)
-                end if
-            end for
-        end if
-        if result.DoesExist("items")
-        visible = []
-        for each item in result.items
-            if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-        end for
-        result.items = visible
-    end if
-    if result.DoesExist("allItems")
-        visible = []
-        for each item in result.allItems
-            if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-        end for
-        result.allItems = visible
-    end if
-    if result.DoesExist("groups")
-        for each group in result.groups
-            visible = []
-            for each item in group.items
-                if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-            end for
-            group.items = visible
-        end for
-    end if
-    m.top.result = result
+        searchCatalog(req, result)
+        filterResult(result, req)
+        m.top.result = result
         return
     end if
     if req.view = "filter"
@@ -192,88 +139,51 @@ sub loadCatalog()
             matchesText = req.query = "" or Instr(1, LCase(item.name), req.query) > 0
             if matchesGroup and matchesText then result.items.Push(item)
         end for
-        if result.DoesExist("items")
-        visible = []
-        for each item in result.items
-            if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-        end for
-        result.items = visible
+        filterResult(result, req)
+        m.top.result = result
+        return
     end if
-    if result.DoesExist("allItems")
-        visible = []
-        for each item in result.allItems
-            if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-        end for
-        result.allItems = visible
-    end if
-    if result.DoesExist("groups")
-        for each group in result.groups
-            visible = []
-            for each item in group.items
-                if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-            end for
-            group.items = visible
-        end for
-    end if
-    m.top.result = result
+    if req.view = "episodes" and req.item <> invalid and req.item.xtream <> invalid
+        list = findSourceList(readSourceLists(registry), req.item.xtream.list)
+        if list <> invalid
+            info = ParseJson(requestText(xtreamApiUrl(list, "get_series_info", "&series_id=" + urlEncode(req.item.xtream.series))))
+            result.items = xtreamEpisodes(list, info, req.item)
+        end if
+        if result.items.Count() = 0
+            result.error = "Não foi possível abrir os episódios."
+        else
+            result.allItems = result.items
+        end if
+        filterResult(result, req)
+        m.top.result = result
         return
     end if
     base = config.movies
     channelsBase = config.channels
     if base <> "" and Right(base, 1) <> "/" then base = base + "/"
     if channelsBase <> "" and Right(channelsBase, 1) <> "/" then channelsBase = channelsBase + "/"
-    if (req.view = "live" or req.view = "radio") and channelsBase = "" then
-        if result.DoesExist("items")
-        visible = []
-        for each item in result.items
-            if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-        end for
-        result.items = visible
-    end if
-    if result.DoesExist("allItems")
-        visible = []
-        for each item in result.allItems
-            if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-        end for
-        result.allItems = visible
-    end if
-    if result.DoesExist("groups")
-        for each group in result.groups
-            visible = []
-            for each item in group.items
-                if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-            end for
-            group.items = visible
-        end for
-    end if
-    m.top.result = result
-        return
+    ' Itens de M3U e Xtream entram nas mesmas telas da URL.
+    if req.view = "live" or req.view = "radio" or req.view = "letters" or (req.view = "titles" and req.letter = "*")
+        kind = req.view
+        if req.view = "letters" or req.view = "titles" then kind = req.kind
+        extra = storedListItems(kind)
+        if req.view = "titles" or (req.view = "letters" and base = "")
+            result.items = extra
+            filterResult(result, req)
+            m.top.result = result
+            return
+        end if
+        if req.view = "letters" and extra.Count() > 0 then result.items.Push({name: "Minhas listas · " + extra.Count().ToStr(), type: "letter", letter: "*", kind: req.kind})
+        if (req.view = "live" or req.view = "radio") and channelsBase = ""
+            result.items = extra
+            filterResult(result, req)
+            m.top.result = result
+            return
+        end if
     end if
     if req.view <> "live" and req.view <> "radio" and req.view <> "filter" and base = "" then
-        if result.DoesExist("items")
-        visible = []
-        for each item in result.items
-            if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-        end for
-        result.items = visible
-    end if
-    if result.DoesExist("allItems")
-        visible = []
-        for each item in result.allItems
-            if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-        end for
-        result.allItems = visible
-    end if
-    if result.DoesExist("groups")
-        for each group in result.groups
-            visible = []
-            for each item in group.items
-                if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-            end for
-            group.items = visible
-        end for
-    end if
-    m.top.result = result
+        filterResult(result, req)
+        m.top.result = result
         return
     end if
     if req.view = "live" or req.view = "radio"
@@ -289,32 +199,13 @@ sub loadCatalog()
             text = requestText(channelsBase + "radios.txt")
             if text <> "" then remote = parseRadios(text)
         end if
+        for each item in extra
+            remote.Push(item)
+        end for
         if remote.Count() > 0
             result.items = remote
-            if result.DoesExist("items")
-        visible = []
-        for each item in result.items
-            if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-        end for
-        result.items = visible
-    end if
-    if result.DoesExist("allItems")
-        visible = []
-        for each item in result.allItems
-            if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-        end for
-        result.allItems = visible
-    end if
-    if result.DoesExist("groups")
-        for each group in result.groups
-            visible = []
-            for each item in group.items
-                if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-            end for
-            group.items = visible
-        end for
-    end if
-    m.top.result = result
+            filterResult(result, req)
+            m.top.result = result
             return
         end if
         seed = ParseJson(ReadAsciiFile("pkg:/data/channels.json"))
@@ -327,30 +218,8 @@ sub loadCatalog()
         text = requestText(base + "indice.txt")
         if text = ""
             result.error = "Não foi possível baixar o índice. Confira sua conexão."
-            if result.DoesExist("items")
-        visible = []
-        for each item in result.items
-            if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-        end for
-        result.items = visible
-    end if
-    if result.DoesExist("allItems")
-        visible = []
-        for each item in result.allItems
-            if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-        end for
-        result.allItems = visible
-    end if
-    if result.DoesExist("groups")
-        for each group in result.groups
-            visible = []
-            for each item in group.items
-                if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-            end for
-            group.items = visible
-        end for
-    end if
-    m.top.result = result
+            filterResult(result, req)
+            m.top.result = result
             return
         end if
         bases = {}
@@ -389,30 +258,8 @@ sub loadCatalog()
                     end if
                 end for
             end if
-            if result.DoesExist("items")
-        visible = []
-        for each item in result.items
-            if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-        end for
-        result.items = visible
-    end if
-    if result.DoesExist("allItems")
-        visible = []
-        for each item in result.allItems
-            if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-        end for
-        result.allItems = visible
-    end if
-    if result.DoesExist("groups")
-        for each group in result.groups
-            visible = []
-            for each item in group.items
-                if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-            end for
-            group.items = visible
-        end for
-    end if
-    m.top.result = result
+            filterResult(result, req)
+            m.top.result = result
             return
         end if
         if req.view = "titles"
@@ -504,29 +351,7 @@ sub loadCatalog()
         end for
         result.items = ordinary
     end if
-    if result.DoesExist("items")
-        visible = []
-        for each item in result.items
-            if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-        end for
-        result.items = visible
-    end if
-    if result.DoesExist("allItems")
-        visible = []
-        for each item in result.allItems
-            if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-        end for
-        result.allItems = visible
-    end if
-    if result.DoesExist("groups")
-        for each group in result.groups
-            visible = []
-            for each item in group.items
-                if parentalAllowed(item, req.kidsProfile = true, req.parentalUnlocked = true) then visible.Push(item)
-            end for
-            group.items = visible
-        end for
-    end if
+    filterResult(result, req)
     m.top.result = result
 end sub
 
@@ -621,6 +446,7 @@ sub mergeExtras(items as Object, text as String)
 end sub
 
 function importUserUrls(config as Object) as String
+    m.urlImport = invalid
     files = []
     home = []
     tax = ParseJson(ReadAsciiFile("pkg:/data/catalog-types.json"))
@@ -649,7 +475,6 @@ function importUserUrls(config as Object) as String
                 end if
             end if
         end for
-        stamp = CreateObject("roDateTime").AsSeconds().ToStr()
         for each line in rows(index)
             cols = fields(line, Chr(9))
             if cols.Count() >= 3 and Len(cols[0]) = 1
@@ -692,14 +517,14 @@ function importUserUrls(config as Object) as String
                                     if fiche.description <> "" then item.description = fiche.description
                                 end if
                                 item.searchName = normalName(item.name)
-                                metadata.Push(item)
+                        metadata.Push(item)
                                 if kind = "movie" and home.Count() < 5 then home.Push(item)
                             end if
                         end for
                     end if
                 end for
                 if metadata.Count() > 0
-                    file = "user-" + stamp + "-" + encoded + ".json"
+                    file = "user-url-" + encoded + ".json"
                     if not WriteAsciiFile("tmp:/" + file, FormatJson(metadata)) then return "Não foi possível salvar a lista neste aparelho."
                     files.Push(file)
                 end if
@@ -724,13 +549,13 @@ function importUserUrls(config as Object) as String
                             item.group = fiche.group
                         end if
                         item.searchName = normalName(item.name)
-                                metadata.Push(item)
+                        metadata.Push(item)
                         seenSeries[key] = true
                     end if
                 end if
             end for
             if metadata.Count() > 0
-                file = "user-" + stamp + "-" + extra + ".json"
+                file = "user-url-" + extra + ".json"
                 if not WriteAsciiFile("tmp:/" + file, FormatJson(metadata)) then return "Não foi possível salvar a lista."
                 files.Push(file)
             end if
@@ -753,7 +578,478 @@ function importUserUrls(config as Object) as String
         if not WriteAsciiFile("tmp:/user-channels.json", FormatJson(items)) then return "Não foi possível salvar os canais."
         files.Push("user-channels.json")
     end if
-    WriteAsciiFile("tmp:/user-search-manifest.json", FormatJson(files))
-    WriteAsciiFile("tmp:/user-home.json", FormatJson(home))
+    ' Nomes fixos: a reimportação sobrescreve em vez de acumular arquivos em tmp:.
+    m.urlImport = {files: files, home: home}
     return ""
 end function
+
+function taskCancelled() as Boolean
+    if m.top = invalid then return false
+    return m.top.cancel = true
+end function
+
+function cancelledMessage() as String
+    return "A atualização foi interrompida. Os dados anteriores foram mantidos."
+end function
+
+' Espera em passos de 250 ms para que STOP/substituição interrompam a transferência.
+function waitTransfer(port as Object, transfer as Object, timeoutMs as Integer) as Dynamic
+    clock = CreateObject("roTimespan")
+    clock.Mark()
+    while clock.TotalMilliseconds() < timeoutMs
+        if taskCancelled() then exit while
+        msg = Wait(250, port)
+        if msg <> invalid and Type(msg) = "roUrlEvent" then return msg
+    end while
+    transfer.AsyncCancel()
+    return invalid
+end function
+
+function m3uByteCap() as Integer
+    return 50331648
+end function
+
+function m3uTooBig() as String
+    return "A lista M3U passa de 48 MB, acima do limite seguro da Roku. Use uma lista menor ou Xtream Codes."
+end function
+
+sub writeChunkFile(prefix as String, files as Object, items as Object)
+    file = prefix + "-" + files.Count().ToStr() + ".json"
+    if WriteAsciiFile("tmp:/" + file, FormatJson(items))
+        files.Push(file)
+    else
+        m.writeFailed = true
+    end if
+end sub
+
+' Lê o M3U do disco em blocos de 256 KB, cortando no último fim de linha de cada bloco.
+function m3uImportFile(path as String, listId as String, limit as Integer, cap as Integer) as Object
+    out = {error: "", notice: "", files: [], home: []}
+    m.writeFailed = false
+    parser = m3uParser(listId, limit)
+    prefix = "list-" + listId
+    bytes = CreateObject("roByteArray")
+    size = 262144
+    offset = 0
+    first = true
+    while true
+        if taskCancelled()
+            out.error = cancelledMessage()
+            exit while
+        end if
+        if offset >= cap
+            out.error = m3uTooBig()
+            exit while
+        end if
+        bytes.ReadFile(path, offset, size)
+        n = bytes.Count()
+        if n = 0 then exit while
+        cut = n
+        if n = size
+            last = n - 1
+            while last >= 0 and bytes[last] <> 10
+                last = last - 1
+            end while
+            if last >= 0 then cut = last + 1
+            if cut < n then bytes.ReadFile(path, offset, cut)
+        end if
+        text = bytes.ToAsciiString()
+        if first
+            if Instr(1, Left(text, 2048), "#EXTM3U") = 0
+                out.error = "O arquivo não é uma lista M3U válida (#EXTM3U)."
+                exit while
+            end if
+            first = false
+        end if
+        m3uFeed(parser, text)
+        text = ""
+        offset = offset + cut
+        if parser.items.Count() >= 2000 then m3uFlush(parser, prefix, out, false)
+        if parser.truncated or n < size then exit while
+    end while
+    bytes = invalid
+    DeleteFile(path)
+    if out.error = ""
+        m3uFlush(parser, prefix, out, true)
+        if parser.count = 0 then out.error = "A lista não contém endereços HTTP/HTTPS reproduzíveis."
+        if parser.truncated then out.notice = sourceLimitNotice(limit)
+        if m.writeFailed then out.error = "Não foi possível salvar a lista neste aparelho."
+    end if
+    return out
+end function
+
+' Grava blocos completos de 2000 itens; com force, grava também o restante.
+function flushBlocks(items as Object, prefix as String, files as Object, force as Boolean) as Object
+    start = 0
+    while items.Count() - start >= 2000 or (force and start < items.Count())
+        finish = start + 1999
+        if finish >= items.Count() then finish = items.Count() - 1
+        part = []
+        for i = start to finish
+            part.Push(items[i])
+        end for
+        writeChunkFile(prefix, files, part)
+        start = finish + 1
+    end while
+    rest = []
+    for i = start to items.Count() - 1
+        rest.Push(items[i])
+    end for
+    return rest
+end function
+
+sub m3uFlush(parser as Object, prefix as String, out as Object, force as Boolean)
+    if parser.items.Count() = 0 then return
+    written = parser.items.Count()
+    if not force then written = Int(written / 2000) * 2000
+    for i = 0 to written - 1
+        item = parser.items[i]
+        if item.category = "movie" and out.home.Count() < 5 then out.home.Push(item)
+        parser.known[item.dedupe] = true
+        item.Delete("dedupe")
+    end for
+    parser.items = flushBlocks(parser.items, prefix, out.files, force)
+end sub
+
+sub filterResult(result as Object, req as Object)
+    kids = req.kidsProfile = true
+    unlocked = req.parentalUnlocked = true
+    if result.DoesExist("items") then result.items = allowedItems(result.items, kids, unlocked)
+    if result.DoesExist("allItems") then result.allItems = allowedItems(result.allItems, kids, unlocked)
+    if result.DoesExist("groups")
+        for each group in result.groups
+            group.items = allowedItems(group.items, kids, unlocked)
+        end for
+    end if
+end sub
+
+function allowedItems(items as Object, kids as Boolean, unlocked as Boolean) as Object
+    visible = []
+    for each item in items
+        if parentalAllowed(item, kids, unlocked) then visible.Push(item)
+    end for
+    return visible
+end function
+
+function readSourceLists(registry as Object) as Object
+    lists = ParseJson(registry.Read("sourceLists"))
+    if Type(lists) <> "roArray" then return []
+    return lists
+end function
+
+function findSourceList(lists as Object, id as Dynamic) as Dynamic
+    for each list in lists
+        if list.id = id then return list
+    end for
+    return invalid
+end function
+
+function tmpText(path as String) as String
+    name = Mid(path, 6)
+    for each file in ListDir("tmp:/")
+        if file = name then return ReadAsciiFile(path)
+    end for
+    return ""
+end function
+
+function readJsonFile(path as String, fallback as Dynamic) as Dynamic
+    text = ""
+    if Left(path, 5) = "tmp:/" then text = tmpText(path) else text = ReadAsciiFile(path)
+    value = invalid
+    if text <> "" then value = ParseJson(text)
+    if value = invalid then return fallback
+    return value
+end function
+
+' Grava em blocos de 2000 itens com nomes fixos por lista.
+function writeChunks(prefix as String, items as Object) as Dynamic
+    files = []
+    size = 2000
+    start = 0
+    while start < items.Count()
+        finish = start + size - 1
+        if finish >= items.Count() then finish = items.Count() - 1
+        part = []
+        for i = start to finish
+            part.Push(items[i])
+        end for
+        file = prefix + "-" + files.Count().ToStr() + ".json"
+        if not WriteAsciiFile("tmp:/" + file, FormatJson(part)) then return invalid
+        files.Push(file)
+        start = finish + 1
+    end while
+    return files
+end function
+
+function importList(list as Object) as Object
+    out = {error: "", notice: "", files: [], home: []}
+    limit = sourceItemLimit()
+    if list.type = "m3u"
+        raw = "tmp:/list-" + list.id + "-raw.m3u"
+        failure = downloadFile(list.url, raw)
+        if failure <> ""
+            DeleteFile(raw)
+            out.error = failure
+            return out
+        end if
+        return m3uImportFile(raw, list.id, limit, m3uByteCap())
+    else if list.type = "xtream"
+        return xtreamImport(list, limit)
+    end if
+    out.error = "Tipo de lista desconhecido."
+    return out
+end function
+
+' Baixa e grava uma categoria por vez para não manter o catálogo inteiro na memória.
+function xtreamImport(list as Object, limit as Integer) as Object
+    out = {error: "", notice: "", files: [], home: []}
+    m.writeFailed = false
+    auth = ParseJson(requestText(xtreamApiUrl(list, "", "")))
+    if Type(auth) <> "roAssociativeArray" or Type(auth.user_info) <> "roAssociativeArray"
+        out.error = "Resposta Xtream inválida. Confira o servidor e as credenciais."
+        if taskCancelled() then out.error = cancelledMessage()
+        return out
+    end if
+    if valueText(auth.user_info.auth) <> "1"
+        out.error = "Usuário ou senha não autorizado pelo servidor Xtream."
+        return out
+    end if
+    prefix = "list-" + list.id
+    pending = []
+    total = 0
+    for each spec in [{kind: "live", cats: "get_live_categories", streams: "get_live_streams"}, {kind: "movie", cats: "get_vod_categories", streams: "get_vod_streams"}, {kind: "series", cats: "get_series_categories", streams: "get_series"}]
+        categories = ParseJson(requestText(xtreamApiUrl(list, spec.cats, "")))
+        ids = []
+        if Type(categories) = "roArray"
+            for each c in categories
+                if Type(c) = "roAssociativeArray" and valueText(c.category_id) <> "" then ids.Push(valueText(c.category_id))
+            end for
+        end if
+        if ids.Count() = 0 then ids.Push("")
+        for each id in ids
+            if taskCancelled()
+                out.error = cancelledMessage()
+                return out
+            end if
+            if total >= limit
+                out.notice = sourceLimitNotice(limit)
+                exit for
+            end if
+            extra = ""
+            if id <> "" then extra = "&category_id=" + urlEncode(id)
+            streams = ParseJson(requestText(xtreamApiUrl(list, spec.streams, extra)))
+            part = xtreamItems(list, spec.kind, streams, categories, list.id, limit - total)
+            streams = invalid
+            for each item in part.items
+                pending.Push(item)
+                if item.category = "movie" and out.home.Count() < 5 then out.home.Push(item)
+            end for
+            total = total + part.items.Count()
+            if part.truncated then out.notice = sourceLimitNotice(limit)
+            part = invalid
+            pending = flushBlocks(pending, prefix, out.files, false)
+        end for
+        categories = invalid
+    end for
+    flushBlocks(pending, prefix, out.files, true)
+    if total = 0 then out.error = "O servidor Xtream não retornou canais, filmes ou séries."
+    if m.writeFailed then out.error = "Não foi possível salvar a lista neste aparelho."
+    return out
+end function
+
+' only: "" importa tudo; "url" ou o id de uma lista importa só ela; "-" só reorganiza.
+function importSources(config as Object, lists as Object, only as String) as Object
+    report = {error: "", notice: "", urlOk: false}
+    state = readJsonFile("tmp:/user-sources.json", {})
+    hasUrl = (config.channels <> invalid and config.channels <> "") or (config.movies <> invalid and config.movies <> "")
+    if only = "" or only = "url"
+        if hasUrl
+            failure = importUserUrls(config)
+            if failure = "" and m.urlImport <> invalid
+                state["url"] = m.urlImport
+                report.urlOk = true
+            else
+                report.error = failure
+            end if
+        else
+            state.Delete("url")
+            report.urlOk = true
+        end if
+    end if
+    ids = {url: true}
+    for each list in lists
+        ids[list.id] = true
+        if only = "" or only = list.id
+            part = importList(list)
+            if part.error = ""
+                state[list.id] = {files: part.files, home: part.home}
+                if part.notice <> "" then report.notice = part.notice
+            else if report.error = ""
+                name = list.name
+                if name = invalid or name = "" then name = "Lista"
+                report.error = name + ": " + part.error
+            end if
+        end if
+    end for
+    stale = []
+    for each key in state
+        if not ids.DoesExist(key) then stale.Push(key)
+    end for
+    for each key in stale
+        state.Delete(key)
+    end for
+    files = []
+    home = []
+    for each key in ["url"]
+        if state.DoesExist(key) then appendSourceState(state[key], files, home)
+    end for
+    for each list in lists
+        if state.DoesExist(list.id) then appendSourceState(state[list.id], files, home)
+    end for
+    WriteAsciiFile("tmp:/user-sources.json", FormatJson(state))
+    WriteAsciiFile("tmp:/user-search-manifest.json", FormatJson(files))
+    WriteAsciiFile("tmp:/user-home.json", FormatJson(home))
+    stamp = CreateObject("roDateTime").AsSeconds().ToStr() + "-" + files.Count().ToStr()
+    if m.importCount = invalid then m.importCount = 0
+    m.importCount = m.importCount + 1
+    WriteAsciiFile("tmp:/user-index-stamp.txt", stamp + "-" + m.importCount.ToStr())
+    cleanupTmp(files)
+    return report
+end function
+
+sub appendSourceState(entry as Object, files as Object, home as Object)
+    if entry.files <> invalid
+        for each file in entry.files
+            files.Push(file)
+        end for
+    end if
+    if entry.home <> invalid
+        for each item in entry.home
+            if home.Count() < 5 then home.Push(item)
+        end for
+    end if
+end sub
+
+' Remove de tmp: todo arquivo de biblioteca que não está no manifesto atual,
+' inclusive os nomes com data das versões anteriores.
+function cleanupTmp(keep as Object) as Integer
+    allowed = {}
+    for each file in keep
+        allowed[file] = true
+    end for
+    for each file in ["user-search-manifest.json", "user-home.json", "user-sources.json"]
+        allowed[file] = true
+    end for
+    removed = 0
+    for each file in ListDir("tmp:/")
+        name = file
+        library = Left(name, 5) = "user-" or Left(name, 5) = "list-"
+        if library and LCase(Right(name, 5)) = ".json" and not allowed.DoesExist(name)
+            if DeleteFile("tmp:/" + name) then removed = removed + 1
+        end if
+    end for
+    return removed
+end function
+
+function storedListItems(kind as String) as Object
+    items = []
+    state = readJsonFile("tmp:/user-sources.json", {})
+    for each key in state
+        if key <> "url" and state[key].files <> invalid
+            for each file in state[key].files
+                for each item in readJsonFile("tmp:/" + file, [])
+                    if item.category = kind then items.Push(item)
+                end for
+            end for
+        end if
+    end for
+    return items
+end function
+
+' Índice leve (nome normalizado, categoria e posição), montado uma vez por importação.
+function searchIndex() as Object
+    stamp = tmpText("tmp:/user-index-stamp.txt")
+    if m.searchCache <> invalid and m.searchCache.stamp = stamp then return m.searchCache
+    m.searchCache = invalid
+    index = {stamp: stamp, files: readJsonFile("tmp:/user-search-manifest.json", []), names: [], kinds: [], fileAt: [], posAt: []}
+    for f = 0 to index.files.Count() - 1
+        page = readJsonFile("tmp:/" + index.files[f], [])
+        for p = 0 to page.Count() - 1
+            item = page[p]
+            name = item.searchName
+            if name = invalid then name = normalName(item.name)
+            index.names.Push(name)
+            index.kinds.Push(item.category)
+            index.fileAt.Push(f)
+            index.posAt.Push(p)
+        end for
+        page = invalid
+    end for
+    m.searchCache = index
+    if m.searchBuilds = invalid then m.searchBuilds = 0
+    m.searchBuilds = m.searchBuilds + 1
+    return index
+end function
+
+sub searchCatalog(req as Object, result as Object)
+    groups = []
+    byKind = {}
+    offset = 0
+    if req.page <> invalid then offset = req.page * 20
+    for each key in ["live", "movie", "series", "anime", "dorama", "radio"]
+        title = key
+        if key = "live" then title = "Canais"
+        if key = "movie" then title = "Filmes"
+        if key = "series" then title = "Séries"
+        if key = "anime" then title = "Animes"
+        if key = "dorama" then title = "Doramas"
+        if key = "radio" then title = "Rádios"
+        group = {key: key, title: title, items: [], total: 0}
+        groups.Push(group)
+        byKind[key] = group
+    end for
+    query = ""
+    if req.query <> invalid then query = normalName(req.query)
+    index = searchIndex()
+    picks = []
+    for i = 0 to index.names.Count() - 1
+        kind = index.kinds[i]
+        if req.view = "category"
+            if kind = req.kind then picks.Push(i)
+        else if byKind.DoesExist(kind) and (query = "" or Instr(1, index.names[i], query) > 0)
+            group = byKind[kind]
+            if group.total >= offset and group.items.Count() < 20
+                picks.Push(i)
+                group.items.Push(invalid)
+            end if
+            group.total = group.total + 1
+        end if
+    end for
+    for each group in groups
+        group.items = []
+    end for
+    pages = {}
+    for each i in picks
+        key = index.fileAt[i].ToStr()
+        if not pages.DoesExist(key) then pages[key] = readJsonFile("tmp:/" + index.files[index.fileAt[i]], [])
+        page = pages[key]
+        item = invalid
+        if index.posAt[i] < page.Count() then item = page[index.posAt[i]]
+        if item <> invalid
+            if req.view = "category"
+                result.items.Push(item)
+            else if byKind.DoesExist(item.category)
+                byKind[item.category].items.Push(item)
+            end if
+        end if
+    end for
+    if req.view = "search"
+        result.groups = []
+        for each group in groups
+            if group.items.Count() > 0
+                group.title = group.title + " · " + group.total.ToStr()
+                result.groups.Push(group)
+            end if
+        end for
+    end if
+end sub

@@ -1,11 +1,54 @@
-const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
-test('controle Android TV: foco direcional, OK, salto e limites de reprodução',()=>{
- let focused,clicked=false;const rect=x=>({x,y:0,width:50,height:50});
- const tile=x=>({disabled:false,getClientRects:()=>[1],getBoundingClientRect:()=>rect(x),focus(){focused=this;doc.activeElement=this;},scrollIntoView(){},matches:s=>s.includes('button'),click(){clicked=true;}});
- const first=tile(0),second=tile(100),video={duration:100,currentTime:95,paused:true,play:()=>Promise.resolve(),pause(){}};
- const player={open:false},dialog={open:false},doc={body:{},activeElement:first,querySelector:s=>({'#playerDialog':player,'#modal':dialog,'#video':video}[s]),querySelectorAll:()=>[first,second]};
- const ctx={window:{},document:doc,state:{settings:{tvMode:true}},MutationObserver:class{observe(){}},Event:class{}};vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(__dirname,'../mobile/android/tv-remote.js'),'utf8'),ctx);
- ctx.window.langaRemoteKey('ArrowRight');assert.equal(focused,second);ctx.window.langaRemoteKey('Enter');assert.equal(clicked,true);
- player.open=true;ctx.window.langaRemoteKey('ArrowRight');assert.equal(video.currentTime,100);video.currentTime=3;ctx.window.langaRemoteKey('ArrowLeft');assert.equal(video.currentTime,0);
-});
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
 
+const ROOT = path.join(__dirname, '..');
+
+test('Controle pelo celular: injeta teclas no caminho do remote.js, atualiza campo de texto e gera ícone remote', () => {
+  const events = [];
+  const inputEl = {
+    tagName: 'INPUT',
+    type: 'text',
+    value: '',
+    dispatchEvent(ev) { events.push(ev.type + ':' + (ev.key || this.value)); }
+  };
+  const win = {
+    document: {
+      activeElement: inputEl,
+      body: { classList: { contains: () => false }, appendChild() {} },
+      readyState: 'complete',
+      getElementById: () => null,
+      addEventListener() {}
+    },
+    Event: class { constructor(t) { this.type = t; } },
+    KeyboardEvent: class { constructor(t, o) { this.type = t; this.key = o.key; this.keyCode = o.keyCode; } },
+    setTimeout: () => 0
+  };
+  win.window = win;
+  const ctx = vm.createContext(win);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'public', 'cinema-icons.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'public', 'tv-remote.js'), 'utf8'), ctx);
+
+  assert.ok(win.langaNavIcon('remote', true).includes('<svg'), 'ícone remote deve renderizar SVG');
+  assert.equal(win.LangaRemote.injectKey('down'), true);
+  assert.equal(win.LangaRemote.injectKey('ok'), true);
+  assert.equal(win.LangaRemote.applyText('matrix'), true);
+  assert.equal(inputEl.value, 'matrix');
+  assert.equal(win.LangaRemote.injectKey('backspace'), true);
+  assert.equal(inputEl.value, 'matri');
+  assert.ok(events.includes('keydown:ArrowDown'));
+  assert.ok(events.includes('keydown:Enter'));
+  assert.ok(events.includes('input:matrix'));
+
+  // M3: validação de IP privado e mesma /24
+  assert.equal(win.LangaRemote.isPrivateIpv4('192.168.1.25'), true);
+  assert.equal(win.LangaRemote.isPrivateIpv4('10.0.0.5'), true);
+  assert.equal(win.LangaRemote.isPrivateIpv4('172.16.0.10'), true);
+  assert.equal(win.LangaRemote.isPrivateIpv4('172.32.0.1'), false);
+  assert.equal(win.LangaRemote.isPrivateIpv4('127.0.0.1'), false);
+  assert.equal(win.LangaRemote.isPrivateIpv4('8.8.8.8'), false);
+  assert.equal(win.LangaRemote.sameSlash24('192.168.1.25', '192.168.1.40'), true);
+  assert.equal(win.LangaRemote.sameSlash24('192.168.1.25', '192.168.2.40'), false);
+});

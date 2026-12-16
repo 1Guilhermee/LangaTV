@@ -10,8 +10,8 @@
  <script type="text/brightscript" uri="Theme151.brs"/>
  <script type="text/brightscript" uri="SettingRow.brs"/>
  <children>
-  <Rectangle id="ring" color="0xFFFFFFFF" visible="false"/>
-  <Rectangle id="fill" color="0x09162FFF"/>
+  <Poster id="ring" uri="pkg:/images/focus-ring-8.9.png" visible="false"/>
+  <Poster id="fill" uri="pkg:/images/menu-idle-8.9.png"/>
   <Rectangle id="divider" color="0x47618DFF" height="1"/>
   <Label id="name" translation="[16,0]" vertAlign="center" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="20"/></Label>
   <Label id="value" horizAlign="right" vertAlign="center" color="0xBCCBE9FF"><Font role="font" uri="font:SystemFontFile" size="16"/></Label>

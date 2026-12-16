@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="SyncTask" extends="Task">
+ <interface><field id="base" type="string" /><field id="resume" type="assocarray" /><field id="session" type="assocarray" /><field id="lists" type="array" /><field id="review" type="assocarray" alwaysNotify="true" /><field id="decision" type="string" /><field id="error" type="string" /><field id="cancel" type="boolean" value="false" /></interface>
+ <script type="text/brightscript" uri="SyncTask.brs" />
+</component>

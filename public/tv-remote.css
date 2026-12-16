@@ -1,0 +1,18 @@
+.tv-remote-badge{position:fixed;right:20px;bottom:20px;z-index:1150;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:var(--surface,#102143);border:1px solid var(--accent-hi,#7EA1FF);color:var(--text,#F4F7FF);font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.45);}
+.tv-remote-badge[hidden]{display:none;}
+.tv-remote-dot{width:9px;height:9px;border-radius:50%;background:#3a6dee;display:inline-block;flex-shrink:0;}
+.tv-remote-badge button{padding:6px 10px;font-size:13px;}
+.tv-remote-pad{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:12px;}
+.tv-remote-dpad{display:grid;grid-template-columns:repeat(3,72px);grid-template-rows:repeat(3,72px);gap:10px;align-items:center;justify-items:center;}
+.tv-remote-btn{width:72px;height:72px;border-radius:16px;border:1px solid var(--line,#47618D);background:var(--surface2,#182B50);color:var(--text,#F4F7FF);font-size:22px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;}
+.tv-remote-btn:active{transform:scale(.95);background:var(--accent,#376FF8);}
+.tv-remote-btn.ok{border-radius:50%;background:var(--accent,#376FF8);border-color:var(--accent-hi,#7EA1FF);font-size:18px;}
+.tv-remote-row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:100%;}
+.tv-remote-row button{flex:1 1 92px;min-height:48px;border-radius:12px;border:1px solid var(--line,#47618D);background:var(--surface2,#182B50);color:var(--text,#F4F7FF);font-size:14px;font-weight:600;cursor:pointer;}
+.tv-remote-row button:active{transform:scale(.97);background:var(--accent,#376FF8);}
+.tv-remote-kbd{width:100%;margin-top:10px;padding:12px;border-radius:12px;background:var(--surface2,#182B50);border:1px solid var(--accent-hi,#7EA1FF);}
+.tv-remote-kbd[hidden]{display:none;}
+.tv-remote-kbd label{display:block;font-size:13px;color:var(--text2,#BCCBE9);margin-bottom:6px;}
+.tv-remote-kbd-row{display:flex;gap:8px;}
+.tv-remote-kbd input{flex:1;padding:10px 12px;border-radius:8px;border:1px solid var(--line,#47618D);background:var(--surface,#102143);color:var(--text,#F4F7FF);font-size:16px;}
+.tv-remote-btn:focus-visible,.tv-remote-row button:focus-visible,.tv-remote-badge button:focus-visible,.tv-remote-kbd input:focus-visible,.tv-remote-kbd button:focus-visible{outline:2px solid var(--accent-hi,#7EA1FF);outline-offset:2px;}

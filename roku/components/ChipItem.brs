@@ -9,10 +9,8 @@ sub layout()
     if h = 0 then h = 40
     m.top.findNode("ring").width = w + 6
     m.top.findNode("ring").height = h + 6
-    m.top.findNode("edge").width = w
-    m.top.findNode("edge").height = h
-    m.top.findNode("fill").width = w - 2
-    m.top.findNode("fill").height = h - 2
+    m.top.findNode("fill").width = w
+    m.top.findNode("fill").height = h
     m.top.findNode("label").width = w
     m.top.findNode("label").height = h
 end sub
@@ -33,14 +31,8 @@ sub paint()
         if item.active = true then active = true
     end if
     focused = m.top.focusPercent > 0.5 and m.top.gridHasFocus
-    fill = t.surface2
-    edge = t.line
-    if active or focused
-        fill = t.accent
-        edge = t.accent
-    end if
-    if focused then edge = t.focus
-    m.top.findNode("fill").color = fill
-    m.top.findNode("edge").color = edge
+    fillUri = "pkg:/images/btn-secondary-8.9.png"
+    if active or focused then fillUri = "pkg:/images/btn-primary-8.9.png"
+    m.top.findNode("fill").uri = fillUri
     m.top.findNode("ring").visible = focused
 end sub

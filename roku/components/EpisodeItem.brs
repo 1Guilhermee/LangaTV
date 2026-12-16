@@ -13,8 +13,12 @@ sub showContent()
     m.top.findNode("name").text = item.title
     m.top.findNode("synopsis").text = textOf(item.description)
     m.top.findNode("meta").text = textOf(item.releaseDate)
+    watched = false
+    if item.watched <> invalid then watched = item.watched
+    m.top.findNode("watchedBadge").visible = watched
+    if watched then m.top.findNode("meta").width = 284 else m.top.findNode("meta").width = 400
     progress = item.progress
-    hasProgress = progress <> invalid and progress > 0
+    hasProgress = progress <> invalid and progress > 0 and not watched
     m.top.findNode("progressTrack").visible = hasProgress
     m.top.findNode("progressBar").visible = hasProgress
     if hasProgress
@@ -30,9 +34,11 @@ function textOf(value as Dynamic) as String
 end function
 
 sub paint()
-    t = theme151()
     focused = m.top.focusPercent > 0.5 and m.top.listHasFocus
     m.top.findNode("ring").visible = focused
-    m.top.findNode("fill").color = t.surface1
-    if focused then m.top.findNode("fill").color = t.surface2
+    if focused
+        m.top.findNode("fill").uri = "pkg:/images/btn-secondary-focus-8.9.png"
+    else
+        m.top.findNode("fill").uri = "pkg:/images/card-10.9.png"
+    end if
 end sub

@@ -10,26 +10,22 @@ sub layout()
     if width < m.top.minWidth then width = m.top.minWidth
     if width < 96 then width = 96
     label.width = width
-    m.top.findNode("edge").width = width
-    m.top.findNode("fill").width = width - 2
+    m.top.findNode("fill").width = width
     m.top.findNode("ring").width = width + 8
     m.top.buttonWidth = width
     paint()
 end sub
 
 sub paint()
-    t = theme151()
     focused = m.top.hasFocus()
-    fill = t.surface2
-    edge = t.line
-    if m.top.primary then fill = t.accent
-    if m.top.primary then edge = t.accent
-    if focused and not m.top.disabled
-        fill = t.accent
-        edge = t.focus
+    uri = "pkg:/images/btn-secondary-8.9.png"
+    if m.top.primary
+        uri = "pkg:/images/btn-primary-8.9.png"
+        if focused and not m.top.disabled then uri = "pkg:/images/btn-primary-focus-8.9.png"
+    else if focused and not m.top.disabled
+        uri = "pkg:/images/btn-primary-8.9.png"
     end if
-    m.top.findNode("fill").color = fill
-    m.top.findNode("edge").color = edge
+    m.top.findNode("fill").uri = uri
     m.top.findNode("ring").visible = focused
     m.top.opacity = 1
     if m.top.disabled then m.top.opacity = 0.45

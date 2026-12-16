@@ -11,9 +11,8 @@
  <script type="text/brightscript" uri="Theme151.brs"/>
  <script type="text/brightscript" uri="ActionButton.brs"/>
  <children>
-  <Rectangle id="ring" translation="[-4,-4]" width="108" height="56" color="0xFFFFFFFF" visible="false"/>
-  <Rectangle id="edge" width="100" height="48" color="0x47618DFF"/>
-  <Rectangle id="fill" translation="[1,1]" width="98" height="46" color="0x182B50FF"/>
+  <Poster id="ring" translation="[-4,-4]" width="108" height="56" uri="pkg:/images/focus-ring-8.9.png" visible="false"/>
+  <Poster id="fill" width="100" height="48" uri="pkg:/images/btn-secondary-8.9.png"/>
   <Label id="label" width="100" height="48" horizAlign="center" vertAlign="center" color="0xF4F7FFFF"><Font role="font" uri="font:BoldSystemFontFile" size="20"/></Label>
  </children>
 </component>

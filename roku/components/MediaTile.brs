@@ -11,13 +11,11 @@ sub layout()
     art = Int(h * 0.62)
     m.top.findNode("ring").width = w + 6
     m.top.findNode("ring").height = h + 6
-    m.top.findNode("edge").width = w
-    m.top.findNode("edge").height = h
-    m.top.findNode("background").width = w - 2
-    m.top.findNode("background").height = h - 2
-    m.top.findNode("artBlock").width = w - 2
+    m.top.findNode("background").width = w
+    m.top.findNode("background").height = h
+    m.top.findNode("artBlock").width = w - 4
     m.top.findNode("artBlock").height = art
-    m.top.findNode("poster").width = w - 2
+    m.top.findNode("poster").width = w - 4
     m.top.findNode("poster").height = art
     m.top.findNode("poster").loadWidth = w
     m.top.findNode("poster").loadHeight = art
@@ -88,7 +86,10 @@ end function
 sub focusChanged()
     focused = m.top.focusPercent > 0.5
     m.top.findNode("ring").visible = focused
-    color = "0x102143FF"
-    if focused then color = "0x182B50FF"
-    m.top.findNode("background").color = color
+    bg = m.top.findNode("background")
+    if focused
+        bg.uri = "pkg:/images/btn-secondary-focus-8.9.png"
+    else
+        bg.uri = "pkg:/images/card-10.9.png"
+    end if
 end sub

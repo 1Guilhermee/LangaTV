@@ -21,7 +21,7 @@ sub init()
     m.sourceList.ObserveField("itemSelected", "panelSelected")
     m.hudTimer = m.top.findNode("playerHudTimer")
     m.hudTimer.ObserveField("fire", "hidePlayerHud")
-    m.video.ObserveField("position", "updatePlayerHud")
+    m.video.ObserveField("position", "videoPositionChanged")
     m.supportGroup = m.top.findNode("supportGroup")
     m.top.findNode("supportBack").ObserveField("buttonSelected", "showHome")
     m.homeGroup = m.top.findNode("homeGroup")
@@ -47,6 +47,7 @@ sub init()
     m.top.findNode("detailsMore").ObserveField("buttonSelected", "showReadMore")
     m.top.findNode("detailsWatch").ObserveField("buttonSelected", "detailsWatch")
     m.top.findNode("detailsFavorite").ObserveField("buttonSelected", "detailsFavorite")
+    m.top.findNode("detailsRemove").ObserveField("buttonSelected", "detailsRemove")
     m.readMore = m.top.findNode("readMorePanel")
     m.episodesGroup = m.top.findNode("episodesGroup")
     m.seasonTabs = m.top.findNode("seasonTabs")
@@ -78,16 +79,31 @@ sub init()
     m.latencyClock = CreateObject("roTimespan")
     m.latencyClock.Mark()
     m.lastLatencySync = -10000
-    m.video.ObserveField("position", "syncLiveLatency")
     m.favorites = ParseJson(m.registry.Read(profileKey("favorites")))
     if m.favorites = invalid then m.favorites = []
     m.progress = ParseJson(m.registry.Read(profileKey("progress")))
     if m.progress = invalid then m.progress = {}
+    loadContinueState()
     content = CreateObject("roSGNode", "ContentNode")
-    for each text in ["Início", "Busca", "Ao vivo", "Filmes", "Séries", "Animes", "Doramas", "Rádios", "Favoritos", "Apoiar", "Minhas listas", "Configurações"]
+    menuSpecs = [
+        {title: "Início", icon: "home"},
+        {title: "Busca", icon: "search"},
+        {title: "Ao vivo", icon: "live"},
+        {title: "Filmes", icon: "movie"},
+        {title: "Séries", icon: "series"},
+        {title: "Animes", icon: "anime"},
+        {title: "Doramas", icon: "dorama"},
+        {title: "Rádios", icon: "radio"},
+        {title: "Favoritos", icon: "favorites"},
+        {title: "Apoiar", icon: "support"},
+        {title: "Minhas listas", icon: "lists"},
+        {title: "Configurações", icon: "settings"},
+        {title: "Controle", icon: "remote"}
+    ]
+    for each spec in menuSpecs
         item = content.CreateChild("ContentNode")
-        item.title = text
-        item.AddFields({active: false})
+        item.title = spec.title
+        item.AddFields({active: false, iconKey: spec.icon})
     end for
     m.menu.content = content
     m.menu.jumpToItem = 0
@@ -105,7 +121,7 @@ sub init()
     m.launchSplash.observeField("done", "launchSplashDone")
     m.launchSplash.callFunc("play")
     showHome()
-    if m.registry.Read("sourceUrls") <> "" then load({view: "import"}, false)
+    if hasSources() then load({view: "import"}, false)
 end sub
 
 sub launchSplashDone()
@@ -123,7 +139,7 @@ end sub
 
 sub updateProfileLabel()
     label = m.top.findNode("profileLabel")
-    if m.kidsProfile then label.text = "Infantil" else label.text = "Principal"
+    if m.kidsProfile then label.text = "I" else label.text = "P"
 end sub
 
 sub hideScreens()
@@ -144,6 +160,7 @@ sub hideScreens()
     m.top.findNode("categoryPanel").visible = false
     m.island.visible = false
     m.searchDebounce.control = "stop"
+    stopSync()
 end sub
 
 sub showLibraryView()
@@ -157,6 +174,10 @@ end sub
 
 sub menuSelected()
     n = m.menu.itemSelected
+    if n = 12
+        showRemotePanel()
+        return
+    end if
     m.history = []
     if n = 0
         setActiveMenu(n)
@@ -225,30 +246,63 @@ sub load(request as Object, remember as Boolean)
         showLibraryView()
     end if
     if remember then m.history.Push({items: m.items, request: m.currentRequest, page: m.page, title: m.title.text})
+    plan = taskPlan(m.task, request)
+    if plan = "skip" then return
     m.loadSerial = m.loadSerial + 1
     request.requestId = m.loadSerial
-    if m.task <> invalid then m.task.control = "STOP"
     if request.view <> "resolve" and request.view <> "episodes" then m.currentRequest = request
     m.status.text = "Carregando…"
-    m.task = CreateObject("roSGNode", "CatalogTask")
+    ' Uma tarefa por vez: a antiga deixa de ser observada e o resultado dela é descartado.
+    if plan = "replace"
+        m.task.unobserveField("result")
+        m.task.cancel = true
+        m.task.control = "STOP"
+        m.task = invalid
+    end if
+    if m.task = invalid
+        m.task = CreateObject("roSGNode", "CatalogTask")
+        m.task.ObserveField("result", "loaded")
+    end if
     request.parentalUnlocked = m.parentalUnlocked
     request.kidsProfile = m.kidsProfile
+    m.task.cancel = false
     m.task.request = request
-    m.task.ObserveField("result", "loaded")
     m.task.control = "RUN"
 end sub
+
+' create: sem tarefa; reuse: tarefa parada; replace: troca a que está rodando;
+' skip: já há uma importação em andamento.
+function taskPlan(task as Dynamic, request as Object) as String
+    if task = invalid then return "create"
+    if task.state <> "run" then return "reuse"
+    running = task.request
+    if request.view = "import" and running <> invalid and running.view = "import" and request.config = invalid and request.only = invalid then return "skip"
+    return "replace"
+end function
+
+function hasSources() as Boolean
+    if m.registry.Read("sourceUrls") <> "" then return true
+    lists = ParseJson(m.registry.Read("sourceLists"))
+    return Type(lists) = "roArray" and lists.Count() > 0
+end function
 
 sub loaded(event as Object)
     result = event.GetData()
     if result = invalid then return
     if result.requestId <> m.loadSerial then return
     if result.view = "import"
+        m.lastImportAt = CreateObject("roDateTime").AsSeconds()
         if result.error <> ""
             m.status.text = result.error
-            if m.settingsGroup.visible then m.top.findNode("settingsNote").text = result.error
+            if m.settingsGroup.visible
+                renderSettings()
+                m.top.findNode("settingsNote").text = result.error
+            end if
         else if m.settingsGroup.visible
             renderSettings()
-            m.top.findNode("settingsNote").text = "Listas atualizadas."
+            note = "Listas atualizadas."
+            if result.notice <> invalid and result.notice <> "" then note = note + " " + result.notice
+            m.top.findNode("settingsNote").text = note
         else
             showHome()
         end if
@@ -305,7 +359,10 @@ sub refreshLibrary()
     if m.task <> invalid and m.task.state = "run" then return
     if m.currentRequest = invalid then return
     if m.currentRequest.view = "home"
-        if m.registry.Read("sourceUrls") <> "" then load({view: "import"}, false)
+        ' Reimportação completa só a cada 6 horas e com o app ocioso.
+        last = m.lastImportAt
+        if last = invalid then last = 0
+        if hasSources() and CreateObject("roDateTime").AsSeconds() - last >= 21600 then load({view: "import"}, false)
         return
     end if
     if m.currentRequest.view = "support" or m.currentRequest.view = "favorites" or m.currentRequest.view = "search" or m.currentRequest.view = "filter" then return
@@ -350,6 +407,154 @@ function progressFraction(item as Object) as Float
     return value
 end function
 
+' Continuar assistindo: uma entrada por série, no episódio mais avançado.
+function continueText(value as Dynamic) as String
+    if value = invalid then return ""
+    kind = Type(value)
+    if kind = "String" or kind = "roString" then return value
+    return value.ToStr()
+end function
+
+function continueNumber(value as Dynamic) as Integer
+    if value = invalid then return 0
+    return Int(Val(continueText(value)))
+end function
+
+function isEpisodeItem(item as Dynamic) as Boolean
+    if item = invalid then return false
+    return item.season <> invalid and item.episode <> invalid
+end function
+
+function seriesKeyOf(item as Dynamic) as String
+    if item = invalid or item.id = invalid then return ""
+    if item.seriesKey <> invalid and continueText(item.seriesKey) <> "" then return continueText(item.seriesKey)
+    id = continueText(item.id)
+    if not isEpisodeItem(item) then return id
+    parts = id.Split(":")
+    if parts.Count() < 3 then return id
+    key = parts[0]
+    for i = 1 to parts.Count() - 3
+        key = key + ":" + parts[i]
+    end for
+    return key
+end function
+
+function episodeRank(item as Dynamic) as Integer
+    if not isEpisodeItem(item) then return 0
+    return continueNumber(item.season) * 100000 + continueNumber(item.episode)
+end function
+
+function isWatched(item as Dynamic, progress as Object, watched as Object) as Boolean
+    if item = invalid or item.id = invalid then return false
+    key = continueText(item.id)
+    if watched.DoesExist(key) then return true
+    if not progress.DoesExist(key) then return false
+    duration = item.duration
+    if duration = invalid or duration <= 0 then return false
+    return progress[key] / duration >= 0.9
+end function
+
+function continueCopy(item as Object) as Object
+    copy = {}
+    for each field in item
+        if field <> "nextEpisode" and field <> "continueKey" and field <> "continueLabel" and field <> "continueStamp" then copy[field] = item[field]
+    end for
+    return copy
+end function
+
+function nextEpisodeOf(item as Object, episodes as Dynamic) as Dynamic
+    if episodes = invalid or not isEpisodeItem(item) then return invalid
+    rank = episodeRank(item)
+    best = invalid
+    for each candidate in episodes
+        value = episodeRank(candidate)
+        if isEpisodeItem(candidate) and value > rank and seriesKeyOf(candidate) = seriesKeyOf(item)
+            if best = invalid or value < episodeRank(best) then best = candidate
+        end if
+    end for
+    if best = invalid then return invalid
+    return continueCopy(best)
+end function
+
+function continueItems(info as Dynamic, progress as Object, watched as Object, hidden as Object) as Object
+    if info = invalid then return []
+    groups = {}
+    order = []
+    for each key in info
+        item = info[key]
+        if item <> invalid and Type(item) = "roAssociativeArray"
+            episode = isEpisodeItem(item)
+            started = progress.DoesExist(key) and progress[key] > 10
+            seen = episode and isWatched(item, progress, watched)
+            if started or seen
+                group = seriesKeyOf(item)
+                stamp = 0
+                if item.watchedAt <> invalid then stamp = continueNumber(item.watchedAt)
+                rank = episodeRank(item)
+                if not groups.DoesExist(group)
+                    groups[group] = {item: item, rank: rank, stamp: stamp, seen: seen, episode: episode, latest: stamp}
+                    order.Push(group)
+                else
+                    entry = groups[group]
+                    if stamp > entry.latest then entry.latest = stamp
+                    if rank > entry.rank or (rank = entry.rank and stamp > entry.stamp)
+                        entry.item = item
+                        entry.rank = rank
+                        entry.stamp = stamp
+                        entry.seen = seen
+                        entry.episode = episode
+                    end if
+                end if
+            end if
+        end if
+    end for
+    result = []
+    for each group in order
+        entry = groups[group]
+        skip = hidden.DoesExist(group) and continueNumber(hidden[group]) >= entry.latest
+        if not skip
+            card = invalid
+            if entry.episode and entry.seen
+                if entry.item.nextEpisode <> invalid
+                    card = continueCopy(entry.item.nextEpisode)
+                    card.continueLabel = "Próximo: T" + continueNumber(card.season).ToStr() + " E" + continueNumber(card.episode).ToStr()
+                end if
+            else
+                card = continueCopy(entry.item)
+            end if
+            if card <> invalid
+                card.continueKey = group
+                card.continueStamp = entry.latest
+                position = result.Count()
+                while position > 0 and result[position - 1].continueStamp < entry.latest
+                    position = position - 1
+                end while
+                result.Push(card)
+                for i = result.Count() - 1 to position + 1 step -1
+                    result[i] = result[i - 1]
+                end for
+                result[position] = card
+            end if
+        end if
+    end for
+    return result
+end function
+
+function readProfileMap(name as String) as Object
+    value = ParseJson(m.registry.Read(profileKey(name)))
+    if value = invalid then value = {}
+    return value
+end function
+
+sub loadContinueState()
+    m.watched = readProfileMap("watched")
+    m.continueHidden = readProfileMap("continueHidden")
+end sub
+
+function nowSeconds() as Integer
+    return CreateObject("roDateTime").AsSeconds()
+end function
+
 function mediaNode(parent as Object, source as Object) as Object
     item = parent.CreateChild("ContentNode")
     item.title = source.name
@@ -364,6 +569,7 @@ function mediaNode(parent as Object, source as Object) as Object
     end if
     meta = typeLabel(source)
     if source.year <> invalid and source.year <> "" then meta = meta + " · " + source.year
+    if source.continueLabel <> invalid then meta = source.continueLabel
     item.shortDescriptionLine1 = meta
     if isFavorite(source) then item.shortDescriptionLine2 = "favorite"
     item.AddFields({progress: progressFraction(source)})
@@ -551,11 +757,24 @@ sub stopVideo()
         key = m.playingItem.id
         if key <> invalid
             m.progress[key] = m.video.position
-            if m.video.state = "finished" then m.progress.Delete(key)
             if m.video.duration > 0 then m.playingItem.duration = m.video.duration
+            finished = m.video.state = "finished" or isWatched(m.playingItem, m.progress, {})
+            if m.video.state = "finished" then m.progress.Delete(key)
             info = ParseJson(m.registry.Read("progressInfo"))
             if info = invalid then info = {}
-            info[key] = m.playingItem
+            saved = continueCopy(m.playingItem)
+            saved.watchedAt = nowSeconds()
+            if isEpisodeItem(saved)
+                saved.seriesKey = seriesKeyOf(saved)
+                nextEpisode = nextEpisodeOf(saved, m.episodes)
+                if nextEpisode <> invalid then saved.nextEpisode = nextEpisode
+                if finished
+                    if m.watched = invalid then loadContinueState()
+                    m.watched[key] = 1
+                    m.registry.Write(profileKey("watched"), FormatJson(m.watched))
+                end if
+            end if
+            info[key] = saved
             m.registry.Write("progressInfo", FormatJson(info))
             m.registry.Write(profileKey("progress"), FormatJson(m.progress))
             m.registry.Flush()
@@ -758,6 +977,19 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         end if
         return false
     end if
+    if shown(m.syncPanel)
+        if key = "back" or key = "OK" then hideSyncPanel()
+        return true
+    end if
+    if shown(m.remotePanel)
+        if key = "back"
+            hideRemotePanel()
+        else if key = "OK" and m.remotePhone = true
+            remoteDisconnect()
+            hideRemotePanel()
+        end if
+        return true
+    end if
     if m.video.visible then return playerKey(key)
     if shown(m.readMore)
         if key = "back"
@@ -787,7 +1019,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
                 return true
             end if
         end if
-        if m.menu.IsInFocusChain() and m.menu.itemFocused = 11
+        if m.menu.IsInFocusChain() and m.menu.itemFocused = m.menu.content.GetChildCount() - 1
             m.island.SetFocus(true)
             return true
         end if
@@ -945,7 +1177,14 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         focusLibrary()
         return true
     else if key = "options"
-        if m.grid.visible then showOptions()
+        if m.homeGroup.visible and m.homeRows.IsInFocusChain()
+            point = m.homeRows.rowItemFocused
+            if point.Count() = 2 and point[0] < m.homeRowKinds.Count()
+                if m.homeRowKinds[point[0]] = "continue" then askRemoveContinue(m.homeItems[point[0]][point[1]], point[1])
+            end if
+        else if m.grid.visible
+            showOptions()
+        end if
         return true
     end if
     return false
@@ -971,6 +1210,7 @@ function detailsKey(key as String) as Boolean
     more = m.top.findNode("detailsMore")
     watch = m.top.findNode("detailsWatch")
     favorite = m.top.findNode("detailsFavorite")
+    remove = m.top.findNode("detailsRemove")
     if key = "back"
         returnFromDetails()
         return true
@@ -984,11 +1224,23 @@ function detailsKey(key as String) as Boolean
         return true
     end if
     if key = "up"
-        if (watch.IsInFocusChain() or favorite.IsInFocusChain()) and more.visible then more.SetFocus(true)
+        if remove.IsInFocusChain()
+            watch.SetFocus(true)
+        else if (watch.IsInFocusChain() or favorite.IsInFocusChain()) and more.visible
+            more.SetFocus(true)
+        end if
         return true
     end if
     if key = "down"
-        if more.IsInFocusChain() then watch.SetFocus(true)
+        if more.IsInFocusChain()
+            watch.SetFocus(true)
+        else if (watch.IsInFocusChain() or favorite.IsInFocusChain()) and remove.visible
+            remove.SetFocus(true)
+        end if
+        return true
+    end if
+    if key = "options"
+        if remove.visible then askRemoveContinue(m.detailsItem, -1)
         return true
     end if
     return false
@@ -1130,12 +1382,12 @@ sub showHome()
     movies = ParseJson(ReadAsciiFile("tmp:/user-home.json"))
     if movies = invalid then movies = []
     info = ParseJson(m.registry.Read("progressInfo"))
-    continued = []
-    if info <> invalid
-        for each key in info
-            if m.progress.DoesExist(key) and m.progress[key] > 10 then continued.Push(info[key])
-        end for
-    end if
+    if m.watched = invalid then loadContinueState()
+    continued = continueItems(info, m.progress, m.watched, m.continueHidden)
+    m.continueKeys = {}
+    for each card in continued
+        m.continueKeys[card.continueKey] = true
+    end for
     m.homeItems = []
     m.homeRowKinds = []
     groups = []
@@ -1168,6 +1420,7 @@ sub showHome()
     if pages <> invalid then empty = pages.Count() = 0
     m.welcome.visible = empty
     m.homeGroup.visible = not empty
+    if empty and not hasSources() then startSync(syncWidget(m.welcome, [700, 20], 160))
     if not m.reduceMotion and m.homeTitleAnimated <> true
         animation = "homeIntro"
         if empty then animation = "welcomeIntro"
@@ -1197,7 +1450,9 @@ sub renderHero()
         play.text = "Continuar assistindo"
         text = "Continue de onde parou"
         duration = m.homeFeatured.duration
-        if duration <> invalid and duration > 0 and m.homeFeatured.id <> invalid
+        if m.homeFeatured.continueLabel <> invalid
+            text = m.homeFeatured.continueLabel
+        else if duration <> invalid and duration > 0 and m.homeFeatured.id <> invalid and m.progress.DoesExist(m.homeFeatured.id)
             left = Int((duration - m.progress[m.homeFeatured.id]) / 60)
             if left > 0 then text = text + " · " + left.ToStr() + " min restantes"
         end if
@@ -1282,7 +1537,7 @@ sub showDetails(item as Object, origin as String)
     synopsis = synopsisOf(item)
     m.top.findNode("detailsSynopsis").text = synopsis
     more = m.top.findNode("detailsMore")
-    more.visible = Len(synopsis) > 200
+    more.visible = synopsis <> "" and synopsis <> "Sinopse não informada pela lista."
     watch = m.top.findNode("detailsWatch")
     if item.type = "series"
         watch.text = "Ver episódios"
@@ -1292,7 +1547,68 @@ sub showDetails(item as Object, origin as String)
         watch.text = "Assistir"
     end if
     paintDetailsFavorite()
+    m.top.findNode("detailsRemove").visible = continueKeyOf(item) <> ""
     watch.SetFocus(true)
+end sub
+
+function continueKeyOf(item as Dynamic) as String
+    if item = invalid or m.continueKeys = invalid then return ""
+    key = ""
+    if item.continueKey <> invalid
+        key = continueText(item.continueKey)
+    else
+        key = seriesKeyOf(item)
+    end if
+    if m.continueKeys.DoesExist(key) then return key
+    return ""
+end function
+
+sub askRemoveContinue(item as Dynamic, index as Integer)
+    key = continueKeyOf(item)
+    if key = "" then return
+    m.continueRemoval = {key: key, index: index}
+    dialog = CreateObject("roSGNode", "Dialog")
+    dialog.title = "Remover do Continuar assistindo?"
+    dialog.message = item.name
+    dialog.buttons = ["Remover", "Cancelar"]
+    dialog.ObserveField("buttonSelected", "removeContinueChosen")
+    m.top.dialog = dialog
+end sub
+
+sub removeContinueChosen()
+    selected = m.top.dialog.buttonSelected
+    closeDialog()
+    removal = m.continueRemoval
+    m.continueRemoval = invalid
+    if selected <> 0 or removal = invalid
+        focusLibrary()
+        return
+    end if
+    m.continueHidden[removal.key] = nowSeconds()
+    m.registry.Write(profileKey("continueHidden"), FormatJson(m.continueHidden))
+    m.registry.Flush()
+    showToast("Removido do Continuar assistindo.")
+    if shown(m.detailsGroup)
+        m.top.findNode("detailsRemove").visible = false
+        m.continueKeys.Delete(removal.key)
+        m.top.findNode("detailsWatch").SetFocus(true)
+        return
+    end if
+    showHome()
+    if not hasRows(m.homeRows) then return
+    if m.homeRowKinds.Count() > 0 and m.homeRowKinds[0] = "continue"
+        index = removal.index
+        last = m.homeItems[0].Count() - 1
+        if index > last then index = last
+        if index < 0 then index = 0
+        m.homeRows.jumpToRowItem = [0, index]
+    else
+        m.homeRows.jumpToRowItem = [0, 0]
+    end if
+end sub
+
+sub detailsRemove()
+    askRemoveContinue(m.detailsItem, -1)
 end sub
 
 function synopsisOf(item as Object) as String
@@ -1422,7 +1738,9 @@ sub showSeason(index as Integer, reset as Boolean)
         node.description = ""
         if item.description <> invalid then node.description = item.description
         node.releaseDate = episodeMeta(item)
-        node.AddFields({progress: progressFraction(episodeWithDuration(item))})
+        full = episodeWithDuration(item)
+        if m.watched = invalid then loadContinueState()
+        node.AddFields({progress: progressFraction(full), watched: isWatched(full, m.progress, m.watched)})
     end for
     m.episodeList.content = content
     if not reset and focused < m.seasonItems.Count() then m.episodeList.jumpToItem = focused
@@ -1579,17 +1897,41 @@ sub setSearchLayout(searching as Boolean)
     end if
 end sub
 
+function appVersionText() as String
+    info = CreateObject("roAppInfo")
+    if info <> invalid
+        v = info.GetVersion()
+        if v <> invalid and v <> ""
+            ' build_version vem com zeros à esquerda
+            parts = []
+            for each part in v.Split(".")
+                parts.Push(Int(Val(part)).ToStr())
+            end for
+            return parts.Join(".")
+        end if
+    end if
+    return ""
+end function
+
 ' --- Configurações: 6 categorias + painel de detalhe ---
 sub showSettings(category as Integer, focusOptions as Boolean)
     hideScreens()
     m.settingsGroup.visible = true
     m.settingsCategory = category
+    ver = appVersionText()
+    subNode = m.top.findNode("settingsSubtitle")
+    if subNode <> invalid then subNode.text = "Versão " + ver + " · Ajustes disponíveis neste aparelho."
     names = ["Reprodução", "Listas e fontes", "Perfis e proteção", "Aparência e acesso", "Sobre", "Apoiar"]
+    pinSummary = "Sem senha"
+    if m.registry.Read("parentalSecret") <> "" then pinSummary = "Com senha"
+    motionSummary = "Sistema"
+    if m.reduceMotion then motionSummary = "Reduzido"
+    summaries = [latencyLabel(), "Gerenciar listas", pinSummary, motionSummary, "Versão " + ver, "Pix opcional"]
     content = CreateObject("roSGNode", "ContentNode")
     for i = 0 to names.Count() - 1
         row = content.CreateChild("ContentNode")
         row.title = names[i]
-        row.description = ""
+        row.description = summaries[i]
         row.AddFields({active: (i = category)})
     end for
     m.settingsCategories.content = content
@@ -1636,15 +1978,25 @@ end function
 
 sub renderSettings()
     c = m.settingsCategory
+    ver = appVersionText()
     titles = ["Reprodução", "Listas e fontes", "Perfis e proteção", "Aparência e acesso", "Sobre", "Apoiar"]
+    descs = [
+        "Ajustes do reprodutor de vídeo e canais ao vivo.",
+        "Adicione ou atualize suas fontes de canais e catálogo.",
+        "Controle de perfil infantil e bloqueio por senha.",
+        "Preferências visuais e movimento reduzido.",
+        "Informações desta versão do aplicativo.",
+        "Contribuição voluntária para manter o projeto."
+    ]
     rows = []
     note = ""
     if c = 0
         rows = [{action: "latency", title: "Menor atraso ao vivo", value: latencyLabel()}]
         note = "Agressivo fica mais perto do ao vivo e pode pausar mais. O atraso depende da fonte."
     else if c = 1
-        rows = [{action: "urls", title: "Minhas listas · URL", value: sourceSummary()}, {action: "refresh", title: "Atualizar listas", value: ""}]
+        rows = sourceRows()
         note = "Você informa suas próprias listas. O LangaTV não fornece conteúdo."
+        if not hasSources() then note = "Sua biblioteca está vazia. Escolha URL, M3U ou Xtream Codes para começar."
     else if c = 2
         profile = "Principal"
         if m.kidsProfile then profile = "Infantil"
@@ -1662,7 +2014,7 @@ sub renderSettings()
         rows = [{action: "motion", title: "Movimento reduzido", value: motion}]
         note = "Ativado: conteúdo aparece sem animações de entrada."
     else if c = 4
-        rows = [{action: "", title: "Versão", value: "LangaTV 1.5.5 · Roku"}]
+        rows = [{action: "", title: "Versão", value: "LangaTV " + ver + " · Roku"}]
         note = "Atualizações chegam pela loja da Roku. Catálogo, favoritos e retomada ficam neste aparelho."
     else
         rows = [{action: "support", title: "Abrir Apoiar", value: "PIX"}]
@@ -1678,6 +2030,8 @@ sub renderSettings()
         m.settingsActions.Push(row.action)
     end for
     m.top.findNode("settingsPanelTitle").text = titles[c]
+    descNode = m.top.findNode("settingsPanelDesc")
+    if descNode <> invalid then descNode.text = descs[c]
     m.settingsOptions.content = content
     m.top.findNode("settingsNote").text = note
     m.top.findNode("settingsQr").visible = (c = 5)
@@ -1695,8 +2049,14 @@ sub settingsOptionSelected()
         dialog.buttons = ["Desligado", "Equilibrado", "Agressivo"]
         dialog.ObserveField("buttonSelected", "latencySelected")
         m.top.dialog = dialog
+    else if action = "sync"
+        showSyncPanel()
     else if action = "urls"
         editSourceUrl(0)
+    else if action = "m3u" or action = "xtream"
+        startSourceList(action)
+    else if Left(action, 5) = "list:"
+        showSourceList(Mid(action, 6))
     else if action = "refresh"
         m.top.findNode("settingsNote").text = "Atualizando suas listas…"
         load({view: "import"}, false)
@@ -1749,6 +2109,12 @@ sub latencySelected()
     if m.settingsGroup.visible then renderSettings()
     closeDialog()
 end sub
+' Um único observer de position atende o HUD e o ajuste de atraso ao vivo.
+sub videoPositionChanged()
+    updatePlayerHud()
+    syncLiveLatency()
+end sub
+
 sub syncLiveLatency()
     if m.latencyMode = "off" or m.video.state <> "playing" or m.playingItem = invalid then return
     if m.playingItem.type <> "live" then return
@@ -2070,8 +2436,790 @@ sub sourceUrlSelected()
     end if
 end sub
 
-sub welcomeSource()
-    editSourceUrl(0)
+sub welcomeSource(event as Object)
+    if event <> invalid and event.getNode() = "welcomeUrl"
+        editSourceUrl(0)
+    else
+        showSettings(1, true)
+    end if
+end sub
+
+function sourceLists() as Object
+    lists = ParseJson(m.registry.Read("sourceLists"))
+    if Type(lists) <> "roArray" then return []
+    return lists
+end function
+
+sub saveSourceLists(lists as Object)
+    m.registry.Write("sourceLists", FormatJson(lists))
+    m.registry.Flush()
+end sub
+
+function sourceRows() as Object
+    rows = [{action: "sync", title: "Receber listas do celular", value: "QR ou código"}, {action: "urls", title: "Adicionar por URL", value: ""},{action: "m3u", title: "Adicionar lista M3U", value: ""}, {action: "xtream", title: "Adicionar Xtream Codes", value: ""}]
+    if m.registry.Read("sourceUrls") <> "" and sourceSummary() <> "Nenhuma" then rows.Push({action: "list:url", title: "Minha lista · URL", value: sourceSummary()})
+    for each list in sourceLists()
+        kind = "M3U"
+        if list.type = "xtream" then kind = "Xtream Codes"
+        rows.Push({action: "list:" + list.id, title: list.name, value: kind})
+    end for
+    if hasSources() then rows.Push({action: "refresh", title: "Atualizar listas", value: ""})
+    return rows
+end function
+
+sub sourceKeyboard(title as String, text as String, secure as Boolean)
+    dialog = CreateObject("roSGNode", "KeyboardDialog")
+    dialog.title = title
+    dialog.text = text
+    if secure and dialog.keyboard <> invalid and dialog.keyboard.textEditBox <> invalid then dialog.keyboard.textEditBox.secureMode = true
+    dialog.buttons = ["Salvar / continuar", "Cancelar"]
+    dialog.ObserveField("buttonSelected", "sourceFieldSelected")
+    m.top.dialog = dialog
+end sub
+
+sub startSourceList(kind as String)
+    m.listDraft = {type: kind, step: 0}
+    if kind = "m3u"
+        sourceKeyboard("Adicionar lista M3U · Endereço M3U", "", false)
+    else
+        sourceKeyboard("Adicionar Xtream Codes · Endereço do servidor", "", false)
+    end if
+end sub
+
+sub sourceFieldSelected()
+    if m.top.dialog = invalid or m.listDraft = invalid then return
+    if m.top.dialog.buttonSelected <> 0
+        m.listDraft = invalid
+        closeDialog()
+        return
+    end if
+    value = m.top.dialog.text.Trim()
+    draft = m.listDraft
+    if draft.step = 0
+        if draft.type = "m3u" and Left(value, 7) <> "http://" and Left(value, 8) <> "https://"
+            m.top.dialog.title = "Informe um endereço HTTP ou HTTPS"
+            return
+        end if
+        if value = ""
+            m.top.dialog.title = "Informe o endereço do servidor"
+            return
+        end if
+    else if draft.step = 1 and value = ""
+        m.top.dialog.title = "Informe o usuário"
+        return
+    end if
+    closeDialog()
+    if draft.type = "m3u"
+        draft.url = value
+    else if draft.step = 0
+        draft.server = value
+        draft.step = 1
+        sourceKeyboard("Adicionar Xtream Codes · Usuário", "", false)
+        return
+    else if draft.step = 1
+        draft.username = value
+        draft.step = 2
+        sourceKeyboard("Adicionar Xtream Codes · Senha", "", true)
+        return
+    else
+        draft.password = value
+    end if
+    lists = sourceLists()
+    id = "l" + CreateObject("roDateTime").AsSeconds().ToStr() + Rnd(999).ToStr()
+    name = "Lista M3U " + (lists.Count() + 1).ToStr()
+    if draft.type = "xtream" then name = "Xtream Codes " + (lists.Count() + 1).ToStr()
+    entry = {id: id, type: draft.type, name: name}
+    if draft.type = "m3u"
+        entry.url = draft.url
+    else
+        ' A senha fica só no registro deste aparelho.
+        entry.server = draft.server
+        entry.username = draft.username
+        entry.password = draft.password
+    end if
+    lists.Push(entry)
+    saveSourceLists(lists)
+    m.listDraft = invalid
+    renderSettings()
+    if m.settingsGroup.visible then m.top.findNode("settingsNote").text = "Importando suas listas…"
+    load({view: "import", only: id}, false)
+end sub
+
+sub showSourceList(id as String)
+    m.sourceListId = id
+    dialog = CreateObject("roSGNode", "Dialog")
+    dialog.title = "Minha lista · URL"
+    for each list in sourceLists()
+        if list.id = id then dialog.title = list.name
+    end for
+    dialog.message = "Atualize para baixar a lista de novo ou remova-a deste aparelho."
+    dialog.buttons = ["Atualizar", "Remover", "Cancelar"]
+    dialog.ObserveField("buttonSelected", "sourceListAction")
+    m.top.dialog = dialog
+end sub
+
+sub sourceListAction()
+    selected = m.top.dialog.buttonSelected
+    id = m.sourceListId
+    closeDialog()
+    if id = invalid or selected = 2 then return
+    note = m.top.findNode("settingsNote")
+    if selected = 0
+        note.text = "Atualizando suas listas…"
+        load({view: "import", only: id}, false)
+        return
+    end if
+    if id = "url"
+        m.registry.Delete("sourceUrls")
+        m.registry.Flush()
+        load({view: "import", only: "url"}, false)
+    else
+        kept = []
+        for each list in sourceLists()
+            if list.id <> id then kept.Push(list)
+        end for
+        saveSourceLists(kept)
+        load({view: "import", only: "-"}, false)
+    end if
+    renderSettings()
+    note.text = "Lista removida."
+end sub
+
+' QR e código de 6 dígitos para receber listas do celular (docs/SYNC.md).
+function syncWidget(parent as Object, translation as Object, size as Integer) as Object
+    widget = parent.findNode("syncWidget")
+    if widget <> invalid then return widget
+    widget = parent.CreateChild("Group")
+    widget.id = "syncWidget"
+    widget.translation = translation
+    frame = widget.CreateChild("Rectangle")
+    frame.width = size
+    frame.height = size
+    frame.color = "0xFFFFFFFF"
+    qr = widget.CreateChild("Poster")
+    qr.id = "syncQr"
+    qr.width = size
+    qr.height = size
+    qr.loadDisplayMode = "scaleToFit"
+    hint = widget.CreateChild("Label")
+    hint.id = "syncHint"
+    hint.translation = [0, size + 8]
+    hint.width = size + 70
+    hint.color = "0xBCCBE9FF"
+    hint.text = "Escaneie ou digite o código:"
+    small = CreateObject("roSGNode", "Font")
+    small.uri = "font:SystemFontFile"
+    small.size = 16
+    hint.font = small
+    code = widget.CreateChild("Label")
+    code.id = "syncCode"
+    code.translation = [0, size + 32]
+    code.width = size + 70
+    code.color = "0xF4F7FFFF"
+    code.text = "Gerando código…"
+    font = CreateObject("roSGNode", "Font")
+    font.uri = "font:BoldSystemFontFile"
+    font.size = 30
+    code.font = font
+    return widget
+end function
+
+sub startSync(widget as Object)
+    m.syncTarget = widget
+    renderSyncSession()
+    if m.syncTask <> invalid then return
+    task = CreateObject("roSGNode", "SyncTask")
+    if m.syncSession <> invalid
+        left = (m.syncSession.until - CreateObject("roDateTime").AsSeconds()) * 1000
+        task.resume = {id: m.syncSession.id, token: m.syncSession.token, code: m.syncSession.code, qrPng: m.syncSession.qrPng, leftMs: left}
+    end if
+    task.ObserveField("session", "syncSessionChanged")
+    task.ObserveField("lists", "syncListsReceived")
+    task.ObserveField("review", "syncReviewChanged")
+    task.ObserveField("error", "syncErrorChanged")
+    task.cancel = false
+    task.control = "RUN"
+    m.syncTask = task
+end sub
+
+sub stopSync()
+    if m.syncTask = invalid then return
+    m.syncTask.unobserveField("session")
+    m.syncTask.unobserveField("lists")
+    m.syncTask.unobserveField("review")
+    m.syncTask.unobserveField("error")
+    m.syncTask.cancel = true
+    m.syncTask = invalid
+    if m.syncAsk = true then askClose("syncAsk")
+end sub
+
+' Antes de importar, a TV mostra o que chegou e o usuário aceita ou recusa.
+sub syncReviewChanged(event as Object)
+    review = event.getData()
+    if Type(review) <> "roAssociativeArray" or review.id = invalid
+        if m.syncAsk = true then askClose("syncAsk")
+        return
+    end if
+    lines = []
+    shownCount = 0
+    for each item in review.lists
+        if Type(item) = "roAssociativeArray" and shownCount < 6
+            name = ""
+            if syncText(item.name) then name = item.name.Trim()
+            if name = ""
+                name = "Lista M3U"
+                if item.type = "xtream" then name = "Xtream Codes"
+            end if
+            host = ""
+            if syncText(item.host) then host = item.host
+            if host <> "" then name = name + " · " + host
+            lines.Push(name)
+            shownCount = shownCount + 1
+        end if
+    end for
+    total = review.count
+    if total = invalid then total = review.lists.Count()
+    if total > shownCount then lines.Push("e mais " + (total - shownCount).ToStr())
+    if m.top.dialog <> invalid then closeDialog()
+    dialog = CreateObject("roSGNode", "Dialog")
+    dialog.title = "Receber " + total.ToStr() + " listas de um celular?"
+    if total = 1 then dialog.title = "Receber 1 lista de um celular?"
+    dialog.message = lines.Join(chr(10)) + chr(10) + "Só aceite se foi você quem enviou."
+    dialog.buttons = ["Aceitar", "Recusar"]
+    dialog.ObserveField("buttonSelected", "syncReviewChosen")
+    dialog.ObserveField("wasClosed", "syncReviewClosed")
+    m.syncAsk = true
+    m.top.dialog = dialog
+end sub
+
+sub syncReviewChosen()
+    syncAnswer(m.top.dialog <> invalid and m.top.dialog.buttonSelected = 0)
+end sub
+
+sub syncReviewClosed()
+    syncAnswer(false)
+end sub
+
+sub syncAnswer(accept as Boolean)
+    if m.syncAsk <> true then return
+    if m.syncTask <> invalid
+        if accept then m.syncTask.decision = "accept" else m.syncTask.decision = "decline"
+    end if
+    askClose("syncAsk")
+end sub
+
+' Fecha a pergunta aberta sem disparar outra resposta.
+sub askClose(flag as String)
+    m[flag] = false
+    if m.top.dialog <> invalid
+        m.top.dialog.unobserveField("buttonSelected")
+        m.top.dialog.unobserveField("wasClosed")
+    end if
+    closeDialog()
+    if shown(m.syncPanel) then m.syncPanel.SetFocus(true)
+end sub
+
+sub syncSessionChanged(event as Object)
+    s = event.getData()
+    if Type(s) <> "roAssociativeArray" or s.id = invalid then return
+    m.syncSession = {id: s.id, code: s.code, token: s.token, qrPng: s.qrPng, until: CreateObject("roDateTime").AsSeconds() + s.ttl}
+    renderSyncSession()
+end sub
+
+sub renderSyncSession()
+    if m.syncTarget = invalid then return
+    s = m.syncSession
+    if s <> invalid and s.until <= CreateObject("roDateTime").AsSeconds() then s = invalid
+    if s = invalid
+        m.syncTarget.findNode("syncCode").text = "Gerando código…"
+        m.syncTarget.findNode("syncQr").uri = ""
+        return
+    end if
+    m.syncTarget.findNode("syncCode").text = Left(s.code, 3) + " " + Mid(s.code, 4)
+    m.syncTarget.findNode("syncQr").uri = s.qrPng
+end sub
+
+sub syncErrorChanged(event as Object)
+    if m.syncTarget <> invalid and event.getData() <> "" then m.syncTarget.findNode("syncCode").text = event.getData()
+end sub
+
+function mergeSyncLists(lists as Object, incoming as Object, seed as String) as Object
+    merged = []
+    for each list in lists
+        merged.Push(list)
+    end for
+    n = 0
+    for each raw in incoming
+        if Type(raw) = "roAssociativeArray"
+            entry = invalid
+            if raw.type = "m3u" and syncText(raw.url)
+                entry = {type: "m3u", url: raw.url}
+            else if raw.type = "xtream" and syncText(raw.server) and syncText(raw.username) and syncText(raw.password)
+                entry = {type: "xtream", server: raw.server, username: raw.username, password: raw.password}
+            end if
+            if entry <> invalid
+                n = n + 1
+                entry.id = "l" + seed + n.ToStr()
+                position = -1
+                for i = 0 to merged.Count() - 1
+                    old = merged[i]
+                    if old.type = entry.type
+                        if (entry.type = "m3u" and old.url = entry.url) or (entry.type = "xtream" and old.server = entry.server and old.username = entry.username) then position = i
+                    end if
+                end for
+                if position >= 0
+                    entry.id = merged[position].id
+                    entry.name = merged[position].name
+                end if
+                if syncText(raw.name) and raw.name.Trim() <> "" then entry.name = raw.name.Trim()
+                if entry.name = invalid
+                    entry.name = "Lista M3U " + (merged.Count() + 1).ToStr()
+                    if entry.type = "xtream" then entry.name = "Xtream Codes " + (merged.Count() + 1).ToStr()
+                end if
+                if position >= 0 then merged[position] = entry else merged.Push(entry)
+            end if
+        end if
+    end for
+    return merged
+end function
+
+function syncText(value as Dynamic) as Boolean
+    kind = Type(value)
+    return kind = "roString" or kind = "String"
+end function
+
+sub syncListsReceived(event as Object)
+    incoming = event.getData()
+    stopSync()
+    m.syncSession = invalid
+    if Type(incoming) <> "roArray" or incoming.Count() = 0 then return
+    saveSourceLists(mergeSyncLists(sourceLists(), incoming, CreateObject("roDateTime").AsSeconds().ToStr()))
+    hideSyncPanel()
+    if m.settingsGroup.visible
+        renderSettings()
+        m.top.findNode("settingsNote").text = "Listas recebidas do celular. Importando…"
+    else
+        m.welcome.visible = false
+        m.title.visible = true
+        m.title.text = "Listas recebidas do celular. Importando…"
+    end if
+    load({view: "import"}, false)
+    if m.top.dialog = invalid and m.remotePhone <> true
+        dialog = CreateObject("roSGNode", "Dialog")
+        dialog.title = "Controlar pelo celular?"
+        dialog.message = "Use o celular como controle remoto da TV, com teclado para buscas."
+        dialog.buttons = ["Sim", "Agora não"]
+        dialog.ObserveField("buttonSelected", "remoteOfferSelected")
+        m.top.dialog = dialog
+    end if
+end sub
+
+sub remoteOfferSelected()
+    selected = m.top.dialog.buttonSelected
+    closeDialog()
+    if selected = 0 then showRemotePanel()
+end sub
+
+sub showSyncPanel()
+    if m.syncPanel = invalid
+        m.syncPanel = m.top.CreateChild("Group")
+        m.syncPanel.focusable = true
+        shade = m.syncPanel.CreateChild("Rectangle")
+        shade.width = 1280
+        shade.height = 720
+        shade.color = "0x05070CEE"
+        title = m.syncPanel.CreateChild("Label")
+        title.translation = [380, 70]
+        title.width = 600
+        title.color = "0xF4F7FFFF"
+        title.text = "Receber listas do celular"
+        note = m.syncPanel.CreateChild("Label")
+        note.translation = [380, 620]
+        note.width = 600
+        note.wrap = true
+        note.maxLines = 2
+        note.color = "0xBCCBE9FF"
+        note.text = "O código vale 10 minutos e só pode ser usado uma vez. Voltar para fechar."
+        syncWidget(m.syncPanel, [490, 120], 300)
+    end if
+    m.syncPanel.visible = true
+    m.syncPanel.SetFocus(true)
+    startSync(m.syncPanel.findNode("syncWidget"))
+end sub
+
+sub hideSyncPanel()
+    if m.syncPanel = invalid or not m.syncPanel.visible then return
+    m.syncPanel.visible = false
+    stopSync()
+    if m.settingsGroup.visible then m.settingsOptions.SetFocus(true)
+end sub
+
+sub startRemote()
+    if m.remoteTask <> invalid then return
+    task = CreateObject("roSGNode", "RemoteTask")
+    task.lanIp = remoteLanIp()
+    task.ObserveField("session", "remoteSessionChanged")
+    task.ObserveField("events", "remoteEventsReceived")
+    task.ObserveField("phone", "remotePhoneChanged")
+    task.ObserveField("request", "remoteRequestChanged")
+    task.ObserveField("ended", "remoteEnded")
+    task.ObserveField("error", "remoteErrorChanged")
+    task.cancel = false
+    task.control = "RUN"
+    m.remoteTask = task
+end sub
+
+sub stopRemote()
+    if m.remoteTask <> invalid
+        for each field in ["session", "events", "phone", "request", "ended", "error"]
+            m.remoteTask.unobserveField(field)
+        end for
+        m.remoteTask.cancel = true
+        m.remoteTask = invalid
+    end if
+    m.remotePhone = false
+    m.remoteCode = invalid
+    if m.remoteNotice <> invalid then m.remoteNotice.visible = false
+    if m.remoteAsk = true then askClose("remoteAsk")
+end sub
+
+' O celular só controla a TV depois de o usuário permitir aqui.
+sub remoteRequestChanged(event as Object)
+    if event.getData() <> true then return
+    if m.top.dialog <> invalid then closeDialog()
+    dialog = CreateObject("roSGNode", "Dialog")
+    dialog.title = "Permitir que um celular controle esta TV?"
+    dialog.message = "Um celular digitou o código desta TV. Só permita se foi você."
+    dialog.buttons = ["Permitir", "Recusar"]
+    dialog.ObserveField("buttonSelected", "remoteRequestChosen")
+    dialog.ObserveField("wasClosed", "remoteRequestClosed")
+    m.remoteAsk = true
+    m.top.dialog = dialog
+end sub
+
+sub remoteRequestChosen()
+    remoteAnswer(m.top.dialog <> invalid and m.top.dialog.buttonSelected = 0)
+end sub
+
+sub remoteRequestClosed()
+    remoteAnswer(false)
+end sub
+
+sub remoteAnswer(allow as Boolean)
+    if m.remoteAsk <> true then return
+    if m.remoteTask <> invalid
+        if allow then m.remoteTask.decision = "allow" else m.remoteTask.decision = "deny"
+    end if
+    askClose("remoteAsk")
+    if not allow then renderRemotePanel()
+end sub
+
+sub remoteDisconnect()
+    if m.remoteTask <> invalid then m.remoteTask.disconnect = true
+    stopRemote()
+end sub
+
+function remoteLanIp() as String
+    addrs = CreateObject("roDeviceInfo").GetIPAddrs()
+    if Type(addrs) <> "roAssociativeArray" then return ""
+    for each name in addrs
+        if syncText(addrs[name]) and addrs[name] <> "" then return addrs[name]
+    end for
+    return ""
+end function
+
+sub remoteSessionChanged(event as Object)
+    s = event.getData()
+    if Type(s) <> "roAssociativeArray" or s.code = invalid then return
+    m.remoteCode = s.code
+    renderRemotePanel()
+end sub
+
+sub remoteErrorChanged(event as Object)
+    if event.getData() <> "" and shown(m.remotePanel) then m.remotePanel.findNode("remoteCode").text = event.getData()
+end sub
+
+sub remotePhoneChanged(event as Object)
+    m.remotePhone = (event.getData() = true)
+    if m.remoteNotice = invalid
+        m.remoteNotice = m.top.CreateChild("Label")
+        m.remoteNotice.translation = [900, 676]
+        m.remoteNotice.width = 340
+        m.remoteNotice.horizAlign = "right"
+        m.remoteNotice.color = "0xBCCBE9FF"
+        m.remoteNotice.text = "Celular conectado · Controle no menu desconecta"
+    end if
+    m.remoteNotice.visible = m.remotePhone
+    if m.remotePhone
+        hideRemotePanel()
+        remoteSendFocus()
+    else
+        renderRemotePanel()
+    end if
+end sub
+
+sub remoteEnded(event as Object)
+    if event.getData() <> "" then stopRemote()
+end sub
+
+sub remoteEventsReceived(event as Object)
+    list = event.getData()
+    if Type(list) <> "roArray" then return
+    for each ev in list
+        if Type(ev) = "roAssociativeArray" then remoteApply(ev)
+    end for
+    remoteSendFocus()
+end sub
+
+function remoteRokuKey(k as Dynamic) as String
+    names = {up: "up", down: "down", left: "left", right: "right", ok: "OK", enter: "OK", back: "back", home: "home", play: "play", rev: "rewind", fwd: "fastforward", replay: "replay", info: "options", backspace: "backspace", search: "search"}
+    if not syncText(k) then return ""
+    if names.DoesExist(k) then return names[k]
+    return ""
+end function
+
+sub remoteApply(ev as Object)
+    if ev.t = "text"
+        if syncText(ev.v) then remoteText(ev.v)
+        return
+    end if
+    key = remoteRokuKey(ev.k)
+    if key = "" then return
+    if shown(m.remotePanel) or shown(m.syncPanel)
+        onKeyEvent(key, true)
+        return
+    end if
+    if m.top.dialog <> invalid
+        remoteDialogKey(key)
+        return
+    end if
+    if key = "home"
+        if m.video.visible then onKeyEvent("back", true)
+        m.menu.jumpToItem = 0
+        setActiveMenu(0)
+        m.history = []
+        showHome()
+        return
+    end if
+    if key = "search"
+        setActiveMenu(1)
+        m.searchScopeItems = invalid
+        showSearch()
+        return
+    end if
+    if key = "backspace"
+        value = remoteFieldValue()
+        if value <> invalid and Len(value) > 0 then remoteText(Left(value, Len(value) - 1))
+        return
+    end if
+    if not remoteNativeKey(remoteFocused(), key) then onKeyEvent(key, true)
+end sub
+
+sub remoteDialogKey(key as String)
+    dialog = m.top.dialog
+    count = 0
+    if Type(dialog.buttons) = "roArray" then count = dialog.buttons.Count()
+    focused = dialog.buttonFocused
+    if focused = invalid then focused = 0
+    if key = "back"
+        closeDialog()
+    else if (key = "up" or key = "left") and focused > 0
+        dialog.buttonFocused = focused - 1
+    else if (key = "down" or key = "right") and focused < count - 1
+        dialog.buttonFocused = focused + 1
+    else if key = "OK" and count > 0
+        dialog.buttonSelected = focused
+    end if
+end sub
+
+function remoteFocused() as Object
+    node = m.top
+    for i = 0 to 40
+        child = node.focusedChild
+        if child = invalid then exit for
+        if child.isSameNode(node) then exit for
+        node = child
+    end for
+    return node
+end function
+
+' Move o foco como a tecla física faria nas listas nativas; falso se cabe ao onKeyEvent.
+function remoteNativeKey(node as Object, key as String) as Boolean
+    if node = invalid then return false
+    kind = node.subtype()
+    if kind = "LabelList" or kind = "MarkupList" or kind = "CheckList" or kind = "RadioButtonList" or kind = "MarkupGrid"
+        if node.content = invalid then return false
+        total = node.content.GetChildCount()
+        index = node.itemFocused
+        cols = 1
+        if kind = "MarkupGrid" and node.numColumns <> invalid and node.numColumns > 0 then cols = node.numColumns
+        target = -1
+        if key = "OK"
+            if total = 0 then return false
+            node.itemSelected = index
+            return true
+        else if key = "up"
+            target = index - cols
+        else if key = "down"
+            target = index + cols
+            if cols > 1 and target >= total and Int(index / cols) < Int((total - 1) / cols) then target = total - 1
+        else if key = "left" and cols > 1 and index mod cols <> 0
+            target = index - 1
+        else if key = "right" and cols > 1 and index mod cols <> cols - 1
+            target = index + 1
+        end if
+        if target < 0 or target >= total then return false
+        node.jumpToItem = target
+        return true
+    end if
+    if kind = "RowList"
+        if node.content = invalid then return false
+        point = node.rowItemFocused
+        if Type(point) <> "roArray" or point.Count() < 2 then return false
+        row = point[0]
+        col = point[1]
+        rows = node.content.GetChildCount()
+        if key = "OK"
+            node.rowItemSelected = [row, col]
+            return true
+        end if
+        if key = "up" then row = row - 1
+        if key = "down" then row = row + 1
+        if key = "left" then col = col - 1
+        if key = "right" then col = col + 1
+        if row < 0 or row >= rows or col < 0 then return false
+        items = node.content.GetChild(row).GetChildCount()
+        if items = 0 then return false
+        if key = "right" and col >= items then return false
+        if col >= items then col = items - 1
+        node.jumpToRowItem = [row, col]
+        return true
+    end if
+    if kind = "Button" and key = "OK"
+        node.buttonSelected = true
+        return true
+    end if
+    if kind = "ButtonGroup"
+        total = node.GetChildCount()
+        index = node.buttonFocused
+        if key = "OK"
+            node.buttonSelected = index
+            return true
+        end if
+        if key = "up" and index > 0
+            node.focusButton = index - 1
+            return true
+        end if
+        if key = "down" and index < total - 1
+            node.focusButton = index + 1
+            return true
+        end if
+    end if
+    return false
+end function
+
+function remoteFieldValue() as Dynamic
+    dialog = m.top.dialog
+    if dialog <> invalid
+        if dialog.subtype() = "KeyboardDialog" then return dialog.text
+        return invalid
+    end if
+    if m.searchKeyboard.visible then return m.searchKeyboard.text
+    return invalid
+end function
+
+sub remoteText(value as String)
+    dialog = m.top.dialog
+    if dialog <> invalid
+        if dialog.subtype() = "KeyboardDialog" then dialog.text = value
+        return
+    end if
+    if m.searchKeyboard.visible then m.searchKeyboard.text = value
+end sub
+
+sub remoteSendFocus()
+    if m.remoteTask = invalid or m.remotePhone <> true then return
+    state = {t: "focus", text: false, value: "", label: "", secure: false}
+    dialog = m.top.dialog
+    if dialog <> invalid
+        if dialog.subtype() = "KeyboardDialog"
+            state.text = true
+            state.label = dialog.title
+            state.secure = (Instr(1, LCase(dialog.title), "senha") > 0)
+            if not state.secure then state.value = dialog.text
+        end if
+    else if m.searchKeyboard.visible
+        state.text = true
+        state.label = "Busca"
+        state.value = m.searchKeyboard.text
+    end if
+    m.remoteTask.state = FormatJson(state)
+end sub
+
+sub showRemotePanel()
+    if m.remotePanel = invalid
+        m.remotePanel = m.top.CreateChild("Group")
+        m.remotePanel.focusable = true
+        shade = m.remotePanel.CreateChild("Rectangle")
+        shade.width = 1280
+        shade.height = 720
+        shade.color = "0x05070CEE"
+        title = m.remotePanel.CreateChild("Label")
+        title.translation = [340, 150]
+        title.width = 600
+        title.horizAlign = "center"
+        title.color = "0xF4F7FFFF"
+        title.text = "Controlar pelo celular"
+        code = m.remotePanel.CreateChild("Label")
+        code.id = "remoteCode"
+        code.translation = [340, 260]
+        code.width = 600
+        code.horizAlign = "center"
+        code.color = "0xF4F7FFFF"
+        code.font = "font:LargeBoldSystemFont"
+        note = m.remotePanel.CreateChild("Label")
+        note.id = "remoteNote"
+        note.translation = [340, 380]
+        note.width = 600
+        note.wrap = true
+        note.maxLines = 4
+        note.horizAlign = "center"
+        note.color = "0xBCCBE9FF"
+    end if
+    m.remoteReturn = remoteFocused()
+    m.remotePanel.visible = true
+    m.remotePanel.SetFocus(true)
+    startRemote()
+    renderRemotePanel()
+end sub
+
+sub renderRemotePanel()
+    if not shown(m.remotePanel) then return
+    code = m.remotePanel.findNode("remoteCode")
+    note = m.remotePanel.findNode("remoteNote")
+    if m.remotePhone = true
+        code.text = "Celular conectado"
+        note.text = "OK desconecta o celular. Voltar fecha."
+    else if m.remoteCode <> invalid
+        code.text = Left(m.remoteCode, 3) + " " + Mid(m.remoteCode, 4)
+        note.text = "No celular, abra Mais > Controle e digite este código. Ele vale 10 minutos. Voltar fecha."
+    else
+        code.text = "Gerando código…"
+        note.text = ""
+    end if
+end sub
+
+sub hideRemotePanel()
+    if not shown(m.remotePanel) then return
+    m.remotePanel.visible = false
+    if m.remotePhone <> true then stopRemote()
+    back = m.remoteReturn
+    m.remoteReturn = invalid
+    if back <> invalid and not back.isSameNode(m.top) and not back.isSameNode(m.remotePanel)
+        back.SetFocus(true)
+    else
+        focusLibrary()
+    end if
 end sub
 function profileKey(key as String) as String
     if m.kidsProfile then return key + "Kids"
@@ -2086,6 +3234,7 @@ sub setKidsProfile(enabled as Boolean)
     if m.favorites = invalid then m.favorites = []
     m.progress = ParseJson(m.registry.Read(profileKey("progress")))
     if m.progress = invalid then m.progress = {}
+    loadContinueState()
     m.items = []
     m.baseItems = []
     m.history = []

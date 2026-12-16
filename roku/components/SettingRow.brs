@@ -43,10 +43,10 @@ sub paint()
         if item.active = true then active = true
     end if
     focused = m.top.focusPercent > 0.5 and m.top.listHasFocus
-    fill = t.bg
-    if active then fill = t.surface2
-    if focused then fill = t.accent
-    m.top.findNode("fill").color = fill
+    fillUri = "pkg:/images/menu-idle-8.9.png"
+    if active then fillUri = "pkg:/images/btn-secondary-8.9.png"
+    if focused then fillUri = "pkg:/images/btn-primary-8.9.png"
+    m.top.findNode("fill").uri = fillUri
     m.top.findNode("ring").visible = focused
     m.top.findNode("divider").visible = not focused
     m.top.findNode("value").color = t.text2

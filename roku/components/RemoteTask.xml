@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="RemoteTask" extends="Task">
+ <interface><field id="base" type="string" /><field id="lanIp" type="string" /><field id="session" type="assocarray" /><field id="events" type="array" alwaysNotify="true" /><field id="phone" type="boolean" value="false" /><field id="request" type="boolean" alwaysNotify="true" /><field id="decision" type="string" /><field id="state" type="string" /><field id="error" type="string" /><field id="ended" type="string" /><field id="disconnect" type="boolean" value="false" /><field id="cancel" type="boolean" value="false" /></interface>
+ <script type="text/brightscript" uri="RemoteTask.brs" />
+</component>

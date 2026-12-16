@@ -8,8 +8,9 @@
  <script type="text/brightscript" uri="Theme151.brs"/>
  <script type="text/brightscript" uri="MenuItem.brs"/>
  <children>
-  <Rectangle id="ring" translation="[-3,-3]" width="180" height="52" color="0xFFFFFFFF" visible="false"/>
-  <Rectangle id="background" width="174" height="46" color="0x09162FFF"/>
-  <Label id="label" translation="[14,0]" width="152" height="46" vertAlign="center" color="0xBCCBE9FF"><Font role="font" uri="font:BoldSystemFontFile" size="18"/></Label>
+  <Poster id="ring" translation="[-3,-3]" width="194" height="48" uri="pkg:/images/focus-ring-8.9.png" visible="false"/>
+  <Poster id="background" width="188" height="42" uri="pkg:/images/menu-idle-8.9.png"/>
+  <Poster id="icon" translation="[12,10]" width="22" height="22" loadDisplayMode="scaleToFit"/>
+  <Label id="label" translation="[42,0]" width="138" height="42" vertAlign="center" color="0xBCCBE9FF"><Font role="font" uri="pkg:/fonts/SourceSans3-Semibold.ttf" size="16"/></Label>
  </children>
 </component>
