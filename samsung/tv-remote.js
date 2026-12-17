@@ -38,9 +38,21 @@ function isTextField(el){
  return t==='text'||t==='search'||t==='url'||t==='email'||t==='password'||t==='tel'||t==='number';
 }
 
+function activeRemoteInput(){
+ if(root.langaSourceKbdRemote&&typeof root.langaSourceKbdRemote.active==='function'&&root.langaSourceKbdRemote.active())return root.langaSourceKbdRemote;
+ if(root.langaTvKbdRemote&&typeof root.langaTvKbdRemote.active==='function'&&root.langaTvKbdRemote.active())return root.langaTvKbdRemote;
+ if(root.langaTVSearchRemote&&typeof root.langaTVSearchRemote.active==='function'&&root.langaTVSearchRemote.active())return root.langaTVSearchRemote;
+ return null;
+}
+
 function injectKey(k){
  var spec=KEY_MAP[k];
  if(!spec)return false;
+ var custom=activeRemoteInput();
+ if(custom){
+  if(k==='backspace'&&typeof custom.backspace==='function'){custom.backspace();return true;}
+  if(k==='enter'&&typeof custom.submit==='function'){custom.submit();return true;}
+ }
  var target=document.activeElement&&document.activeElement!==document.body?document.activeElement:window;
  if(k==='backspace'&&isTextField(document.activeElement)){
   var el=document.activeElement;
@@ -63,9 +75,14 @@ function injectKey(k){
 }
 
 function applyText(v){
+ var val=String(v||'').slice(0,256);
+ var custom=activeRemoteInput();
+ if(custom&&typeof custom.set==='function'){
+  custom.set(val);
+  return true;
+ }
  var el=document.activeElement;
  if(!isTextField(el))return false;
- var val=String(v||'').slice(0,256);
  if(el.value!==val){
   el.value=val;
   el.dispatchEvent(new Event('input',{bubbles:true}));
@@ -74,7 +91,7 @@ function applyText(v){
  return true;
 }
 
-var tvState={session:null,ws:null,pingTimer:null,reconTimer:null,reconCount:0,connected:false,approved:false,badge:null,statusEl:null,codeEl:null,qrEl:null,disconnBtn:null,focusBound:false};
+var tvState={session:null,ws:null,pingTimer:null,reconTimer:null,reconCount:0,connected:false,approved:false,badge:null,statusEl:null,codeEl:null,qrEl:null,disconnBtn:null,focusBound:false,fidSeq:0,lastFocusTarget:null,lastFocusFid:null};
 
 function restoreFocus(el){try{if(el&&typeof el.focus==='function'&&el.isConnected)el.focus();}catch(e){}}
 function trapTab(modal,e){
@@ -133,6 +150,35 @@ function confirmAllowPhone(){
  });
 }
 
+function isPlayerOpen(){
+ if(document.body&&document.body.classList&&document.body.classList.contains('playing'))return true;
+ if(document.querySelector&&document.querySelector('#playerDialog[open]'))return true;
+ return false;
+}
+
+function showRemoteToast(msg){
+ if(!document.body)return;
+ var t=document.getElementById('tv-remote-toast');
+ if(!t){
+  t=document.createElement('div');
+  t.id='tv-remote-toast';
+  t.className='tv-remote-toast';
+  t.setAttribute('role','status');
+  t.setAttribute('aria-live','polite');
+  t.hidden=true;
+  document.body.appendChild(t);
+ }
+ t.textContent=String(msg||'');
+ t.hidden=false;
+ if(tvState.toastTimer)clearTimeout(tvState.toastTimer);
+ tvState.toastTimer=setTimeout(function(){t.hidden=true;tvState.toastTimer=null;},3000);
+}
+
+function syncBadgeVisibility(){
+ if(!tvState.badge)return;
+ tvState.badge.hidden=!tvState.connected||isPlayerOpen();
+}
+
 function ensureBadge(){
  if(tvState.badge)return tvState.badge;
  var b=document.createElement('div');
@@ -143,25 +189,52 @@ function ensureBadge(){
  document.body.appendChild(b);
  b.querySelector('[data-remote-disconnect]').onclick=function(){stopTvSession(true);};
  tvState.badge=b;
+ if(typeof MutationObserver==='function'&&document.body&&!tvState.playingObserver){
+  tvState.playingObserver=new MutationObserver(syncBadgeVisibility);
+  tvState.playingObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
+ }
  return b;
 }
 
 function setTvStatus(msg,connected){
+ var prev=!!tvState.connected;
  tvState.connected=!!connected;
  if(tvState.statusEl)tvState.statusEl.textContent=msg;
- var badge=ensureBadge();
- badge.hidden=!connected;
+ ensureBadge();
+ syncBadgeVisibility();
+ if(isPlayerOpen()&&prev!==tvState.connected){
+  showRemoteToast(tvState.connected?'Celular conectado':'Celular desconectado');
+ }
  if(tvState.disconnBtn)tvState.disconnBtn.hidden=!connected;
 }
 
 function sendFocusState(){
  if(!tvState.ws||tvState.ws.readyState!==1||!tvState.connected)return;
  var el=document.activeElement;
+ var custom=activeRemoteInput();
+ if(custom){
+  var cFid=typeof custom.fid==='function'?String(custom.fid()):null;
+  if(!cFid){
+   if(tvState.lastFocusTarget!==custom){tvState.lastFocusTarget=custom;tvState.lastFocusFid='c-'+(++tvState.fidSeq);}
+   cFid=tvState.lastFocusFid;
+  }else{
+   tvState.lastFocusTarget=custom;
+   tvState.lastFocusFid=cFid;
+  }
+  var cSecure=!!(typeof custom.secure==='function'&&custom.secure());
+  var cLabel=(typeof custom.label==='function'&&custom.label())||'Texto';
+  var cVal=cSecure?'':String((typeof custom.value==='function'&&custom.value())||'').slice(0,256);
+  try{tvState.ws.send(JSON.stringify({t:'focus',text:true,value:cVal,label:cLabel,secure:cSecure,fid:cFid}));}catch(e){}
+  return;
+ }
  if(isTextField(el)){
+  if(tvState.lastFocusTarget!==el){tvState.lastFocusTarget=el;tvState.lastFocusFid='el-'+(++tvState.fidSeq);}
   var secure=String(el.type||'').toLowerCase()==='password';
   var label=el.getAttribute('aria-label')||el.placeholder||'Texto';
-  try{tvState.ws.send(JSON.stringify({t:'focus',text:true,value:secure?'':String(el.value||'').slice(0,256),label:label,secure:secure}));}catch(e){}
+  try{tvState.ws.send(JSON.stringify({t:'focus',text:true,value:secure?'':String(el.value||'').slice(0,256),label:label,secure:secure,fid:tvState.lastFocusFid}));}catch(e){}
  }else{
+  tvState.lastFocusTarget=null;
+  tvState.lastFocusFid=null;
   try{tvState.ws.send(JSON.stringify({t:'focus',text:false}));}catch(e){}
  }
 }
@@ -445,7 +518,7 @@ function openPhoneRemote(initialCode,autoConnect){
  modal.setAttribute('aria-label','Controle da TV');
  var dialog=document.createElement('div');
  dialog.className='tv-sync-dialog';
- dialog.innerHTML='<h2>Controle da TV</h2><div data-pair-view><p>Escaneie o QR code da TV ou digite o código de 6 dígitos.</p><div class="tv-sync-actions"><button type="button" class="button secondary" data-scan-btn>Escanear QR pela câmera</button></div><div class="tv-sync-camera" data-cam-box hidden><video playsinline muted></video></div><input class="tv-sync-input" type="text" inputmode="numeric" maxlength="6" placeholder="000000" data-pair-input/><div class="tv-sync-status" role="status" data-pair-status></div><div class="tv-sync-actions"><button type="button" class="button" data-pair-btn>Conectar</button><button type="button" class="button secondary" data-close-btn>Fechar</button></div></div><div data-pad-view hidden><div class="tv-sync-status" role="status" data-pad-status>Conectado à TV</div><div class="tv-remote-kbd" data-kbd-box hidden><label data-kbd-label>Digitar na TV</label><div class="tv-remote-kbd-row"><input type="text" maxlength="256" placeholder="Digite aqui…" data-kbd-input/><button type="button" class="button" data-kbd-enter>OK</button></div></div><div class="tv-remote-pad"><div class="tv-remote-dpad"><span></span><button type="button" class="tv-remote-btn" data-k="up" aria-label="Cima">▲</button><span></span><button type="button" class="tv-remote-btn" data-k="left" aria-label="Esquerda">◀</button><button type="button" class="tv-remote-btn ok" data-k="ok" aria-label="OK">OK</button><button type="button" class="tv-remote-btn" data-k="right" aria-label="Direita">▶</button><span></span><button type="button" class="tv-remote-btn" data-k="down" aria-label="Baixo">▼</button><span></span></div><div class="tv-remote-row"><button type="button" data-k="back">Voltar</button><button type="button" data-k="home">Início</button><button type="button" data-k="play">Play / Pausa</button></div><div class="tv-remote-row"><button type="button" data-k="rev">« 10s</button><button type="button" data-k="fwd">10s »</button><button type="button" class="secondary" data-disc-btn>Desconectar</button></div></div></div>';
+ dialog.innerHTML='<h2>Controle da TV</h2><div data-pair-view><p>Escaneie o QR code da TV ou digite o código de 6 dígitos.</p><div class="tv-sync-actions"><button type="button" class="button secondary" data-scan-btn>Escanear QR pela câmera</button></div><div class="tv-sync-camera" data-cam-box hidden><video playsinline muted></video></div><input class="tv-sync-input" type="text" inputmode="numeric" maxlength="6" placeholder="000000" data-pair-input/><div class="tv-sync-status" role="status" data-pair-status></div><div class="tv-sync-actions"><button type="button" class="button" data-pair-btn>Conectar</button><button type="button" class="button secondary" data-close-btn>Fechar</button></div></div><div data-pad-view hidden><div class="tv-sync-status" role="status" data-pad-status>Conectado à TV</div><div class="tv-remote-kbd" data-kbd-box hidden><label id="phone-remote-kbd-label" for="phone-remote-kbd-input" data-kbd-label>Digitar na TV</label><div class="tv-remote-kbd-row"><input id="phone-remote-kbd-input" type="text" maxlength="256" placeholder="Toque para digitar" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-labelledby="phone-remote-kbd-label" data-kbd-input/><button type="button" class="button" data-kbd-enter>OK</button></div></div><div class="tv-remote-pad"><div class="tv-remote-dpad"><span></span><button type="button" class="tv-remote-btn" data-k="up" aria-label="Cima">▲</button><span></span><button type="button" class="tv-remote-btn" data-k="left" aria-label="Esquerda">◀</button><button type="button" class="tv-remote-btn ok" data-k="ok" aria-label="OK">OK</button><button type="button" class="tv-remote-btn" data-k="right" aria-label="Direita">▶</button><span></span><button type="button" class="tv-remote-btn" data-k="down" aria-label="Baixo">▼</button><span></span></div><div class="tv-remote-row"><button type="button" data-k="back">Voltar</button><button type="button" data-k="home">Início</button><button type="button" data-k="play">Play / Pausa</button></div><div class="tv-remote-row"><button type="button" data-k="rev">« 10s</button><button type="button" data-k="fwd">10s »</button><button type="button" class="secondary" data-disc-btn>Desconectar</button></div></div></div>';
  modal.appendChild(dialog);
  document.body.appendChild(modal);
 
@@ -467,7 +540,7 @@ function openPhoneRemote(initialCode,autoConnect){
 
  if(initialCode)pairInput.value=String(initialCode).replace(/\D/g,'').slice(0,6);
 
- var session=null,ws=null,pingTimer=null,reconTimer=null,reconCount=0,useEcp=false,closed=false;
+ var session=null,ws=null,pingTimer=null,reconTimer=null,reconCount=0,useEcp=false,closed=false,currentFid=null,lastSentVal=null,lastSentAt=0;
  var scanner=root.LangaSync&&typeof root.LangaSync.createQrScanner==='function'?root.LangaSync.createQrScanner({
   camBox:camBox,video:camVideo,statusEl:pairStatus,
   parse:function(raw){return extractRemoteCode(raw)||null;},
@@ -522,6 +595,8 @@ function openPhoneRemote(initialCode,autoConnect){
 
  function sendText(val){
   var v=String(val||'').slice(0,256);
+  lastSentVal=v;
+  lastSentAt=Date.now();
   if(ws&&ws.readyState===1){
    try{ws.send(JSON.stringify({t:'text',v:v}));return;}catch(e){}
   }
@@ -561,13 +636,37 @@ function openPhoneRemote(initialCode,autoConnect){
     if(msg.error==='not_approved')padStatus.textContent='Aguardando a TV permitir…';
    }else if(msg.t==='focus'){
     if(msg.text){
+     var nextFid=msg.fid!=null?String(msg.fid):null;
+     var wasHidden=kbdBox.hidden;
+     var prevType=kbdInput.type;
+     var prevLabel=kbdLabel.textContent;
+     var nextType=msg.secure?'password':'text';
+     var nextLabel=msg.label||'Digitar na TV';
+     var fieldChanged=nextFid!==null?(wasHidden||nextFid!==currentFid):(wasHidden||!!msg.secure||prevType!==nextType||prevLabel!==nextLabel);
+     var shouldFocus=wasHidden||(nextFid!==null?nextFid!==currentFid:(prevType!==nextType||prevLabel!==nextLabel));
      kbdBox.hidden=false;
-     kbdLabel.textContent=msg.label||'Digitar na TV';
-     kbdInput.type=msg.secure?'password':'text';
-     kbdInput.value=msg.secure?'':String(msg.value||'');
-     kbdInput.focus();
+     kbdLabel.textContent=nextLabel;
+     kbdInput.type=nextType;
+     kbdInput.autocomplete=msg.secure?'new-password':'off';
+     kbdInput.placeholder='Toque para digitar';
+     if(fieldChanged){
+      currentFid=nextFid;
+      lastSentVal=null;
+      lastSentAt=0;
+      kbdInput.value=msg.secure?'':String(msg.value||'');
+      if(shouldFocus){try{kbdInput.focus();}catch(e){}}
+     }else if(!msg.secure){
+      var incoming=String(msg.value||'');
+      if(Date.now()-lastSentAt>=1000&&incoming!==kbdInput.value&&incoming!==lastSentVal){
+       kbdInput.value=incoming;
+       lastSentVal=incoming;
+      }
+     }
     }else{
      kbdBox.hidden=true;
+     currentFid=null;
+     lastSentVal=null;
+     lastSentAt=0;
     }
    }else if(msg.t==='disconnected'){
     if(msg.reason==='denied'){
@@ -681,6 +780,7 @@ root.LangaRemote={
  sameSlash24:sameSlash24,
  verifyRokuEcp:verifyRokuEcp,
  mountTvNavButton:mountTvNavButton,
- extractRemoteCode:extractRemoteCode
+ extractRemoteCode:extractRemoteCode,
+ syncFocus:sendFocusState
 };
 })(typeof window==='undefined'?this:window);

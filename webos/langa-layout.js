@@ -122,11 +122,16 @@
    document.body.appendChild(modal);
 
    var maxLen=Number(input.maxLength)>0?Number(input.maxLength):256;
-   function syncValue(val){
+   var curFid='osk-'+(window.__langaOskFidSeq=(window.__langaOskFidSeq||0)+1);
+   function syncValue(val,fromRemote){
     input.value=String(val||'').slice(0,maxLen);
     try{input.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}
     try{input.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){}
     renderPreview();
+    if(!fromRemote){
+     if(isPass)curFid='osk-'+(++window.__langaOskFidSeq);
+     if(window.LangaRemote&&window.LangaRemote.syncFocus)window.LangaRemote.syncFocus();
+    }
    }
    function renderPreview(){
     var v=String(input.value||'');
@@ -185,11 +190,25 @@
    function close(){
     window.removeEventListener('keydown',onKey,true);
     modal.remove();
+    if(window.langaTvKbdRemote&&window.langaTvKbdRemote._modal===modal)window.langaTvKbdRemote=null;
     if(input&&input.isConnected){if(window.tvRemote&&window.tvRemote.focus)window.tvRemote.focus(input);else input.focus();}
+    if(window.LangaRemote&&window.LangaRemote.syncFocus)window.LangaRemote.syncFocus();
    }
+   window.langaTvKbdRemote={
+    _modal:modal,
+    active:function(){return !!modal.isConnected;},
+    fid:function(){return curFid;},
+    value:function(){return isPass?'':String(input.value||'');},
+    label:function(){return (input.getAttribute&&input.getAttribute('aria-label'))||input.placeholder||(isPass?'Senha':'Texto');},
+    secure:function(){return !!isPass;},
+    set:function(v){syncValue(String(v||'').slice(0,256),true);},
+    backspace:function(){var v=String(input.value||'');syncValue(v.slice(0,-1),true);},
+    submit:function(){close();}
+   };
    window.addEventListener('keydown',onKey,true);
    renderPreview();
    if(keyBtns[0]){if(window.tvRemote&&window.tvRemote.focus)window.tvRemote.focus(keyBtns[0]);else keyBtns[0].focus();}
+   if(window.LangaRemote&&window.LangaRemote.syncFocus)window.LangaRemote.syncFocus();
    return {close:close,modal:modal};
   }
   window.langaOpenTvKeyboard=openTvKeyboard;

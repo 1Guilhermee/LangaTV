@@ -555,12 +555,15 @@ export function remoteEvent(raw) {
   return null;
 }
 
-function tvEvent(raw) {
+export function tvEvent(raw) {
   if (!raw || typeof raw !== 'object') return null;
   if (raw.t === 'focus') {
     const value = typeof raw.value === 'string' ? raw.value.slice(0, REMOTE.textChars) : '';
     const label = typeof raw.label === 'string' ? raw.label.slice(0, 60) : '';
-    return { t: 'focus', text: raw.text === true, value, label, secure: raw.secure === true };
+    const ev = { t: 'focus', text: raw.text === true, value, label, secure: raw.secure === true };
+    const fid = typeof raw.fid === 'string' ? raw.fid.trim() : '';
+    if (/^[A-Za-z0-9_-]{1,40}$/.test(fid)) ev.fid = fid;
+    return ev;
   }
   return null;
 }
