@@ -9,15 +9,73 @@ function remoteBase() as String
     return base
 end function
 
+sub remoteInitPort()
+    m.remotePort = CreateObject("roMessagePort")
+    m.remoteCancel = false
+    m.remoteDisconnect = false
+    m.remoteDecision = ""
+    m.remoteState = ""
+    m.remotePhone = false
+    m.remoteIsNode = (Type(m.top) = "roSGNode")
+    if m.remoteIsNode
+        m.remoteCancel = (m.top.cancel = true)
+        m.remoteDisconnect = (m.top.disconnect = true)
+        if m.top.decision <> invalid then m.remoteDecision = m.top.decision
+        if m.top.state <> invalid then m.remoteState = m.top.state
+        m.remotePhone = (m.top.phone = true)
+        m.top.ObserveField("cancel", m.remotePort)
+        m.top.ObserveField("disconnect", m.remotePort)
+        m.top.ObserveField("decision", m.remotePort)
+        m.top.ObserveField("state", m.remotePort)
+    end if
+end sub
+
+sub remoteHandleEvent(msg as Dynamic)
+    if msg = invalid or Type(msg) <> "roSGNodeEvent" then return
+    field = msg.GetField()
+    if field = "cancel"
+        m.remoteCancel = (msg.GetData() = true)
+    else if field = "disconnect"
+        m.remoteDisconnect = (msg.GetData() = true)
+    else if field = "decision"
+        val = msg.GetData()
+        if val = invalid then val = ""
+        m.remoteDecision = val
+    else if field = "state"
+        val = msg.GetData()
+        if val = invalid then val = ""
+        m.remoteState = val
+    end if
+end sub
+
+sub remoteDrainEvents()
+    if m.remotePort = invalid then return
+    while true
+        msg = m.remotePort.GetMessage()
+        if msg = invalid then exit while
+        remoteHandleEvent(msg)
+    end while
+end sub
+
+function remoteDisconnecting() as Boolean
+    if m.remoteIsNode = true
+        remoteDrainEvents()
+        return m.remoteDisconnect = true
+    end if
+    return m.top.disconnect = true
+end function
+
 sub runRemote()
+    remoteInitPort()
     session = invalid
     since = 0
     fails = 0
     m.sentState = ""
     m.statePending = invalid
     m.decisionPending = invalid
+    m.remoteDecision = ""
     m.top.decision = ""
-    while not remoteCancelled() and m.top.disconnect <> true
+    while not remoteCancelled() and not remoteDisconnecting()
         if session = invalid
             session = remoteOpen()
             since = 0
@@ -31,7 +89,8 @@ sub runRemote()
                 data = reply.data
                 if data.seq <> invalid then since = data.seq
                 if data.ended = true
-                    if m.top.phone = true
+                    if m.remotePhone = true or (not m.remoteIsNode and m.top.phone = true)
+                        m.remotePhone = false
                         m.top.phone = false
                         m.top.ended = remoteReason(data.events)
                         return
@@ -41,11 +100,14 @@ sub runRemote()
                     keys = []
                     for each ev in remoteList(data.events)
                         if ev.t = "request"
+                            m.remoteDecision = ""
                             m.top.decision = ""
                             m.top.request = true
                         else if ev.t = "connected"
+                            m.remotePhone = true
                             m.top.phone = true
                         else if ev.t = "disconnected"
+                            m.remotePhone = false
                             m.top.phone = false
                             if ev.reason = "phone_ended"
                                 remoteRequest("DELETE", remoteBase() + "/api/remote/session?id=" + session.id, session.token, "")
@@ -59,7 +121,8 @@ sub runRemote()
                     if keys.Count() > 0 then m.top.events = keys
                 end if
             else if reply.code = 404
-                if m.top.phone = true
+                if m.remotePhone = true or (not m.remoteIsNode and m.top.phone = true)
+                    m.remotePhone = false
                     m.top.phone = false
                     m.top.ended = "expired"
                     return
@@ -76,7 +139,8 @@ sub runRemote()
         end if
     end while
     if session <> invalid then remoteRequest("DELETE", remoteBase() + "/api/remote/session?id=" + session.id, session.token, "")
-    if m.top.disconnect = true
+    if remoteDisconnecting()
+        m.remotePhone = false
         m.top.phone = false
         m.top.ended = "tv_ended"
     end if
@@ -95,10 +159,9 @@ function remoteReason(events as Dynamic) as String
 end function
 
 function remoteOpen() as Object
-    body = {}
-    lan = m.top.lanIp
-    if lan <> invalid and lan <> "" then body.lanIp = lan
-    reply = remoteRequest("POST", remoteBase() + "/api/remote/session", "", FormatJson(body))
+    payload = {}
+    if m.top.lanIp <> invalid and m.top.lanIp <> "" then payload.lanIp = m.top.lanIp
+    reply = remoteRequest("POST", remoteBase() + "/api/remote/session", "", FormatJson(payload))
     data = reply.data
     if reply.code <> 201 or Type(data) <> "roAssociativeArray" or data.id = invalid or data.token = invalid
         m.top.error = "Não foi possível gerar o código. Verifique a internet."
@@ -112,16 +175,24 @@ function remoteOpen() as Object
 end function
 
 function remoteCancelled() as Boolean
+    if m.remoteIsNode = true
+        remoteDrainEvents()
+        return m.remoteCancel = true
+    end if
     return m.top.cancel = true
 end function
 
 function remoteSleep(ms as Integer) as Boolean
-    port = CreateObject("roMessagePort")
+    if m.remotePort = invalid then m.remotePort = CreateObject("roMessagePort")
     clock = CreateObject("roTimespan")
     clock.Mark()
     while clock.TotalMilliseconds() < ms
-        if remoteCancelled() or m.top.disconnect = true then return false
-        Wait(100, port)
+        if remoteCancelled() or remoteDisconnecting() then return false
+        left = ms - clock.TotalMilliseconds()
+        if left <= 0 then exit while
+        if not m.remoteIsNode and left > 100 then left = 100
+        msg = Wait(left, m.remotePort)
+        remoteHandleEvent(msg)
     end while
     return not remoteCancelled()
 end function
@@ -133,8 +204,13 @@ sub remoteFlushDecision(id as String, token as String)
         if msg = invalid and m.decisionPending.clock.TotalMilliseconds() < 5000 then return
         m.decisionPending = invalid
     end if
-    choice = m.top.decision
+    if m.remoteIsNode = true
+        choice = m.remoteDecision
+    else
+        choice = m.top.decision
+    end if
     if choice <> "allow" and choice <> "deny" then return
+    m.remoteDecision = ""
     m.top.decision = ""
     flag = "0"
     if choice = "allow" then flag = "1"
@@ -154,7 +230,11 @@ sub remoteFlushState(id as String, token as String)
         if msg = invalid and m.statePending.clock.TotalMilliseconds() < 5000 then return
         m.statePending = invalid
     end if
-    state = m.top.state
+    if m.remoteIsNode = true
+        state = m.remoteState
+    else
+        state = m.top.state
+    end if
     if state = invalid or state = "" or state = m.sentState then return
     m.sentState = state
     transfer = remoteTransfer(remoteBase() + "/api/remote/state?id=" + id, token)
@@ -180,9 +260,9 @@ function remoteTransfer(url as String, token as String) as Object
 end function
 
 function remoteRequest(method as String, url as String, token as String, body as String) as Object
+    if m.remotePort = invalid then m.remotePort = CreateObject("roMessagePort")
     transfer = remoteTransfer(url, token)
-    port = CreateObject("roMessagePort")
-    transfer.SetMessagePort(port)
+    transfer.SetMessagePort(m.remotePort)
     if method = "GET"
         started = transfer.AsyncGetToString()
     else
@@ -202,13 +282,27 @@ function remoteRequest(method as String, url as String, token as String, body as
         if cut > 0 then id = Left(id, cut - 1)
     end if
     while clock.TotalMilliseconds() < limit
-        if method <> "DELETE" and (remoteCancelled() or m.top.disconnect = true) then exit while
+        if method <> "DELETE" and (remoteCancelled() or remoteDisconnecting()) then exit while
         if id <> ""
             remoteFlushDecision(id, token)
             remoteFlushState(id, token)
         end if
-        msg = Wait(100, port)
-        if msg <> invalid and Type(msg) = "roUrlEvent" then return {code: msg.GetResponseCode(), data: ParseJson(msg.GetString())}
+        left = limit - clock.TotalMilliseconds()
+        if left <= 0 then exit while
+        if not m.remoteIsNode and left > 100 then left = 100
+        hasPending = (m.statePending <> invalid or m.decisionPending <> invalid)
+        if m.remoteIsNode = true and id <> ""
+            if (m.remoteState <> "" and m.remoteState <> m.sentState) or m.remoteDecision <> "" then hasPending = true
+        end if
+        if hasPending and left > 200 then left = 200
+        msg = Wait(left, m.remotePort)
+        if msg <> invalid
+            if Type(msg) = "roUrlEvent"
+                if msg.GetSourceIdentity() = transfer.GetIdentity() then return {code: msg.GetResponseCode(), data: ParseJson(msg.GetString())}
+            else
+                remoteHandleEvent(msg)
+            end if
+        end if
     end while
     transfer.AsyncCancel()
     return {code: 0, data: invalid}

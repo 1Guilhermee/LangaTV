@@ -6,8 +6,8 @@ function parentalAdult(item as Object) as Boolean
     end for
     if item.DoesExist("adult") and (item.adult = true or item.adult = 1 or item.adult = "1") then return true
     if item.DoesExist("ageRating") and Val(item.ageRating.ToStr()) >= 18 then return true
-    re = CreateObject("roRegex", "adult|xxx|porn|erot|hentai|18\\+|tv-ma|r18", "i")
-    return re.IsMatch(text)
+    if m.adultRegex = invalid then m.adultRegex = CreateObject("roRegex", "adult|xxx|porn|erot|hentai|18\\+|tv-ma|r18", "i")
+    return m.adultRegex.IsMatch(text)
 end function
 function parentalKids(item as Object) as Boolean
     if parentalAdult(item) then return false
@@ -16,8 +16,8 @@ function parentalKids(item as Object) as Boolean
         if item.DoesExist(key) and item[key] <> invalid then text = text + " " + LCase(item[key].ToStr())
     end for
     if item.DoesExist("kids") and item.kids = true then return true
-    re = CreateObject("roRegex", "infantil|infantis|kids|crianc|desenho|pre-escolar|disney junior|nick jr|baby", "i")
-    return re.IsMatch(text)
+    if m.kidsRegex = invalid then m.kidsRegex = CreateObject("roRegex", "infantil|infantis|kids|crianc|desenho|pre-escolar|disney junior|nick jr|baby", "i")
+    return m.kidsRegex.IsMatch(text)
 end function
 function parentalAllowed(item as Object, kids as Boolean, unlocked as Boolean) as Boolean
     if item.DoesExist("type") and item.type = "letter" then return true

@@ -34,6 +34,8 @@ sub init()
     m.searchFilter = 0
     m.searchGroups = []
     m.searchScopeItems = invalid
+    m.searchScopeRequest = invalid
+    m.pageLoading = false
     m.homeRows.ObserveField("rowItemSelected", "homeSelected")
     m.searchRows.ObserveField("rowItemSelected", "searchItemSelected")
     m.searchKeyboard.ObserveField("text", "keyboardChanged")
@@ -65,6 +67,9 @@ sub init()
     m.items = []
     m.history = []
     m.page = 0
+    m.paged = false
+    m.totalItems = 0
+    m.pageGroups = []
     m.kind = "live"
     m.currentRequest = {view: "live"}
     m.loadSerial = 0
@@ -187,6 +192,7 @@ sub menuSelected()
     if n = 1
         setActiveMenu(n)
         m.searchScopeItems = invalid
+        m.searchScopeRequest = invalid
         showSearch()
         return
     end if
@@ -209,7 +215,7 @@ sub menuSelected()
     showLibraryView()
     if n = 2
         m.title.text = "Ao vivo"
-        load({view: "live"}, false)
+        load({view: "live", fresh: true}, false)
     else if n = 3 or n = 4
         m.kind = "movie"
         m.title.text = "Filmes · escolha a letra"
@@ -217,7 +223,7 @@ sub menuSelected()
             m.kind = "series"
             m.title.text = "Séries · escolha a letra"
         end if
-        load({view: "letters", kind: m.kind}, false)
+        load({view: "letters", kind: m.kind, fresh: true}, false)
     else if n = 5 or n = 6
         category = "anime"
         m.title.text = "Animes"
@@ -225,16 +231,16 @@ sub menuSelected()
             category = "dorama"
             m.title.text = "Doramas"
         end if
-        load({view: "category", kind: category}, false)
+        load({view: "category", kind: category, fresh: true}, false)
     else if n = 7
         m.title.text = "Rádios"
-        load({view: "radio"}, false)
+        load({view: "radio", fresh: true}, false)
     else if n = 8
         m.title.text = "Favoritos"
         m.currentRequest = {view: "favorites"}
+        resetPagedState()
         m.items = m.favorites
         m.baseItems = m.items
-        m.page = 0
         showPage()
         if m.items.Count() = 0 then m.status.text = "Nenhum favorito ainda. Use * ou a estrela do player para favoritar."
         focusLibrary()
@@ -245,7 +251,13 @@ sub load(request as Object, remember as Boolean)
     if request.view <> "search" and request.view <> "resolve" and request.view <> "episodes" and request.view <> "import"
         showLibraryView()
     end if
-    if remember then m.history.Push({items: m.items, request: m.currentRequest, page: m.page, title: m.title.text})
+    if remember
+        if m.paged = true
+            m.history.Push({request: m.currentRequest, page: m.page, title: m.title.text, paged: true})
+        else
+            m.history.Push({items: m.items, request: m.currentRequest, page: m.page, title: m.title.text, paged: false})
+        end if
+    end if
     plan = taskPlan(m.task, request)
     if plan = "skip" then return
     m.loadSerial = m.loadSerial + 1
@@ -276,12 +288,26 @@ function taskPlan(task as Dynamic, request as Object) as String
     if task = invalid then return "create"
     if task.state <> "run" then return "reuse"
     running = task.request
-    if request.view = "import" and running <> invalid and running.view = "import" and request.config = invalid and request.only = invalid then return "skip"
+    if request.view = "import" and running <> invalid and running.view = "import" and request.config = invalid and request.only = invalid and request.force <> true then return "skip"
     return "replace"
 end function
 
+sub resetPagedState()
+    m.paged = false
+    m.totalItems = 0
+    m.pageGroups = []
+    m.page = 0
+    m.pageLoading = false
+end sub
+
 function hasSources() as Boolean
-    if m.registry.Read("sourceUrls") <> "" then return true
+    rawUrls = m.registry.Read("sourceUrls")
+    if rawUrls <> ""
+        urls = ParseJson(rawUrls)
+        if Type(urls) = "roAssociativeArray"
+            if (syncText(urls.channels) and urls.channels.Trim() <> "") or (syncText(urls.movies) and urls.movies.Trim() <> "") then return true
+        end if
+    end if
     lists = ParseJson(m.registry.Read("sourceLists"))
     return Type(lists) = "roArray" and lists.Count() > 0
 end function
@@ -290,6 +316,7 @@ sub loaded(event as Object)
     result = event.GetData()
     if result = invalid then return
     if result.requestId <> m.loadSerial then return
+    m.pageLoading = false
     if result.view = "import"
         m.lastImportAt = CreateObject("roDateTime").AsSeconds()
         if result.error <> ""
@@ -332,12 +359,24 @@ sub loaded(event as Object)
     if result.error <> ""
         m.status.text = result.error
     else
-        m.items = result.items
-        if result.view <> "filter" then m.baseItems = m.items
-        if result.DoesExist("allItems") then m.baseItems = result.allItems
-        m.page = 0
-        if result.DoesExist("refreshPage") and result.refreshPage <> invalid then m.page = result.refreshPage
-        if m.page * 20 >= m.items.Count() then m.page = 0
+        if result.DoesExist("paged") and result.paged = true
+            m.paged = true
+            m.items = result.items
+            m.baseItems = []
+            m.totalItems = result.total
+            m.page = result.page
+            if result.DoesExist("groups") and Type(result.groups) = "roArray" then m.pageGroups = result.groups
+        else
+            m.paged = false
+            m.items = result.items
+            m.totalItems = m.items.Count()
+            m.pageGroups = []
+            if result.view <> "filter" then m.baseItems = m.items
+            if result.DoesExist("allItems") then m.baseItems = result.allItems
+            m.page = 0
+            if result.DoesExist("refreshPage") and result.refreshPage <> invalid then m.page = result.refreshPage
+            if m.page * 20 >= m.items.Count() then m.page = 0
+        end if
         showPage()
     end if
     focusLibrary()
@@ -577,19 +616,27 @@ function mediaNode(parent as Object, source as Object) as Object
 end function
 
 sub showPage()
-    filtered = []
-    for each item in m.items
-        if parentalAllowed(item, m.kidsProfile, m.parentalUnlocked) then filtered.Push(item)
-    end for
-    m.items = filtered
     content = CreateObject("roSGNode", "ContentNode")
-    start = m.page * 20
-    finish = start + 19
-    if finish >= m.items.Count() then finish = m.items.Count() - 1
-    if start <= finish
-        for i = start to finish
-            mediaNode(content, m.items[i])
+    if m.paged = true
+        for each item in m.items
+            mediaNode(content, item)
         end for
+        total = m.totalItems
+    else
+        filtered = []
+        for each item in m.items
+            if parentalAllowed(item, m.kidsProfile, m.parentalUnlocked) then filtered.Push(item)
+        end for
+        m.items = filtered
+        start = m.page * 20
+        finish = start + 19
+        if finish >= m.items.Count() then finish = m.items.Count() - 1
+        if start <= finish
+            for i = start to finish
+                mediaNode(content, m.items[i])
+            end for
+        end if
+        total = m.items.Count()
     end if
     m.grid.content = content
     if m.reduceMotion
@@ -598,9 +645,24 @@ sub showPage()
     else
         m.top.findNode("pageTransition").control = "start"
     end if
-    pages = Int((m.items.Count() + 19) / 20)
+    pages = Int((total + 19) / 20)
     if pages = 0 then pages = 1
-    m.status.text = m.items.Count().ToStr() + " itens · Página " + (m.page + 1).ToStr() + "/" + pages.ToStr() + " · * para opções"
+    m.status.text = total.ToStr() + " itens · Página " + (m.page + 1).ToStr() + "/" + pages.ToStr() + " · * para opções"
+end sub
+
+sub loadPage(page as Integer)
+    if m.pageLoading = true then return
+    req = {}
+    if m.currentRequest <> invalid
+        for each key in m.currentRequest
+            req[key] = m.currentRequest[key]
+        end for
+    end if
+    req.Delete("refreshPage")
+    req.Delete("fresh")
+    req.page = page
+    m.pageLoading = true
+    load(req, false)
 end sub
 
 function focusedItem() as Dynamic
@@ -608,7 +670,11 @@ function focusedItem() as Dynamic
         point = m.searchRows.rowItemFocused
         if point.Count() = 2 and point[0] < m.searchItems.Count() and point[1] < m.searchItems[point[0]].Count() then return m.searchItems[point[0]][point[1]]
     end if
-    n = m.page * 20 + m.grid.itemFocused
+    if m.paged = true
+        n = m.grid.itemFocused
+    else
+        n = m.page * 20 + m.grid.itemFocused
+    end if
     if n >= 0 and n < m.items.Count() then return m.items[n]
     return invalid
 end function
@@ -812,12 +878,22 @@ sub optionSelected()
     n = m.top.dialog.buttonSelected
     m.top.dialog.close = true
     m.top.dialog = invalid
-    if n = 0 and (m.page + 1) * 20 < m.items.Count()
-        m.page = m.page + 1
-        showPage()
+    total = m.items.Count()
+    if m.paged = true then total = m.totalItems
+    if n = 0 and (m.page + 1) * 20 < total
+        if m.paged = true
+            loadPage(m.page + 1)
+        else
+            m.page = m.page + 1
+            showPage()
+        end if
     else if n = 1 and m.page > 0
-        m.page = m.page - 1
-        showPage()
+        if m.paged = true
+            loadPage(m.page - 1)
+        else
+            m.page = m.page - 1
+            showPage()
+        end if
     else if n = 2
         toggleFavorite(focusedItem())
         focused = m.grid.itemFocused
@@ -825,8 +901,23 @@ sub optionSelected()
         m.grid.jumpToItem = focused
     else if n = 3
         ' 9.6: busca só dentro da seleção atual
-        m.searchScopeItems = m.baseItems
-        if m.searchScopeItems.Count() = 0 then m.searchScopeItems = m.items
+        if m.paged = true
+            m.searchScopeItems = invalid
+            scopeReq = {}
+            if m.currentRequest <> invalid
+                for each key in m.currentRequest
+                    scopeReq[key] = m.currentRequest[key]
+                end for
+            end if
+            scopeReq.Delete("page")
+            scopeReq.Delete("refreshPage")
+            scopeReq.Delete("fresh")
+            m.searchScopeRequest = scopeReq
+        else
+            m.searchScopeRequest = invalid
+            m.searchScopeItems = m.baseItems
+            if m.searchScopeItems.Count() = 0 then m.searchScopeItems = m.items
+        end if
         m.searchScopeTitle = m.title.text
         showSearch()
         return
@@ -845,7 +936,7 @@ sub showSearch()
     m.searchRows.visible = true
     m.searchFilter = 0
     subtitle = "Encontre algo na sua biblioteca."
-    if m.searchScopeItems <> invalid
+    if m.searchScopeItems <> invalid or m.searchScopeRequest <> invalid
         scope = m.searchScopeTitle
         if scope = invalid then scope = "esta seleção"
         subtitle = "Buscando somente em: " + scope
@@ -904,6 +995,11 @@ sub runSearch()
     if query = ""
         m.loadSerial = m.loadSerial + 1
         showSearchRows([])
+        return
+    end if
+    if m.searchScopeRequest <> invalid
+        m.top.findNode("searchMessage").text = "Buscando…"
+        load({view: "search", query: query, page: m.searchPage, scope: m.searchScopeRequest}, false)
         return
     end if
     if m.searchScopeItems <> invalid
@@ -978,7 +1074,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         return false
     end if
     if shown(m.syncPanel)
-        if key = "back" or key = "OK" then hideSyncPanel()
+        if key = "back" then hideSyncPanel()
         return true
     end if
     if shown(m.remotePanel)
@@ -1150,12 +1246,25 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     if key = "back"
         if m.history.Count() > 0
             previous = m.history.Pop()
-            m.items = previous.items
-            m.currentRequest = previous.request
-            m.page = previous.page
             m.title.text = previous.title
-            showPage()
-            m.grid.SetFocus(true)
+            if previous.paged = true
+                req = {}
+                for each k in previous.request
+                    req[k] = previous.request[k]
+                end for
+                req.Delete("refreshPage")
+                req.Delete("fresh")
+                req.page = previous.page
+                load(req, false)
+            else
+                m.paged = false
+                m.items = previous.items
+                m.totalItems = m.items.Count()
+                m.currentRequest = previous.request
+                m.page = previous.page
+                showPage()
+                m.grid.SetFocus(true)
+            end if
             return true
         else if not m.menu.IsInFocusChain()
             m.menu.SetFocus(true)
@@ -1341,18 +1450,24 @@ sub focusLibrary()
 end sub
 
 sub showCategories()
-    if m.baseItems.Count() = 0 then m.baseItems = m.items
-    known = {}
     groups = []
-    for each item in m.baseItems
-        value = item.group
-        if value = invalid or value = "" then value = "Geral"
-        if not known.DoesExist(value)
+    if m.paged = true and m.pageGroups <> invalid and m.pageGroups.Count() > 0
+        for each value in m.pageGroups
             groups.Push(value)
-            known[value] = true
-        end if
-    end for
-    groups.Sort()
+        end for
+    else
+        if m.baseItems.Count() = 0 then m.baseItems = m.items
+        known = {}
+        for each item in m.baseItems
+            value = item.group
+            if value = invalid or value = "" then value = "Geral"
+            if not known.DoesExist(value)
+                groups.Push(value)
+                known[value] = true
+            end if
+        end for
+        groups.Sort()
+    end if
     m.groups = [""]
     content = CreateObject("roSGNode", "ContentNode")
     content.CreateChild("ContentNode").title = "Todas as categorias"
@@ -1369,7 +1484,19 @@ end sub
 sub categorySelected()
     index = m.top.findNode("categoryList").itemSelected
     m.top.findNode("categoryPanel").visible = false
-    load({view: "filter", items: m.baseItems, query: "", group: m.groups[index]}, false)
+    if m.paged = true
+        req = {}
+        for each key in m.currentRequest
+            req[key] = m.currentRequest[key]
+        end for
+        req.Delete("refreshPage")
+        req.Delete("fresh")
+        req.group = m.groups[index]
+        req.page = 0
+        load(req, false)
+    else
+        load({view: "filter", items: m.baseItems, query: "", group: m.groups[index]}, false)
+    end if
 end sub
 
 sub showHome()
@@ -2627,7 +2754,11 @@ end function
 sub startSync(widget as Object)
     m.syncTarget = widget
     renderSyncSession()
-    if m.syncTask <> invalid then return
+    if m.syncTask <> invalid
+        st = m.syncTask.state
+        if st <> "stop" and st <> "done" then return
+        stopSync()
+    end if
     task = CreateObject("roSGNode", "SyncTask")
     if m.syncSession <> invalid
         left = (m.syncSession.until - CreateObject("roDateTime").AsSeconds()) * 1000
@@ -2722,7 +2853,7 @@ end sub
 sub syncSessionChanged(event as Object)
     s = event.getData()
     if Type(s) <> "roAssociativeArray" or s.id = invalid then return
-    m.syncSession = {id: s.id, code: s.code, token: s.token, qrPng: s.qrPng, until: CreateObject("roDateTime").AsSeconds() + s.ttl}
+    m.syncSession = {id: s.id, code: s.code, token: s.token, qrPng: s.qrPng, qrFile: s.qrFile, until: CreateObject("roDateTime").AsSeconds() + s.ttl}
     renderSyncSession()
 end sub
 
@@ -2736,7 +2867,12 @@ sub renderSyncSession()
         return
     end if
     m.syncTarget.findNode("syncCode").text = Left(s.code, 3) + " " + Mid(s.code, 4)
-    m.syncTarget.findNode("syncQr").uri = s.qrPng
+    qrUri = s.qrPng
+    if s.qrFile <> invalid and s.qrFile <> ""
+        fs = CreateObject("roFileSystem")
+        if fs <> invalid and fs.Exists(s.qrFile) then qrUri = s.qrFile
+    end if
+    m.syncTarget.findNode("syncQr").uri = qrUri
 end sub
 
 sub syncErrorChanged(event as Object)
@@ -2803,7 +2939,7 @@ sub syncListsReceived(event as Object)
         m.title.visible = true
         m.title.text = "Listas recebidas do celular. Importando…"
     end if
-    load({view: "import"}, false)
+    load({view: "import", force: true}, false)
     if m.top.dialog = invalid and m.remotePhone <> true
         dialog = CreateObject("roSGNode", "Dialog")
         dialog.title = "Controlar pelo celular?"
@@ -3238,6 +3374,7 @@ sub setKidsProfile(enabled as Boolean)
     m.items = []
     m.baseItems = []
     m.history = []
+    resetPagedState()
     updateProfileLabel()
     showHome()
 end sub
@@ -3282,6 +3419,7 @@ sub parentalAction(selected as Integer)
             m.items = []
             m.baseItems = []
             m.history = []
+            resetPagedState()
             if m.settingsGroup.visible then renderSettings() else showHome()
         else if configured
             askParentalPassword("unlock")
@@ -3368,6 +3506,7 @@ sub parentalDone(event as Object)
         m.items = []
         m.baseItems = []
         m.history = []
+        resetPagedState()
         if m.settingsGroup.visible
             renderSettings()
             m.top.findNode("settingsNote").text = "Pronto."

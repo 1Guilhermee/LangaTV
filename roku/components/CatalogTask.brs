@@ -104,13 +104,40 @@ function parseVariants(columns as Object, bases as Object) as Object
     return result
 end function
 
+sub catalogInitPort()
+    m.catPort = CreateObject("roMessagePort")
+    m.catCancel = false
+    m.catIsNode = (Type(m.top) = "roSGNode")
+    if m.catIsNode
+        m.catCancel = (m.top.cancel = true)
+        m.top.ObserveField("cancel", m.catPort)
+    end if
+end sub
+
+sub catalogHandleEvent(msg as Dynamic)
+    if msg = invalid or Type(msg) <> "roSGNodeEvent" then return
+    if msg.GetField() = "cancel" then m.catCancel = (msg.GetData() = true)
+end sub
+
+sub catalogDrainEvents()
+    if m.catPort = invalid then return
+    while true
+        msg = m.catPort.GetMessage()
+        if msg = invalid then exit while
+        catalogHandleEvent(msg)
+    end while
+end sub
+
 sub loadCatalog()
+    catalogInitPort()
     req = m.top.request
     result = {items: [], error: "", view: req.view, refreshPage: req.refreshPage, requestId: req.requestId}
     registry = CreateObject("roRegistrySection", "LangaTV")
     config = ParseJson(registry.Read("sourceUrls"))
     if config = invalid then config = {channels: "", movies: ""}
     if req.view = "import"
+        m.storedCache = invalid
+        m.requestCache = invalid
         if req.config <> invalid then config = req.config
         only = ""
         if req.only <> invalid then only = req.only
@@ -121,25 +148,32 @@ sub loadCatalog()
             registry.Write("sourceUrls", FormatJson(config))
             registry.Flush()
         end if
-        filterResult(result, req)
+        filterResult(result, req, "")
+        m.top.result = result
+        return
+    end if
+    if req.view = "search" and req.scope <> invalid
+        scopedSearchCatalog(req, result, config)
+        m.top.result = result
+        return
+    end if
+    if req.refreshPage <> invalid or req.fresh = true then m.requestCache = invalid
+    cacheKey = catalogCacheKey(req, config)
+    if cacheKey <> "" and req.fresh <> true and m.requestCache <> invalid and m.requestCache.key = cacheKey
+        result.items = m.requestCache.items
+        paginateResult(result, req, m.requestCache.groups)
         m.top.result = result
         return
     end if
     if req.view = "search" or req.view = "category"
         searchCatalog(req, result)
-        filterResult(result, req)
+        filterResult(result, req, cacheKey)
         m.top.result = result
         return
     end if
     if req.view = "filter"
-        for each item in req.items
-            group = item.group
-            if group = invalid then group = "Geral"
-            matchesGroup = req.group = "" or req.group = group
-            matchesText = req.query = "" or Instr(1, LCase(item.name), req.query) > 0
-            if matchesGroup and matchesText then result.items.Push(item)
-        end for
-        filterResult(result, req)
+        if Type(req.items) = "roArray" then result.items = req.items
+        filterResult(result, req, "")
         m.top.result = result
         return
     end if
@@ -154,7 +188,7 @@ sub loadCatalog()
         else
             result.allItems = result.items
         end if
-        filterResult(result, req)
+        filterResult(result, req, cacheKey)
         m.top.result = result
         return
     end if
@@ -169,20 +203,20 @@ sub loadCatalog()
         extra = storedListItems(kind)
         if req.view = "titles" or (req.view = "letters" and base = "")
             result.items = extra
-            filterResult(result, req)
+            filterResult(result, req, cacheKey)
             m.top.result = result
             return
         end if
         if req.view = "letters" and extra.Count() > 0 then result.items.Push({name: "Minhas listas · " + extra.Count().ToStr(), type: "letter", letter: "*", kind: req.kind})
         if (req.view = "live" or req.view = "radio") and channelsBase = ""
             result.items = extra
-            filterResult(result, req)
+            filterResult(result, req, cacheKey)
             m.top.result = result
             return
         end if
     end if
     if req.view <> "live" and req.view <> "radio" and req.view <> "filter" and base = "" then
-        filterResult(result, req)
+        filterResult(result, req, cacheKey)
         m.top.result = result
         return
     end if
@@ -204,10 +238,11 @@ sub loadCatalog()
         end for
         if remote.Count() > 0
             result.items = remote
-            filterResult(result, req)
+            filterResult(result, req, cacheKey)
             m.top.result = result
             return
         end if
+        result.fromSeed = true
         seed = ParseJson(ReadAsciiFile("pkg:/data/channels.json"))
         if seed <> invalid
             for each item in seed
@@ -218,7 +253,7 @@ sub loadCatalog()
         text = requestText(base + "indice.txt")
         if text = ""
             result.error = "Não foi possível baixar o índice. Confira sua conexão."
-            filterResult(result, req)
+            filterResult(result, req, cacheKey)
             m.top.result = result
             return
         end if
@@ -244,7 +279,7 @@ sub loadCatalog()
                 for each channel in channels
                     if channel.id = selected.id then result.playItem = channel
                 end for
-            else
+            else if selected <> invalid and selected.letter <> invalid and selected.letter <> ""
                 encoded = selected.letter
                 if encoded = "#" then encoded = "%23"
                 text = requestText(base + "filmes-" + encoded + ".txt")
@@ -258,7 +293,7 @@ sub loadCatalog()
                     end if
                 end for
             end if
-            filterResult(result, req)
+            filterResult(result, req, cacheKey)
             m.top.result = result
             return
         end if
@@ -282,20 +317,23 @@ sub loadCatalog()
             end for
         else if req.view = "episodes"
             series = req.item
-            encoded = series.letter
-            if encoded = "#" then encoded = "%23"
-            if series.extra <> invalid
+            text = ""
+            if series <> invalid and series.extra <> invalid and series.extra <> ""
                 text = requestText(base + "redeflix/links-" + series.extra + ".txt")
-            else
+            else if series <> invalid and series.letter <> invalid and series.letter <> "" and series.chunk <> invalid and series.chunk <> ""
+                encoded = series.letter
+                if encoded = "#" then encoded = "%23"
                 text = requestText(base + "series-" + encoded + "-" + series.chunk + ".txt")
             end if
             if text = "" then result.error = "Não foi possível abrir os episódios."
+            seriesYear = ""
+            if series <> invalid and series.year <> invalid then seriesYear = series.year.ToStr()
             active = false
             episodes = {}
             for each row in rows(text)
                 cols = fields(row, Chr(9))
                 if Left(row, 1) = "@"
-                    active = Mid(cols[0], 2) = series.name and safeGet(cols, 1, "") = series.year
+                    active = series <> invalid and Mid(cols[0], 2) = series.name and safeGet(cols, 1, "") = seriesYear
                 else if active and cols.Count() >= 4
                     key = cols[0] + ":" + cols[1]
                     if not episodes.DoesExist(key)
@@ -342,18 +380,23 @@ sub loadCatalog()
             end for
         end if
     end if
-    if req.view = "titles" and req.kind = "series"
-        tax = ParseJson(ReadAsciiFile("pkg:/data/catalog-types.json"))
-        ordinary = []
-        for each item in result.items
-            key = normalName(item.name) + "|" + item.year
-            if not tax.anime.DoesExist(key) and not tax.dorama.DoesExist(key) then ordinary.Push(item)
-        end for
-        result.items = ordinary
-    end if
-    filterResult(result, req)
+    if req.view = "titles" and req.kind = "series" then result.items = ordinarySeries(result.items)
+    filterResult(result, req, cacheKey)
     m.top.result = result
 end sub
+
+function ordinarySeries(items as Object) as Object
+    tax = ParseJson(ReadAsciiFile("pkg:/data/catalog-types.json"))
+    if tax = invalid or tax.anime = invalid or tax.dorama = invalid then return items
+    ordinary = []
+    for each item in items
+        year = ""
+        if item.year <> invalid then year = item.year.ToStr()
+        key = normalName(item.name) + "|" + year
+        if not tax.anime.DoesExist(key) and not tax.dorama.DoesExist(key) then ordinary.Push(item)
+    end for
+    return ordinary
+end function
 
 function normalName(value as String) as String
     if m.nameRules = invalid
@@ -585,6 +628,10 @@ end function
 
 function taskCancelled() as Boolean
     if m.top = invalid then return false
+    if m.catIsNode = true
+        catalogDrainEvents()
+        return m.catCancel = true
+    end if
     return m.top.cancel = true
 end function
 
@@ -592,13 +639,16 @@ function cancelledMessage() as String
     return "A atualização foi interrompida. Os dados anteriores foram mantidos."
 end function
 
-' Espera em passos de 250 ms para que STOP/substituição interrompam a transferência.
+' Mantém a porta original da transferência e drena m.catPort localmente (sem rendezvous).
 function waitTransfer(port as Object, transfer as Object, timeoutMs as Integer) as Dynamic
     clock = CreateObject("roTimespan")
     clock.Mark()
     while clock.TotalMilliseconds() < timeoutMs
         if taskCancelled() then exit while
-        msg = Wait(250, port)
+        left = timeoutMs - clock.TotalMilliseconds()
+        if left <= 0 then exit while
+        if left > 250 then left = 250
+        msg = Wait(left, port)
         if msg <> invalid and Type(msg) = "roUrlEvent" then return msg
     end while
     transfer.AsyncCancel()
@@ -711,7 +761,199 @@ sub m3uFlush(parser as Object, prefix as String, out as Object, force as Boolean
     parser.items = flushBlocks(parser.items, prefix, out.files, force)
 end sub
 
-sub filterResult(result as Object, req as Object)
+function catalogCacheKey(req as Object, config as Object) as String
+    if req = invalid or req.view = invalid then return ""
+    v = req.view
+    if v <> "live" and v <> "radio" and v <> "titles" and v <> "category" and v <> "letters" then return ""
+    kind = ""
+    if req.kind <> invalid then kind = req.kind
+    letter = ""
+    if req.letter <> invalid then letter = req.letter
+    kids = "0"
+    if req.kidsProfile = true then kids = "1"
+    unlocked = "0"
+    if req.parentalUnlocked = true then unlocked = "1"
+    ch = ""
+    mv = ""
+    if config <> invalid
+        if config.channels <> invalid then ch = config.channels
+        if config.movies <> invalid then mv = config.movies
+    end if
+    stamp = tmpText("tmp:/user-index-stamp.txt")
+    return v + "|" + kind + "|" + letter + "|" + kids + "|" + unlocked + "|" + ch + "|" + mv + "|" + stamp
+end function
+
+function loadScopeItems(scope as Object, config as Object) as Object
+    kids = (scope.kidsProfile = true)
+    unlocked = (scope.parentalUnlocked = true)
+    res = {items: [], error: "", fromSeed: false}
+    if scope.view = "filter"
+        if Type(scope.items) = "roArray" then res.items = allowedItems(scope.items, kids, unlocked)
+        return res
+    end if
+    if scope.view = "category"
+        searchCatalog(scope, res)
+        res.items = allowedItems(res.items, kids, unlocked)
+        return res
+    end if
+    base = ""
+    channelsBase = ""
+    if config <> invalid
+        if config.movies <> invalid then base = config.movies
+        if config.channels <> invalid then channelsBase = config.channels
+    end if
+    if base <> "" and Right(base, 1) <> "/" then base = base + "/"
+    if channelsBase <> "" and Right(channelsBase, 1) <> "/" then channelsBase = channelsBase + "/"
+    if scope.view = "live" or scope.view = "radio"
+        extra = storedListItems(scope.view)
+        if channelsBase = ""
+            res.items = allowedItems(extra, kids, unlocked)
+            return res
+        end if
+        remote = []
+        if scope.view = "live"
+            text = requestText(channelsBase + "catalogo.txt")
+            if text <> ""
+                remote = parseChannels(text)
+                mergeExtras(remote, requestText(channelsBase + "canais.txt"))
+            end if
+        else
+            text = requestText(channelsBase + "radios.txt")
+            if text <> "" then remote = parseRadios(text)
+        end if
+        for each item in extra
+            remote.Push(item)
+        end for
+        if remote.Count() = 0 then res.fromSeed = true
+        res.items = allowedItems(remote, kids, unlocked)
+        return res
+    end if
+    if scope.view = "letters" or scope.view = "titles"
+        kind = scope.kind
+        if kind = invalid then kind = "movie"
+        if scope.view = "titles" and scope.letter = "*"
+            res.items = allowedItems(storedListItems(kind), kids, unlocked)
+            return res
+        end if
+        if base = ""
+            if scope.view = "letters" then res.items = allowedItems(storedListItems(kind), kids, unlocked)
+            return res
+        end if
+        text = requestText(base + "indice.txt")
+        if text = ""
+            res.error = "Não foi possível baixar o índice. Confira sua conexão."
+            return res
+        end if
+        bases = {}
+        if scope.view = "letters"
+            extra = storedListItems(kind)
+            if extra.Count() > 0 then res.items.Push({name: "Minhas listas · " + extra.Count().ToStr(), type: "letter", letter: "*", kind: kind})
+        end if
+        for each row in rows(text)
+            if Left(row, 5) = "base:"
+                parts = row.Mid(5).Trim().Tokenize(" ")
+                if parts.Count() > 1 then bases[parts[0]] = parts[1]
+            else if scope.view = "letters"
+                cols = fields(row, Chr(9))
+                if cols.Count() >= 3
+                    count = Val(cols[1])
+                    if kind = "series" then count = Val(cols[2])
+                    if count > 0 then res.items.Push({name: cols[0] + " · " + count.ToStr(), type: "letter", letter: cols[0], kind: kind})
+                end if
+            end if
+        end for
+        if scope.view = "titles"
+            prefix = "filmes-"
+            if kind = "series" then prefix = "series-"
+            letter = scope.letter
+            encoded = letter
+            if letter = "#" then encoded = "%23"
+            tText = requestText(base + prefix + encoded + ".txt")
+            if tText = ""
+                res.error = "Não foi possível abrir esta letra."
+                return res
+            end if
+            for each row in rows(tText)
+                cols = fields(row, Chr(9))
+                if kind = "series" and cols.Count() >= 4
+                    res.items.Push({id: "s:" + cols[0] + ":" + cols[1], name: cols[0], year: cols[1], type: "series", letter: letter, chunk: cols[2]})
+                else if kind = "movie" and cols.Count() >= 2
+                    title = cols.Shift()
+                    sources = parseVariants(cols, bases)
+                    if sources.Count() > 0 then res.items.Push({id: "f:" + title, name: title, type: "movie", sources: sources})
+                end if
+            end for
+            genres = ParseJson(ReadAsciiFile("pkg:/data/genres-" + letter + ".json"))
+            if genres <> invalid
+                for each item in res.items
+                    groupKey = item.type + ":" + item.name
+                    if genres.DoesExist(groupKey) then item.group = genres[groupKey]
+                end for
+            end if
+            if kind = "series" then res.items = ordinarySeries(res.items)
+        end if
+        res.items = allowedItems(res.items, kids, unlocked)
+        return res
+    end if
+    return res
+end function
+
+sub scopedSearchCatalog(req as Object, result as Object, config as Object)
+    scope = req.scope
+    scope.kidsProfile = req.kidsProfile
+    scope.parentalUnlocked = req.parentalUnlocked
+    items = []
+    ck = catalogCacheKey(scope, config)
+    if ck <> "" and m.requestCache <> invalid and m.requestCache.key = ck
+        items = m.requestCache.items
+    else
+        loaded = loadScopeItems(scope, config)
+        items = loaded.items
+        if ck <> "" and loaded.error = "" and loaded.fromSeed <> true and items.Count() > 0
+            m.requestCache = {key: ck, items: items, groups: invalid}
+        end if
+    end if
+    q = ""
+    if req.query <> invalid then q = LCase(req.query.Trim())
+    offset = 0
+    if req.page <> invalid then offset = req.page * 20
+    keys = ["live", "movie", "series", "anime", "dorama", "radio"]
+    titles = ["Canais", "Filmes", "Séries", "Animes", "Doramas", "Rádios"]
+    byKey = {}
+    groups = []
+    for i = 0 to keys.Count() - 1
+        g = {key: keys[i], title: titles[i], items: [], total: 0}
+        groups.Push(g)
+        byKey[keys[i]] = g
+    end for
+    groupFilter = ""
+    if scope.group <> invalid then groupFilter = scope.group
+    for each item in items
+        if groupFilter <> ""
+            ig = item.group
+            if ig = invalid or ig = "" then ig = "Geral"
+            if ig <> groupFilter then continue for
+        end if
+        if item.name <> invalid and (q = "" or Instr(1, LCase(item.name), q) > 0)
+            k = "movie"
+            if item.category <> invalid and byKey.DoesExist(item.category)
+                k = item.category
+            else if item.type <> invalid and byKey.DoesExist(item.type)
+                k = item.type
+            end if
+            g = byKey[k]
+            if g.total >= offset and g.items.Count() < 20 then g.items.Push(item)
+            g.total = g.total + 1
+        end if
+    end for
+    out = []
+    for each g in groups
+        if g.items.Count() > 0 then out.Push(g)
+    end for
+    result.groups = out
+end sub
+
+sub filterResult(result as Object, req as Object, cacheKey = "" as String)
     kids = req.kidsProfile = true
     unlocked = req.parentalUnlocked = true
     if result.DoesExist("items") then result.items = allowedItems(result.items, kids, unlocked)
@@ -721,6 +963,71 @@ sub filterResult(result as Object, req as Object)
             group.items = allowedItems(group.items, kids, unlocked)
         end for
     end if
+    if result.DoesExist("items") and (req.view = "live" or req.view = "radio" or req.view = "titles" or req.view = "category" or req.view = "filter" or (req.view = "letters" and result.items.Count() > 40))
+        if cacheKey <> "" and (result.error = invalid or result.error = "") and result.fromSeed <> true
+            m.requestCache = {key: cacheKey, items: result.items, groups: invalid}
+        end if
+        paginateResult(result, req)
+        if cacheKey <> "" and m.requestCache <> invalid and m.requestCache.key = cacheKey
+            m.requestCache.groups = result.groups
+        end if
+    end if
+end sub
+
+sub paginateResult(result as Object, req as Object, cachedGroups = invalid as Dynamic)
+    all = result.items
+    if Type(cachedGroups) = "roArray"
+        groups = cachedGroups
+    else
+        known = {}
+        groups = []
+        for each item in all
+            g = item.group
+            if g = invalid or g = "" then g = "Geral"
+            if not known.DoesExist(g)
+                groups.Push(g)
+                known[g] = true
+            end if
+        end for
+        groups.Sort()
+    end if
+    groupFilter = ""
+    if req.group <> invalid then groupFilter = req.group
+    queryFilter = ""
+    if req.query <> invalid then queryFilter = LCase(req.query)
+    if groupFilter <> "" or queryFilter <> ""
+        matched = []
+        for each item in all
+            g = item.group
+            if g = invalid or g = "" then g = "Geral"
+            okGroup = (groupFilter = "" or groupFilter = g)
+            okText = (queryFilter = "" or Instr(1, LCase(item.name), queryFilter) > 0)
+            if okGroup and okText then matched.Push(item)
+        end for
+        all = matched
+    end if
+    total = all.Count()
+    page = 0
+    if req.page <> invalid
+        page = req.page
+    else if req.refreshPage <> invalid
+        page = req.refreshPage
+    end if
+    if page < 0 or page * 20 >= total then page = 0
+    slice = []
+    startIdx = page * 20
+    endIdx = startIdx + 19
+    if endIdx >= total then endIdx = total - 1
+    if startIdx <= endIdx
+        for i = startIdx to endIdx
+            slice.Push(all[i])
+        end for
+    end if
+    result.items = slice
+    result.paged = true
+    result.total = total
+    result.page = page
+    result.groups = groups
 end sub
 
 function allowedItems(items as Object, kids as Boolean, unlocked as Boolean) as Object
@@ -952,6 +1259,9 @@ function cleanupTmp(keep as Object) as Integer
 end function
 
 function storedListItems(kind as String) as Object
+    stamp = tmpText("tmp:/user-index-stamp.txt")
+    cacheKey = kind + "|" + stamp
+    if m.storedCache <> invalid and m.storedCache.key = cacheKey then return m.storedCache.items
     items = []
     state = readJsonFile("tmp:/user-sources.json", {})
     for each key in state
@@ -963,6 +1273,7 @@ function storedListItems(kind as String) as Object
             end for
         end if
     end for
+    m.storedCache = {key: cacheKey, items: items}
     return items
 end function
 
